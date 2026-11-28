@@ -79,6 +79,8 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('categories', 'CategoryController::index');
     $routes->get('brands', 'BrandController::index');
     $routes->get('spec-schema', 'SpecSchemaController::index');
+    $routes->get('promotions', 'PromotionController::index');
+    $routes->post('promotions/(:num)/events', 'PromotionController::event/$1', ['filter' => 'throttle:60,60,promo_event']);
     $routes->get('products', 'ProductController::index');
     $routes->get('products/(:segment)', 'ProductController::show/$1');
     $routes->get('shipping-zones', 'ShippingZoneController::index');
@@ -173,6 +175,16 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->patch('pages/(:num)', 'Admin\PageAdminController::update/$1');
         $routes->delete('pages/(:num)', 'Admin\PageAdminController::delete/$1');
         $routes->patch('pages/(:num)/toggle', 'Admin\PageAdminController::toggle/$1');
+
+        // Promotions (Admin only)
+        $routes->get('promotions', 'Admin\PromotionAdminController::index', ['filter' => 'role:admin']);
+        $routes->post('promotions', 'Admin\PromotionAdminController::create', ['filter' => 'role:admin']);
+        $routes->get('promotions/(:num)', 'Admin\PromotionAdminController::show/$1', ['filter' => 'role:admin']);
+        $routes->patch('promotions/(:num)', 'Admin\PromotionAdminController::update/$1', ['filter' => 'role:admin']);
+        $routes->delete('promotions/(:num)', 'Admin\PromotionAdminController::delete/$1', ['filter' => 'role:admin']);
+        $routes->patch('promotions/(:num)/toggle', 'Admin\PromotionAdminController::toggle/$1', ['filter' => 'role:admin']);
+        $routes->post('promotions/(:num)/duplicate', 'Admin\PromotionAdminController::duplicate/$1', ['filter' => 'role:admin']);
+        $routes->post('promotions/(:num)/image', 'Admin\PromotionAdminController::image/$1', ['filter' => 'role:admin']);
 
         // Products CRUD (Admin only)
         $routes->get('products', 'Admin\ProductAdminController::index', ['filter' => 'role:admin']);

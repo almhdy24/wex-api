@@ -77,6 +77,24 @@ class ImageService
     }
 
     /**
+     * Stores a promotion banner (re-encoded with GD, max 1600px wide) in public/uploads/promos/.
+     */
+    public function storePromoImage(UploadedFile $file): string
+    {
+        $this->validateFile($file);
+        $dir = FCPATH . 'uploads/promos';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $ext = strtolower($file->getExtension());
+        $ext = $ext === 'jpeg' ? 'jpg' : $ext;
+        $name = bin2hex(random_bytes(16)) . '.' . $ext;
+        $this->reencodeAndResize($file->getTempName(), $dir . '/' . $name, 1600, 1600);
+
+        return 'uploads/promos/' . $name;
+    }
+
+    /**
      * Processes and stores a private payment proof image in writable/uploads/proofs/.
      * Validates by real finfo MIME type, never by client filename/extension.
      *

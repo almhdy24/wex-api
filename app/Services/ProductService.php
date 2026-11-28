@@ -103,6 +103,9 @@ class ProductService
         if (!empty($filters['condition']) && in_array($filters['condition'], Wex::CONDITIONS, true)) {
             $builder->where('condition', $filters['condition']);
         }
+        if (!empty($filters['deal'])) {
+            $builder->where('compare_at_price IS NOT NULL', null, false)->where('compare_at_price > price_aed', null, false);
+        }
 
         // Filter by Price Range in SDG (internal conversion to AED)
         if (isset($filters['min_price_sdg']) && is_numeric($filters['min_price_sdg'])) {
@@ -223,6 +226,7 @@ class ProductService
             'description'       => $product->description,
             'condition'         => $product->condition,
             'price_sdg'         => $this->pricingService->convertAedToSdg((int) $product->price_aed, $rateSdg),
+            'compare_at_sdg'    => $this->compareAtSdg($product, $rateSdg),
             'stock_status'      => $product->getStockStatus($lowThreshold),
             'warranty_text'     => $product->warranty_text,
             'specs'             => $product->getSpecs(),
@@ -289,6 +293,7 @@ class ProductService
             'short_description' => $prod->short_description,
             'condition'         => $prod->condition,
             'price_sdg'         => $this->pricingService->convertAedToSdg((int) $prod->price_aed, $rateSdg),
+            'compare_at_sdg'    => $this->compareAtSdg($prod, $rateSdg),
             'stock_status'      => $prod->getStockStatus($lowThreshold),
             'is_featured'       => (bool) $prod->is_featured,
             // Compact spec map so list cards can show "i5 · 8GB · 256GB SSD" without a detail call.
@@ -445,6 +450,14 @@ class ProductService
         ];
     }
 
+    /** Old (higher) price in SDG, or null when the product is not on deal. */
+    protected function compareAtSdg(object $p, int $rateSdg): ?int
+    {
+        $c = (int) ($p->compare_at_price ?? 0);
+
+        return $c > (int) $p->price_aed ? $this->pricingService->convertAedToSdg($c, $rateSdg) : null;
+    }
+
     public function createProduct(array $data): Product
     {
         $this->validateProductData($data);
@@ -463,6 +476,7 @@ class ProductService
             'description'       => $data['description'] ?? null,
             'condition'         => $data['condition'] ?? Wex::CONDITION_NEW,
             'price_aed'         => (int) ($data['price_aed'] ?? 0),
+            'compare_at_price'  => !empty($data['compare_at_price']) ? (int) $data['compare_at_price'] : null,
             'specs'             => $this->specsForStorage($data),
             'subcategory'       => !empty($data['subcategory']) ? (string) $data['subcategory'] : null,
             'spec_data'         => $this->specDataForStorage($data),
@@ -507,7 +521,7 @@ class ProductService
         $allowedKeys = [
             'type', 'category_id', 'brand_id', 'short_description', 'description',
             'condition', 'price_aed', 'warranty_text', 'stock_quantity',
-            'is_active', 'is_featured', 'subcategory', 'is_draft', 'needs_review',
+            'is_active', 'is_featured', 'subcategory', 'is_draft', 'needs_review', 'compare_at_price',
         ];
 
         $intKeys  = ['category_id', 'price_aed', 'stock_quantity'];
@@ -520,6 +534,8 @@ class ProductService
                 } elseif (in_array($key, $boolKeys, true)) {
                     $value = (int) filter_var($value, FILTER_VALIDATE_BOOLEAN);
                 } elseif ($key === 'brand_id') {
+                    $value = !empty($value) ? (int) $value : null;
+                } elseif ($key === 'compare_at_price') {
                     $value = !empty($value) ? (int) $value : null;
                 }
                 $updateFields[$key] = $value;
@@ -702,6 +718,15 @@ class ProductService
         }
         if ($has('price_aed') && !($draft && empty($data['price_aed'])) && (!isset($data['price_aed']) || filter_var($data['price_aed'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 10000000]]) === false)) {
             $errors['price_aed'] = 'السعر مطلوب ويجب أن يكون رقماً صحيحاً أكبر من صفر';
+        }
+        if (!empty($data['compare_at_price'])) {
+            $cmp = filter_var($data['compare_at_price'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 10000000]]);
+            $basePrice = isset($data['price_aed']) ? (int) $data['price_aed'] : null;
+            if ($cmp === false) {
+                $errors['compare_at_price'] = 'السعر قبل الخصم يجب أن يكون رقماً صحيحاً';
+            } elseif ($basePrice !== null && $cmp <= $basePrice) {
+                $errors['compare_at_price'] = 'السعر قبل الخصم يجب أن يكون أكبر من سعر البيع';
+            }
         }
         if (array_key_exists('stock_quantity', $data) && filter_var($data['stock_quantity'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100000]]) === false) {
             $errors['stock_quantity'] = 'الكمية يجب أن تكون رقماً صحيحاً بين 0 و 100000';
