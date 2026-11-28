@@ -14,7 +14,7 @@
     </tr>
     <tr>
         <td class="label">المبلغ المطلوب:</td>
-        <td class="value" style="color: #0B3FBF; font-weight: bold;"><?= number_format($total_sdg) ?> ج.س</td>
+        <td class="value" style="color: #17356F; font-weight: bold;"><?= number_format($total_sdg) ?> ج.س</td>
     </tr>
     <tr>
         <td class="label">رقم حساب بنكك:</td>

@@ -1,7 +1,7 @@
 <?= $this->extend('emails/layout') ?>
 
 <?= $this->section('content') ?>
-<h2 style="color: #0B3FBF; margin-top: 0; font-size: 18px;">طلبك جاهز للاستلام من المحل</h2>
+<h2 style="color: #17356F; margin-top: 0; font-size: 18px;">طلبك جاهز للاستلام من المحل</h2>
 <p>مرحباً <?= esc($user_name ?? 'عميلنا العزيز') ?>،</p>
 <p>يسرنا إبلاغك بأن طلبك رقم <strong><?= esc($order_number) ?></strong> جاهز الآن للاستلام من المحل.</p>
 

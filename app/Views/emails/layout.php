@@ -8,7 +8,7 @@
         body {
             margin: 0;
             padding: 0;
-            background-color: #EAF3FF;
+            background-color: #F5F6F9;
             font-family: Tahoma, Arial, sans-serif;
             color: #1A1A1A;
             line-height: 1.6;
@@ -24,7 +24,7 @@
             box-shadow: 0 2px 8px rgba(6, 26, 85, 0.08);
         }
         .header {
-            background-color: #061A55;
+            background-color: #0A1A33;
             color: #FFFFFF;
             padding: 24px;
             text-align: center;
@@ -56,7 +56,7 @@
         }
         .btn {
             display: inline-block;
-            background-color: #0B3FBF;
+            background-color: #17356F;
             color: #FFFFFF !important;
             text-decoration: none;
             padding: 12px 28px;
@@ -66,15 +66,15 @@
             margin: 15px 0;
         }
         .code-box {
-            background-color: #EAF3FF;
-            border: 2px dashed #0B3FBF;
+            background-color: #F5F6F9;
+            border: 2px dashed #17356F;
             border-radius: 8px;
             padding: 16px;
             text-align: center;
             font-size: 32px;
             font-weight: bold;
             letter-spacing: 8px;
-            color: #061A55;
+            color: #0A1A33;
             margin: 20px 0;
         }
         .info-table {
@@ -84,7 +84,7 @@
         }
         .info-table td {
             padding: 10px;
-            border-bottom: 1px solid #EAF3FF;
+            border-bottom: 1px solid #F5F6F9;
             font-size: 14px;
         }
         .info-table .label {
@@ -93,7 +93,7 @@
         }
         .info-table .value {
             font-weight: bold;
-            color: #061A55;
+            color: #0A1A33;
         }
     </style>
 </head>
