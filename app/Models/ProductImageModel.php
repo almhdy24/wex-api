@@ -16,6 +16,7 @@ class ProductImageModel extends Model
         'product_id',
         'path',
         'thumb_path',
+        'card_path',
         'sort_order',
         'is_primary',
         'alt',

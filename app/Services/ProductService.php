@@ -206,6 +206,7 @@ class ProductService
             'id'         => (int) $img->id,
             'path'       => $img->path,
             'thumb_path' => $img->thumb_path,
+            'card_path'  => $img->card_path ?? null,
             'is_primary' => (bool) $img->is_primary,
             'sort_order' => (int) $img->sort_order,
         ], $images);
@@ -303,6 +304,7 @@ class ProductService
             'image'             => $primaryImage ? [
                 'path'       => $primaryImage->path,
                 'thumb_path' => $primaryImage->thumb_path,
+                'card_path'  => $primaryImage->card_path ?? null,
             ] : null,
         ];
     }
@@ -346,6 +348,7 @@ class ProductService
                 'image'             => $img ? [
                     'path'       => $img->path,
                     'thumb_path' => $img->thumb_path,
+                    'card_path'  => $img->card_path ?? null,
                 ] : null,
             ];
         }

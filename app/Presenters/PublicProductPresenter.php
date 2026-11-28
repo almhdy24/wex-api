@@ -40,6 +40,7 @@ class PublicProductPresenter
             'image'             => isset($arr['image']) && is_array($arr['image']) ? [
                 'path'       => (string) ($arr['image']['path'] ?? ''),
                 'thumb_path' => $arr['image']['thumb_path'] ?? null,
+                'card_path'  => $arr['image']['card_path'] ?? null,
             ] : null,
         ];
     }
@@ -93,6 +94,7 @@ class PublicProductPresenter
                     'id'         => (int) ($img['id'] ?? 0),
                     'path'       => (string) ($img['path'] ?? ''),
                     'thumb_path' => $img['thumb_path'] ?? null,
+                    'card_path'  => $img['card_path'] ?? null,
                     'is_primary' => (bool) ($img['is_primary'] ?? false),
                     'sort_order' => (int) ($img['sort_order'] ?? 0),
                 ];
@@ -110,6 +112,7 @@ class PublicProductPresenter
                     'image'             => isset($acc['image']) && is_array($acc['image']) ? [
                         'path'       => (string) ($acc['image']['path'] ?? ''),
                         'thumb_path' => $acc['image']['thumb_path'] ?? null,
+                        'card_path'  => $acc['image']['card_path'] ?? null,
                     ] : null,
                 ];
             }, $arr['accessories'] ?? []),
