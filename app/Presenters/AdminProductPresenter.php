@@ -43,6 +43,7 @@ class AdminProductPresenter
             'description'       => $arr['description'] ?? null,
             'condition'         => (string) ($arr['condition'] ?? ''),
             'price_aed'         => $priceAed,
+            'compare_at_price'  => isset($arr['compare_at_price']) ? (int) $arr['compare_at_price'] : null,
             'price_sdg'         => $priceSdg,
             'rate_sdg'          => $rate,
             'specs'             => is_string($arr['specs'] ?? null)

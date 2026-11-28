@@ -33,7 +33,7 @@ class ProductController extends BaseApiController
         $allowedFilterKeys = [
             'type', 'category', 'brand', 'condition',
             'min_price_sdg', 'max_price_sdg',
-            'featured', 'in_stock', 'q', 'sort',
+            'featured', 'in_stock', 'deal', 'q', 'sort',
         ];
 
         $filters = [];

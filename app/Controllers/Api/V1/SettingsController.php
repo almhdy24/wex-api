@@ -49,6 +49,8 @@ class SettingsController extends BaseApiController
             'working_hours'           => $map['working_hours'] ?? 'من 10 صباحاً إلى 10 مساءً، عدا الجمعة',
             // Admin-editable but never sent: the storefront fell back to hard-coded values.
             'shop_map_link'           => $map['shop_map_link'] ?? '',
+            // Optional JSON per ISO weekday: {"1":{"open":"09:00","close":"21:00"},"5":null}
+            'store_hours'             => isset($map['store_hours']) ? (json_decode((string) $map['store_hours'], true) ?: null) : null,
             'footer_text'             => $map['footer_text'] ?? '',
             'social_facebook'         => $map['social_facebook'] ?? '',
             'social_instagram'        => $map['social_instagram'] ?? '',

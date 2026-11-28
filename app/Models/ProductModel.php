@@ -25,6 +25,7 @@ class ProductModel extends Model
         'price_aed',
         'specs',
         'subcategory',
+        'compare_at_price',
         'spec_data',
         'specs_legacy',
         'needs_review',

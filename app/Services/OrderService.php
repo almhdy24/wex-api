@@ -827,6 +827,7 @@ class OrderService
             foreach ($rows as $r) {
                 $oid = (int) $r['order_id'];
                 $summaryByOrder[$oid]['items_count'] = ($summaryByOrder[$oid]['items_count'] ?? 0) + (int) $r['quantity'];
+                $summaryByOrder[$oid]['lines_count'] = ($summaryByOrder[$oid]['lines_count'] ?? 0) + 1;
                 $summaryByOrder[$oid]['first_item'] ??= [
                     'name'       => (string) $r['product_name_snapshot'],
                     'image_path' => $thumbs[(int) $r['product_id']] ?? null,
@@ -858,6 +859,7 @@ class OrderService
                 'expires_at'        => gmdate('Y-m-d\TH:i:s\Z', $expiresAt),
                 'seconds_remaining' => $secondsRemaining,
                 'items_count'       => $summaryByOrder[(int) $order->id]['items_count'] ?? 0,
+                'lines_count'       => $summaryByOrder[(int) $order->id]['lines_count'] ?? 0,
                 'first_item'        => $summaryByOrder[(int) $order->id]['first_item'] ?? null,
                 'created_at'        => $order->created_at ? gmdate('Y-m-d\TH:i:s\Z', strtotime($order->created_at)) : null,
             ];
