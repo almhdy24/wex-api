@@ -136,6 +136,8 @@ class CustomerOrderPresenter
             'lock_expires_at'   => $arr['lock_expires_at'] ?? null,
             'expires_at'        => $arr['lock_expires_at'] ?? null,
             'seconds_remaining' => (int) ($arr['seconds_remaining'] ?? 0),
+            'items_count'       => (int) ($arr['items_count'] ?? 0),
+            'first_item'        => $arr['first_item'] ?? null,
             'created_at'        => $arr['created_at'] ?? null,
         ];
     }

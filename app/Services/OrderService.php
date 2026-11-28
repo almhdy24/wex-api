@@ -810,6 +810,30 @@ class OrderService
             }
         }
 
+        // Summary for the orders list: item count + first item (name + thumbnail), one query each.
+        $summaryByOrder = [];
+        if (!empty($orderIds)) {
+            $rows = Database::connect()->table('order_items')
+                ->select('order_id, product_id, product_name_snapshot, quantity')
+                ->whereIn('order_id', $orderIds)->orderBy('id', 'ASC')->get()->getResultArray();
+            $productIds = array_values(array_unique(array_map(static fn ($r) => (int) $r['product_id'], $rows)));
+            $thumbs = [];
+            if ($productIds !== []) {
+                foreach ((new \App\Models\ProductImageModel())->whereIn('product_id', $productIds)
+                    ->orderBy('is_primary', 'DESC')->orderBy('sort_order', 'ASC')->orderBy('id', 'ASC')->findAll() as $img) {
+                    $thumbs[(int) $img->product_id] ??= $img->thumb_path ?: $img->path;
+                }
+            }
+            foreach ($rows as $r) {
+                $oid = (int) $r['order_id'];
+                $summaryByOrder[$oid]['items_count'] = ($summaryByOrder[$oid]['items_count'] ?? 0) + (int) $r['quantity'];
+                $summaryByOrder[$oid]['first_item'] ??= [
+                    'name'       => (string) $r['product_name_snapshot'],
+                    'image_path' => $thumbs[(int) $r['product_id']] ?? null,
+                ];
+            }
+        }
+
         $items = [];
         foreach ($orders as $order) {
             $this->refreshExpiry($order);
@@ -833,6 +857,8 @@ class OrderService
                 'lock_expires_at'   => gmdate('Y-m-d\TH:i:s\Z', $expiresAt),
                 'expires_at'        => gmdate('Y-m-d\TH:i:s\Z', $expiresAt),
                 'seconds_remaining' => $secondsRemaining,
+                'items_count'       => $summaryByOrder[(int) $order->id]['items_count'] ?? 0,
+                'first_item'        => $summaryByOrder[(int) $order->id]['first_item'] ?? null,
                 'created_at'        => $order->created_at ? gmdate('Y-m-d\TH:i:s\Z', strtotime($order->created_at)) : null,
             ];
         }
