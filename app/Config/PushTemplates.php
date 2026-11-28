@@ -75,8 +75,8 @@ class PushTemplates
                 'body'  => "تعذر قبول إشعار التحويل للطلب رقم {$orderNumber}. افتح الطلب وارفع إشعاراً صحيحاً.",
             ],
             'order_confirmed' => [
-                'title' => 'طلبك قيد التجهيز',
-                'body'  => "تم تأكيد طلبك رقم {$orderNumber}، وهو الآن قيد التجهيز.",
+                'title' => 'تم تأكيد طلبك',
+                'body'  => "تم تأكيد طلبك رقم {$orderNumber}، وجارٍ تجهيزه.",
             ],
             'order_ready_pickup' => [
                 'title' => 'طلبك جاهز للاستلام',
