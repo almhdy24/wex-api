@@ -121,7 +121,7 @@ class SpecSchema
                 'type'   => 'phone',
                 'label'  => 'هواتف',
                 'icon'   => 'phone',
-                'hint_images' => 'ننصح بـ 4 صور على الأقل: الشاشة، الخلف، الجانبين',
+                'hint_images' => 'ننصح برفع 4 صور على الأقل: الشاشة، الخلف، الجانبين',
                 'fields' => [
                     ['key' => 'model', 'label' => 'الموديل', 'input' => 'text', 'required' => true, 'group' => 'basic', 'placeholder' => 'مثال: Galaxy S21', 'max' => 80],
                     ['key' => 'storage_gb', 'label' => 'سعة التخزين', 'input' => 'segmented', 'options' => self::pairs([[32, '32 GB'], [64, '64 GB'], [128, '128 GB'], [256, '256 GB'], [512, '512 GB'], [1024, '1 TB']]), 'required' => true, 'group' => 'memory'],
@@ -152,7 +152,7 @@ class SpecSchema
                 'label'  => 'ملحقات',
                 'icon'   => 'accessory',
                 'subtypes' => self::opts(self::ACCESSORY_SUBTYPES),
-                'hint_images' => 'ننصح بـ 3 صور على الأقل: المنتج من الأمام، من الجانب، والعبوة',
+                'hint_images' => 'ننصح برفع 3 صور على الأقل: المنتج من الأمام، من الجانب، والعبوة',
                 'fields' => [
                     ['key' => 'model', 'label' => 'الموديل', 'input' => 'text', 'group' => 'basic', 'placeholder' => 'مثال: MX Master 3', 'max' => 80],
                     ['key' => 'compat', 'label' => 'التوافق', 'input' => 'multi', 'options' => self::opts(['laptop' => 'لابتوب', 'phone' => 'هاتف', 'tablet' => 'تابلت', 'desktop' => 'كمبيوتر مكتبي']), 'group' => 'extra'],

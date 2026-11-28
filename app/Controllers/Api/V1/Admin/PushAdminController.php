@@ -42,7 +42,7 @@ class PushAdminController extends BaseApiController
             $errors['segment'] = 'الفئة المستهدفة غير صالحة.';
         }
         if ($link !== '' && (!str_starts_with($link, '/') || str_starts_with($link, '//'))) {
-            $errors['link'] = 'الرابط يجب أن يكون مساراً نسبياً داخلياً يبدأ بـ /.';
+            $errors['link'] = 'الرابط يجب أن يكون مساراً نسبياً داخلياً يبدأ بعلامة /';
         }
         if ($scheduledAt !== null && strtotime($scheduledAt) === false) {
             $errors['scheduled_at'] = 'تاريخ الجدولة غير صالح.';
