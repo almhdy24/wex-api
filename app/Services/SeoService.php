@@ -54,7 +54,7 @@ class SeoService
         $default  = [
             'status'      => 200,
             'title'       => $shopName . ' | أجهزة لابتوب وهواتف وملحقات',
-            'description' => 'متجر أجهزة لابتوب وهواتف وملحقات. الأسعار بالجنيه السوداني، ويُثبَّت السعر بعد تأكيد الطلب. استلام من المحل أو توصيل.',
+            'description' => 'متجر أجهزة لابتوب وهواتف وملحقات. الأسعار بالجنيه السوداني، ويُثبَّت السعر بعد تأكيد الطلب. استلام أو توصيل.',
             'canonical'   => $base . ($path === '/' ? '/' : $path),
             'image'       => $base . '/icons/icon-512.png',
             'type'        => 'website',
@@ -101,7 +101,11 @@ class SeoService
                 break;
             }
         }
-        $condition = $p['condition'] === 'new' ? 'جديد' : 'مستعمل';
+        $condition = match ($p['condition']) {
+            'new'           => 'جديد',
+            'refurbished'   => 'مجدد',
+            default         => 'مستعمل مستورد',
+        };
         $price = number_format((int) $p['price_sdg']) . "\u{00A0}ج.س";
         $desc = trim(($p['short_description'] ?: '') . ' ') ?: $p['name'];
         $availability = match ($p['stock_status']) {

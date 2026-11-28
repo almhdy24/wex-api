@@ -1,7 +1,7 @@
 <?= $this->extend('emails/layout') ?>
 
 <?= $this->section('content') ?>
-<h2 style="color: #D32F2F; margin-top: 0; font-size: 18px;">تنبيه: اقتراب انتهاء فترة حجز السعر</h2>
+<h2 style="color: #D32F2F; margin-top: 0; font-size: 18px;">يقترب انتهاء تثبيت السعر</h2>
 <p>مرحباً <?= esc($user_name ?? 'عميلنا العزيز') ?>،</p>
 <p>نود تذكيرك بأن فترة حجز السعر لطلبك رقم <strong><?= esc($order_number) ?></strong> ستنتهي خلال <strong>30 دقيقة</strong> (عند <?= esc($lock_expires_at) ?>).</p>
 

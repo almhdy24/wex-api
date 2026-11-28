@@ -73,7 +73,7 @@ final class PromotionRules
         if ($title === '') {
             $e['title'] = 'عنوان العرض مطلوب';
         } elseif ($len($title) > 60) {
-            $e['title'] = 'العنوان يجب ألا يزيد عن 60 حرفاً';
+            $e['title'] = 'العنوان يجب ألا يتجاوز 60 حرفاً';
         }
         if (isset($d['subtitle']) && $len($d['subtitle']) > 120) {
             $e['subtitle'] = 'الوصف يجب ألا يزيد عن 120 حرفاً';
@@ -111,13 +111,13 @@ final class PromotionRules
             if ($value === '') {
                 $e['action_value'] = 'قيمة الإجراء مطلوبة';
             } elseif ($action === 'url' && !(preg_match('#^https://[^\s]+$#i', $value) && SafeUrl::isSafeLink($value))) {
-                $e['action_value'] = 'أدخل رابطاً صحيحاً يبدأ بـ https://';
+                $e['action_value'] = 'أدخل رابطاً صحيحاً يبدأ https://';
             } elseif ($action === 'product' && isset($ctx['productExists']) && !$ctx['productExists']($value)) {
                 $e['action_value'] = 'المنتج المحدد غير موجود';
             } elseif ($action === 'category' && isset($ctx['categoryExists']) && !$ctx['categoryExists']($value)) {
                 $e['action_value'] = 'الفئة المحددة غير موجودة';
             } elseif (in_array($action, ['filter', 'whatsapp'], true) && $len($value) > 300) {
-                $e['action_value'] = 'النص طويل جداً';
+                $e['action_value'] = 'نص الإجراء أطول من المسموح';
             }
         }
 

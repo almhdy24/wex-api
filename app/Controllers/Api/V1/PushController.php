@@ -136,7 +136,7 @@ class PushController extends BaseApiController
             throw new NotFoundException('الجهاز غير موجود.');
         }
 
-        return $this->respondSuccess(['deleted' => true], 'تم إزالة الجهاز');
+        return $this->respondSuccess(['deleted' => true], 'تمت إزالة الجهاز');
     }
 
     /**

@@ -125,7 +125,7 @@ class DashboardController extends BaseApiController
             'orders_by_status'          => $statusCounts,
             'pending_reviews_count'     => $pendingReviewsCount,
             'inconsistent_orders_count' => $inconsistencyCount,
-            'integrity_warning'         => $inconsistencyCount > 0 ? "يوجد طلبات بحالة غير متسقة ({$inconsistencyCount})" : null,
+            'integrity_warning'         => $inconsistencyCount > 0 ? "توجد طلبات بحالة غير متسقة ({$inconsistencyCount})" : null,
             'today_orders'              => [
                 'count'       => $todayOrdersCount,
                 'revenue_sdg' => $todayRevenueSdg,

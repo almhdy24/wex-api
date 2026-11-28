@@ -136,6 +136,6 @@ class OrderAdminController extends BaseApiController
         $updated = $this->orderService->resetOrphanOrder($orderNumber, (int) $user->id);
         $presented = AdminOrderPresenter::present($updated);
 
-        return $this->respondSuccess($presented, 'تمت معالجة الطلب وإعادته للحالة المناسبة بنجاح');
+        return $this->respondSuccess($presented, 'تمت معالجة الطلب وإعادته إلى حالته الصحيحة');
     }
 }

@@ -100,7 +100,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>ويكس تكنولوجي - Wex Technology</h1>
+            <h1>ويكس تكنولوجي</h1>
             <?php if (!empty($shop_address)): ?><div class="subtitle"><?= esc($shop_address) ?></div><?php endif; ?>
         </div>
         <div class="content">
@@ -108,7 +108,7 @@
         </div>
         <div class="footer">
             <p>ويكس تكنولوجي (Wex Technology)</p>
-            <p>هذا البريد تم إرساله آلياً، لا تقم بالرد عليه مباشرة.</p>
+            <p>أُرسل هذا البريد تلقائياً، يرجى عدم الرد عليه.</p>
         </div>
     </div>
 </body>

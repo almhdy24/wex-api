@@ -3,7 +3,7 @@
 <?= $this->section('content') ?>
 <h2 style="color: #0A1A33; margin-top: 0; font-size: 18px;">تم استلام طلبك بنجاح</h2>
 <p>مرحباً <?= esc($user_name ?? 'عميلنا العزيز') ?>،</p>
-<p>تم استلام طلبك رقم <strong><?= esc($order_number) ?></strong> وتثبيت السعر بـ ج.س حتى <strong><?= esc($lock_expires_at) ?></strong>.</p>
+<p>تم استلام طلبك رقم <strong><?= esc($order_number) ?></strong> وتثبيت السعر حتى <strong><?= esc($lock_expires_at) ?></strong>.</p>
 
 <table class="info-table">
     <tr>
@@ -11,15 +11,15 @@
         <td class="value"><?= esc($order_number) ?></td>
     </tr>
     <tr>
-        <td class="label">نوع الاستلام:</td>
-        <td class="value"><?= esc($delivery_type === 'pickup' ? 'استلام من المحل' : 'توصيل عبر المندوب') ?></td>
+        <td class="label">طريقة الاستلام:</td>
+        <td class="value"><?= esc($delivery_type === 'pickup' ? 'استلام من المحل' : 'توصيل') ?></td>
     </tr>
     <tr>
         <td class="label">المبلغ المطلوب تحويله:</td>
         <td class="value" style="color: #17356F; font-size: 16px;"><?= number_format($total_sdg) ?> ج.س</td>
     </tr>
     <tr>
-        <td class="label">انتهاء فترة حجز السعر:</td>
+        <td class="label">انتهاء تثبيت السعر:</td>
         <td class="value" style="color: #D32F2F;"><?= esc($lock_expires_at) ?></td>
     </tr>
 </table>

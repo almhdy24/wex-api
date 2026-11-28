@@ -625,7 +625,7 @@ class ProductService
         }
 
         if ($productId === $accessoryId) {
-            throw new ValidationFailedException(['accessory_id' => 'لا يمكن ربط الجهاز بنفسه كإكسسوار']);
+            throw new ValidationFailedException(['accessory_id' => 'لا يمكن ربط الجهاز بنفسه كملحق']);
         }
 
         $exists = $this->accessoryModel
@@ -714,7 +714,7 @@ class ProductService
             $errors['type'] = 'اختر نوع المنتج: حاسوب أو هاتف أو ملحق';
         }
         if ($has('condition') && !($draft && empty($data['condition'])) && (empty($data['condition']) || !in_array($data['condition'], Wex::CONDITIONS, true))) {
-            $errors['condition'] = 'اختر حالة المنتج: جديد أو مستعمل مستورد أو مجدّد';
+            $errors['condition'] = 'اختر حالة الجهاز: جديد أو مستعمل مستورد أو مجدد';
         }
         if ($has('price_aed') && !($draft && empty($data['price_aed'])) && (!isset($data['price_aed']) || filter_var($data['price_aed'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 10000000]]) === false)) {
             $errors['price_aed'] = 'السعر مطلوب ويجب أن يكون رقماً صحيحاً أكبر من صفر';
@@ -739,7 +739,7 @@ class ProductService
             }
         }
         if (!empty($data['brand_id']) && (!is_numeric($data['brand_id']) || !$this->brandModel->find((int) $data['brand_id']))) {
-            $errors['brand_id'] = 'العلامة التجارية المحددة غير موجودة';
+            $errors['brand_id'] = 'الماركة المحددة غير موجودة';
         }
 
         if (!empty($data['subcategory']) && !in_array($data['subcategory'], SpecSchema::subtypeValues(), true)) {

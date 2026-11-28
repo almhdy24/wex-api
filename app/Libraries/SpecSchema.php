@@ -87,7 +87,7 @@ class SpecSchema
                 'type'   => 'laptop',
                 'label'  => 'حواسيب',
                 'icon'   => 'laptop',
-                'hint_images' => 'ننصح بـ 5 صور على الأقل: الواجهة، لوحة المفاتيح، الجانبين، الشاشة وهي مضاءة',
+                'hint_images' => 'يُنصح برفع 5 صور على الأقل: الواجهة، لوحة المفاتيح، الجانبان، الشاشة وهي مضاءة',
                 'fields' => [
                     ['key' => 'model', 'label' => 'الموديل', 'input' => 'text', 'required' => true, 'group' => 'basic', 'placeholder' => 'مثال: ProBook 440 G7', 'max' => 80],
                     ['key' => 'cpu_family', 'label' => 'المعالج', 'input' => 'select', 'options' => $cpuFamilies, 'required' => true, 'group' => 'cpu'],
@@ -100,7 +100,7 @@ class SpecSchema
                     ['key' => 'storage_type', 'label' => 'نوع التخزين', 'input' => 'segmented', 'options' => $storageType, 'required' => true, 'group' => 'memory'],
                     ['key' => 'screen_inch', 'label' => 'حجم الشاشة', 'input' => 'segmented', 'options' => self::opts(['11.6', '13.3', '14', '15.6', '17.3'], 'بوصة'), 'required' => true, 'group' => 'screen'],
                     ['key' => 'resolution', 'label' => 'الدقة', 'input' => 'segmented', 'options' => self::opts(['HD' => 'HD', 'FHD' => 'Full HD', 'QHD' => 'QHD', '4K' => '4K']), 'group' => 'screen'],
-                    ['key' => 'gpu_kind', 'label' => 'كرت الشاشة', 'input' => 'segmented', 'options' => self::opts(['integrated' => 'مدمج', 'dedicated' => 'مخصص']), 'required' => true, 'group' => 'gpu'],
+                    ['key' => 'gpu_kind', 'label' => 'بطاقة الرسوميات', 'input' => 'segmented', 'options' => self::opts(['integrated' => 'مدمج', 'dedicated' => 'مخصص']), 'required' => true, 'group' => 'gpu'],
                     ['key' => 'gpu_model', 'label' => 'موديل الكرت', 'input' => 'text', 'group' => 'gpu', 'placeholder' => 'مثال: GTX 1650', 'max' => 40,
                         'when' => ['field' => 'gpu_kind', 'in' => ['dedicated']]],
                     ['key' => 'battery_hours', 'label' => 'البطارية (ساعات تقريباً)', 'input' => 'number', 'min' => 1, 'max' => 24, 'unit' => 'ساعة', 'group' => 'extra'],
@@ -110,7 +110,7 @@ class SpecSchema
                     ['label' => 'المعالج', 'icon' => 'cpu', 'value' => '{cpu_family} · {cpu_gen} · {cpu_model}', 'chip' => '{cpu_family.short}', 'card' => 1],
                     ['label' => 'الرام', 'icon' => 'ram', 'value' => '{ram_gb} {ram_type}', 'chip' => '{ram_gb.raw}GB', 'card' => 2],
                     ['label' => 'التخزين', 'icon' => 'storage', 'value' => '{storage_gb} {storage_type}', 'chip' => '{storage_gb.short} {storage_type}', 'card' => 3],
-                    ['label' => 'كرت الشاشة', 'icon' => 'gpu', 'value' => '{gpu_kind} {gpu_model}'],
+                    ['label' => 'بطاقة الرسوميات', 'icon' => 'gpu', 'value' => '{gpu_kind} {gpu_model}'],
                     ['label' => 'الشاشة', 'icon' => 'screen', 'value' => '{screen_inch} {resolution}'],
                     ['label' => 'البطارية', 'icon' => 'battery', 'value' => '{battery_hours.raw} ساعة تقريباً'],
                     ['label' => 'نظام التشغيل', 'icon' => 'os', 'value' => '{os}'],
@@ -254,7 +254,7 @@ class SpecSchema
                     break;
                 case 'number':
                     if (!is_numeric($v) || (isset($f['min']) && $v < $f['min']) || (isset($f['max']) && $v > $f['max'])) {
-                        $errors[$key] = sprintf('أدخل رقماً بين %s و %s: %s', $f['min'] ?? 0, $f['max'] ?? '∞', $f['label']);
+                        $errors[$key] = sprintf('أدخل رقماً بين %s و%s في حقل: %s', $f['min'] ?? 0, $f['max'] ?? '∞', $f['label']);
                     }
                     break;
                 case 'boolean':

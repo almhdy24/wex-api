@@ -86,14 +86,14 @@ class OrderService
         // Guard 2: Are there active payment accounts?
         $activeAccounts = $this->paymentAccountService->getActiveAccounts();
         if (empty($activeAccounts)) {
-            throw new ValidationFailedException('لا توجد حسابات دفع بنكية مفعلة حالياً لإتمام الطلب، يرجى التواصل مع إدارة المتجر.', [
+            throw new ValidationFailedException('لا يتوفر حساب دفع حالياً. اتصل بالمحل لإتمام الطلب.', [
                 'payment_accounts' => 'لا توجد حسابات دفع مفعلة حالياً.',
             ]);
         }
 
         $orderType = $data['order_type'] ?? null;
         if (!in_array($orderType, Wex::DELIVERY_TYPES, true)) {
-            throw new ValidationFailedException('نوع الطلب غير صحيح. يجب أن يكون استلام من المحل (pickup) أو توصيل (delivery).', [
+            throw new ValidationFailedException('اختر الاستلام من المحل أو التوصيل.', [
                 'order_type' => 'نوع الطلب مطلوب ويجب أن يكون pickup أو delivery.',
             ]);
         }
@@ -131,8 +131,8 @@ class OrderService
 
             $deliveryAddress = trim((string) ($data['delivery_address'] ?? ''));
             if (mb_strlen($deliveryAddress) < 5) {
-                throw new ValidationFailedException('عنوان التوصيل مطلوب بدقة.', [
-                    'delivery_address' => 'يرجى كتابة عنوان التوصيل بالتفصيل.',
+                throw new ValidationFailedException('أدخل عنوان التوصيل بالتفصيل.', [
+                    'delivery_address' => 'أدخل عنوان التوصيل بالتفصيل.',
                 ]);
             }
 
@@ -197,7 +197,7 @@ class OrderService
                 // Fetch product with lock/check
                 $product = $this->products->find($productId);
                 if (!$product || !$product->is_active) {
-                    throw new ConflictException("المنتج رقم ({$productId}) غير متوفر للطلب حالياً.");
+                    throw new ConflictException("أحد الأجهزة في طلبك غير متوفر حالياً.");
                 }
 
                 // Atomic stock decrement: UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ? AND stock_quantity >= ?
@@ -207,7 +207,7 @@ class OrderService
                 );
 
                 if ($db->affectedRows() !== 1) {
-                    throw new ConflictException("المنتج '{$product->name}' لم يعد متوفراً بالكمية المطلوبة ({$qty} قطع).");
+                    throw new ConflictException("الكمية المطلوبة من «{$product->name}» غير متوفرة.");
                 }
 
                 $newStock = (int) $product->stock_quantity - $qty;
@@ -513,7 +513,7 @@ class OrderService
         $this->refreshExpiry($order);
 
         if ($order->status !== Wex::ORDER_STATUS_PENDING_PAYMENT) {
-            throw new ConflictException('يمكن إلغاء الطلب فقط عندما يكون في حالة انتظار التحويل البنكي.');
+            throw new ConflictException('يمكن إلغاء الطلب فقط وهو في انتظار التحويل البنكي.');
         }
 
         $nowStr = gmdate('Y-m-d H:i:s');
@@ -566,7 +566,7 @@ class OrderService
         }
 
         if ((int) $oldOrder->user_id !== $userId) {
-            throw new ForbiddenException('غير مصرح لك بإعادة طلب هذا المنتج.');
+            throw new ForbiddenException('ليس لديك صلاحية إعادة هذا الطلب.');
         }
 
         $oldItems = $this->orderItems->where('order_id', $oldOrder->id)->findAll();
@@ -1212,7 +1212,7 @@ class OrderService
         $this->refreshExpiry($order);
 
         if (!in_array($order->status, [Wex::ORDER_STATUS_PENDING_PAYMENT, Wex::ORDER_STATUS_PAYMENT_REVIEW], true)) {
-            throw new ConflictException('يمكن تمديد حجز السعر فقط للطلبات التي في مرحلة الدفع أو المراجعة.');
+            throw new ConflictException('يمكن تمديد تثبيت السعر فقط للطلبات في انتظار التحويل البنكي أو قيد المراجعة.');
         }
 
         $extraHours = max(1, min(72, $extraHours));
@@ -1250,7 +1250,7 @@ class OrderService
             'actor_user_id' => $actorUserId,
             'event_type'    => 'lock_extended',
             'meta'          => json_encode($eventMeta),
-            'note'          => 'قام المشرف بتمديد فترة حجز السعر لمدة ' . \App\Libraries\ArabicDuration::hours($extraHours) . ' إضافية',
+            'note'          => 'تم تمديد تثبيت السعر لمدة ' . \App\Libraries\ArabicDuration::hours($extraHours),
             'created_at'    => gmdate('Y-m-d H:i:s'),
         ]));
 
@@ -1270,7 +1270,7 @@ class OrderService
         }
 
         if ($order->status !== Wex::ORDER_STATUS_PAYMENT_REVIEW) {
-            throw new ConflictException('الطلب ليس في حالة مراجعة الدفع.');
+            throw new ConflictException('الطلب ليس قيد المراجعة.');
         }
 
         $pendingCount = $this->paymentProofs->where('order_id', $order->id)->where('status', Wex::PROOF_STATUS_PENDING)->countAllResults();
@@ -1296,7 +1296,7 @@ class OrderService
                     'actor_user_id' => $actorUserId,
                     'event_type'    => 'orphan_order_reset',
                     'meta'          => json_encode(['reason' => 'zero_proofs_in_review']),
-                    'note'          => 'إعادة الطلب إلى بانتظار التحويل لعدم وجود إشعار مرفوع',
+                    'note'          => 'إعادة الطلب إلى حالة «في انتظار التحويل البنكي» لعدم وجود إشعار مرفوع',
                     'created_at'    => $nowStr,
                 ]));
             } else {

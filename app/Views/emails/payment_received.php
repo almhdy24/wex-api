@@ -14,7 +14,7 @@
     </tr>
     <tr>
         <td class="label">الحالة الحالية:</td>
-        <td class="value" style="color: #E65100;">مراجعة التحويل البنكي</td>
+        <td class="value" style="color: #E65100;">قيد المراجعة</td>
     </tr>
 </table>
 <?= $this->endSection() ?>

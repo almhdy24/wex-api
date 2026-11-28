@@ -43,7 +43,7 @@ class SetupStatusService
         }
         if (!$db->tableExists('shipping_zones')
             || $db->table('shipping_zones')->where('is_active', 1)->countAllResults() === 0) {
-            $add('shipping_zones', 'مناطق التوصيل (اختياري للاستلام من المحل فقط)', false, '/admin/shipping-zones');
+            $add('shipping_zones', 'مناطق التوصيل (اختيارية إذا كان الاستلام من المحل فقط)', false, '/admin/shipping-zones');
         }
 
         $requiredMissing = array_filter($missing, static fn ($m) => $m['required']);

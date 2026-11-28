@@ -142,7 +142,7 @@ class ImageService
             if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
                 throw new EntityTooLargeException('حجم الملف أكبر من المسموح، صغّر الصورة وحاول مرة أخرى');
             }
-            throw new ValidationFailedException(['proof_image' => 'الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP'], 'الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP');
+            throw new ValidationFailedException(['proof_image' => 'الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.'], 'الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.');
         }
 
         if ($file->getSize() > $this->maxSizeBytes) {
@@ -154,7 +154,7 @@ class ImageService
         $realMime = $finfo->file($file->getTempName());
 
         if (!in_array($realMime, $this->allowedMimes, true)) {
-            throw new ValidationFailedException(['proof_image' => 'الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP'], 'الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP');
+            throw new ValidationFailedException(['proof_image' => 'الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.'], 'الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.');
         }
 
         return match ($realMime) {

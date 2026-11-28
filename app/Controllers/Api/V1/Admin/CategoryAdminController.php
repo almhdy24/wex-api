@@ -155,7 +155,7 @@ class CategoryAdminController extends BaseApiController
             $builder->where('id !=', $ignoreId);
         }
         if ($builder->countAllResults() > 0) {
-            throw new ValidationFailedException(['slug' => 'معرف الرابط مستخدم بالفعل لـالفئة أخرى']);
+            throw new ValidationFailedException(['slug' => 'معرف الرابط مستخدم بالفعل لفئة أخرى']);
         }
 
         return $slug;

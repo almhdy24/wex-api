@@ -42,11 +42,11 @@ class SettingsController extends BaseApiController
         $pricesUpdatedAt = $this->pricingService->getPricesUpdatedAt();
 
         $data = [
-            'name'                    => $map['shop_name'] ?? 'Wex Technology (ويكس تكنولوجي)',
+            'name'                    => $map['shop_name'] ?? 'ويكس تكنولوجي',
             'address'                 => $map['shop_address'] ?? '',
             'phone'                   => $map['shop_phone'] ?? '',
             'whatsapp'                => $map['shop_whatsapp'] ?? '',
-            'working_hours'           => $map['working_hours'] ?? 'من 10 صباحاً إلى 10 مساءً، عدا الجمعة',
+            'working_hours'           => $map['working_hours'] ?? '',
             // Admin-editable but never sent: the storefront fell back to hard-coded values.
             'shop_map_link'           => $map['shop_map_link'] ?? '',
             // Optional JSON per ISO weekday: {"1":{"open":"09:00","close":"21:00"},"5":null}
@@ -60,13 +60,13 @@ class SettingsController extends BaseApiController
             'orders_enabled'          => \App\Services\SettingService::isOn($map['orders_enabled'] ?? null, true),
             'orders_disabled_message' => $map['orders_disabled_message'] ?? 'استقبال الطلبات متوقف مؤقتاً في الوقت الحالي، نعتذر عن الإزعاج.',
             'ticker_enabled'          => \App\Services\SettingService::isOn($map['ticker_enabled'] ?? null, false),
-            'delivery_notes'          => $map['delivery_notes'] ?? ($map['extra_delivery_note'] ?? 'التوصيل متاح داخل ولاية الخرطوم والولايات المحددة.'),
+            'delivery_notes'          => $map['delivery_notes'] ?? ($map['extra_delivery_note'] ?? 'التوصيل حسب المناطق المتاحة في صفحة الطلب'),
             'extra_delivery_note'     => $map['extra_delivery_note'] ?? ($map['delivery_notes'] ?? null),
             'policy_inspection_title' => $map['policy_inspection_title'] ?? 'استلام الأجهزة',
             'policy_inspection'       => $map['policy_inspection'] ?? ($map['inspection_note'] ?? 'أجهزة مستوردة؛ يتأكد المشتري من مطابقة الجهاز ومواصفاته الفنية عند الاستلام.'),
             'inspection_note'         => $map['inspection_note'] ?? ($map['policy_inspection'] ?? null),
             'policy_pickup'           => $map['policy_pickup'] ?? 'يمكنك استلام الجهاز من المحل بعد تأكيد الطلب.',
-            'policy_return'           => $map['policy_return'] ?? ($map['returns_note'] ?? 'نظراً لطبيعة الأجهزة المستوردة، يتم الاستلام والتأكد من الجهاز عند الاستلام.'),
+            'policy_return'           => $map['policy_return'] ?? ($map['returns_note'] ?? 'افحص الجهاز وتأكد من مواصفاته عند الاستلام.'),
             'returns_note'            => $map['returns_note'] ?? ($map['policy_return'] ?? null),
         ];
 

@@ -48,7 +48,7 @@ class PromotionAdminController extends BaseApiController
 
     public function duplicate(int $id): ResponseInterface
     {
-        return $this->respondSuccess($this->service->duplicate($id), 'تم نسخ العرض (متوقف حتى تفعّله)', 201);
+        return $this->respondSuccess($this->service->duplicate($id), 'تم نسخ العرض، وهو متوقف حتى تفعّله', 201);
     }
 
     public function delete(int $id): ResponseInterface

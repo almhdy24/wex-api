@@ -337,8 +337,18 @@ class PaymentAccountService
             template: 'payment_accounts_changed',
             payload: array_merge($payload, [
                 'action_title' => $actionTitle,
-                'changed_at'   => gmdate('Y-m-d H:i:s'),
+                'changed_at'   => self::formatKhartoumTime(),
             ])
         );
+    }
+
+    /** "26 نوفمبر 2026 · 11:09 م" in Khartoum time (UTC+2). */
+    private static function formatKhartoumTime(): string
+    {
+        $months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        $dt     = new \DateTimeImmutable('now', new \DateTimeZone('Africa/Khartoum'));
+
+        return $dt->format('j') . ' ' . $months[(int) $dt->format('n') - 1] . ' ' . $dt->format('Y')
+            . ' · ' . $dt->format('g:i') . ' ' . ($dt->format('A') === 'AM' ? 'ص' : 'م');
     }
 }

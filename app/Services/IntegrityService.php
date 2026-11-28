@@ -78,7 +78,7 @@ class IntegrityService
                 'order_number'    => $row['order_number'],
                 'status'          => $row['status'],
                 'lock_expires_at' => $row['lock_expires_at'],
-                'message'         => "الطلب {$row['order_number']} بحالة مراجعة الدفع بدون إشعار معلق للمراجعة",
+                'message'         => "الطلب {$row['order_number']} قيد المراجعة بلا إشعار تحويل معلق",
             ];
         }
 

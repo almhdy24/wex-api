@@ -75,7 +75,7 @@ class DevSeeder extends Seeder
                 'bank_name'      => 'بنك الخرطوم (تطبيق بنكك)',
                 'account_name'   => 'متجر التقنية',
                 'account_number' => '100200300',
-                'branch'         => 'الفرع الرئيسي - أم درمان',
+                'branch'         => 'الفرع الرئيسي، أم درمان',
                 'notes'          => 'يرجى كتابة رقم الطلب في خانة الملاحظات عند التحويل عبر تطبيق بنكك.',
                 'is_active'      => 1,
                 'sort_order'     => 1,
@@ -116,7 +116,7 @@ class DevSeeder extends Seeder
         if ($hasAnnounce === 0) {
             $this->db->table('announcements')->insert([
                 'kind'           => 'info',
-                'title'          => 'مرحباً بكم في متجر ويكس تكنولوجي',
+                'title'          => 'مرحباً بك في ويكس تكنولوجي',
                 'body'           => 'نوفر أجهزة لابتوب مستوردة بحالة ممتازة مع تثبيت السعر لطلبك عبر تطبيق بنكك.',
                 'link_label'     => 'تصفح الأجهزة',
                 'link_url'       => '/catalog',
@@ -468,7 +468,7 @@ class DevSeeder extends Seeder
                         'from_status'   => Wex::ORDER_STATUS_OUT_FOR_DELIVERY,
                         'to_status'     => Wex::ORDER_STATUS_COMPLETED,
                         'event_type'    => 'order_completed',
-                        'note'          => 'تم تسليم الطلب للعميل بنجاح واستلام الشحنة',
+                        'note'          => 'تم تسليم الطلب',
                         'actor_user_id' => $staffId,
                         'created_at'    => gmdate('Y-m-d H:i:s', $nowTs - 86400),
                     ],
