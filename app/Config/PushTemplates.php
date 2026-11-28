@@ -16,7 +16,7 @@ class PushTemplates
         'order_completed'        => 'order_updates',
         'order_cancelled'        => 'order_updates',
         'order_expired'          => 'order_updates',
-        'price_lock_expiring'    => 'order_updates',
+        'price_lock_expiring'    => 'price_lock',
         'payment_proof_uploaded' => 'payment_updates',
         'payment_approved'       => 'payment_updates',
         'payment_rejected'       => 'payment_updates',

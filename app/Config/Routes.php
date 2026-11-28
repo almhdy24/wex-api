@@ -60,6 +60,11 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->get('unread-count', 'NotificationController::unreadCount');
         $routes->patch('(:num)/read', 'NotificationController::markRead/$1');
         $routes->post('mark-all-read', 'NotificationController::markAllRead');
+        $routes->post('read-all', 'NotificationController::markAllRead');
+        $routes->get('prefs', 'NotificationController::prefs');
+        $routes->put('prefs', 'NotificationController::updatePrefs');
+        $routes->post('(:num)/read', 'NotificationController::markRead/$1');
+        $routes->delete('(:num)', 'NotificationController::delete/$1');
     });
 
     // Push Notifications (Authenticated + Rate Limited)

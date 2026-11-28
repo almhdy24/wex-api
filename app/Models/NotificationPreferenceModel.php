@@ -20,6 +20,7 @@ class NotificationPreferenceModel extends Model
         'new_orders',
         'receipts',
         'low_stock',
+        'price_lock',
         'created_at',
         'updated_at',
     ];
