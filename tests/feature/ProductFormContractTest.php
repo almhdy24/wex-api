@@ -148,4 +148,19 @@ final class ProductFormContractTest extends CIUnitTestCase
         $show = $this->withHeaders(['Authorization' => 'Bearer ' . $this->adminToken()])->get("/api/v1/admin/products/{$id}");
         $show->assertStatus(200);
     }
+
+    public function testCartQuoteMatchesServerPricing(): void
+    {
+        $list = json_decode($this->get('/api/v1/products?per_page=2')->getJSON(), true)['data'];
+        $this->assertNotEmpty($list);
+        $items = [['product_id' => $list[0]['id'], 'quantity' => 2]];
+        $res = $this->withHeaders(['Content-Type' => 'application/json'])->withBody(json_encode(['items' => $items]))->post('/api/v1/cart/quote');
+        $res->assertStatus(200);
+        $q = json_decode($res->getJSON(), true)['data'];
+        $this->assertSame($list[0]['price_sdg'] * 2, $q['subtotal_sdg']);
+        $this->assertSame($q['subtotal_sdg'] - $q['discount_sdg'] + $q['delivery_fee_sdg'] <= $q['total_sdg'], true);
+        $this->assertTrue($q['items'][0]['available']);
+        $bad = $this->withHeaders(['Content-Type' => 'application/json'])->withBody(json_encode(['items' => []]))->post('/api/v1/cart/quote');
+        $bad->assertStatus(422);
+    }
 }

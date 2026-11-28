@@ -84,6 +84,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('categories', 'CategoryController::index');
     $routes->get('brands', 'BrandController::index');
     $routes->get('spec-schema', 'SpecSchemaController::index');
+    $routes->post('cart/quote', 'CartController::quote', ['filter' => 'throttle:60,60,cart_quote']);
     $routes->get('promotions', 'PromotionController::index');
     $routes->post('promotions/(:num)/events', 'PromotionController::event/$1', ['filter' => 'throttle:60,60,promo_event']);
     $routes->get('products', 'ProductController::index');
