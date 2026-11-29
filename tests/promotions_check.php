@@ -59,5 +59,11 @@ foreach (R::validate(['title' => '', 'placement' => 'x', 'layout' => 'q', 'actio
     check("arabic message for $k", (bool) preg_match('/\p{Arabic}/u', $msg));
 }
 
+check('theme navy accepted', !isset(R::validate(['theme' => 'navy'] + $ok)['theme']));
+check('legacy theme teal still accepted', !isset(R::validate(['theme' => 'teal'] + $ok)['theme']));
+check('teal normalizes to navy', R::normalizeTheme('teal') === 'navy');
+check('empty theme defaults to ink', R::normalizeTheme(null) === 'ink');
+check('unknown theme rejected', isset(R::validate(['theme' => 'violet'] + $ok)['theme']));
+
 echo $fail === 0 ? "ALL OK\n" : "$fail FAILED\n";
 exit($fail === 0 ? 0 : 1);

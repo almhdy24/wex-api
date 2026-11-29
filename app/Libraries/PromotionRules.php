@@ -11,7 +11,17 @@ final class PromotionRules
     public const PLACEMENTS = ['home_strip', 'home_hero', 'store_inline', 'cart_promo', 'web_strip', 'web_hero', 'web_inline'];
     public const ACTIONS    = ['product', 'category', 'filter', 'url', 'whatsapp', 'none'];
     public const LAYOUTS    = ['text', 'image', 'split'];
-    public const THEMES     = ['ink', 'teal', 'sun', 'paper'];
+    public const THEMES     = ['ink', 'navy', 'sun', 'paper'];
+
+    /** Old theme names still accepted from older clients; stored and served as the new name. */
+    public const LEGACY_THEMES = ['teal' => 'navy'];
+
+    public static function normalizeTheme(?string $t): string
+    {
+        $t = (string) ($t ?: 'ink');
+
+        return self::LEGACY_THEMES[$t] ?? $t;
+    }
     public const PLATFORMS  = ['all', 'app', 'web'];
     public const MAX_ACTIVE_PER_PLACEMENT = 5;
     public const MAX_IMAGE_BYTES = 614400; // 600 KB
@@ -93,7 +103,7 @@ final class PromotionRules
         if (!in_array($layout, self::LAYOUTS, true)) {
             $e['layout'] = 'شكل العرض غير صالح';
         }
-        if (!in_array((string) ($d['theme'] ?? 'ink'), self::THEMES, true)) {
+        if (!in_array(self::normalizeTheme($d['theme'] ?? null), self::THEMES, true)) {
             $e['theme'] = 'اللون غير صالح';
         }
         if (!in_array((string) ($d['platform'] ?? 'all'), self::PLATFORMS, true)) {
