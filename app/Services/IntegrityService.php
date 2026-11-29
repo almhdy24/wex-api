@@ -375,8 +375,8 @@ class IntegrityService
                 'event_type'    => $expired ? 'orphan_order_expired' : 'orphan_order_reset',
                 'meta'          => json_encode(['repaired_by' => 'integrity_repair']),
                 'note'          => $expired
-                    ? 'إلغاء الطلب لانتهاء مهلة حجز السعر بدون إشعار دفع'
-                    : 'إعادة الطلب إلى بانتظار التحويل لعدم وجود إشعار مرفوع',
+                    ? 'إلغاء الطلب لانتهاء مهلة حجز السعر بدون إشعار تحويل'
+                    : 'إعادة الطلب إلى «في انتظار التحويل البنكي» لعدم وجود إشعار مرفوع',
                 'created_at'    => $nowStr,
             ]));
 

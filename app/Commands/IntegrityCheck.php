@@ -23,7 +23,7 @@ class IntegrityCheck extends BaseCommand
         $totalViolations = $report['total_violations'];
 
         if ($totalViolations === 0) {
-            CLI::write('✅ لم يتم العثور على أي مخالفات. جميع البيانات متسقة 100%.', 'green');
+            CLI::write('لم يُعثر على أي مخالفات. البيانات متسقة.', 'green');
             return 0;
         }
 

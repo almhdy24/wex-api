@@ -1275,7 +1275,7 @@ class OrderService
 
         $pendingCount = $this->paymentProofs->where('order_id', $order->id)->where('status', Wex::PROOF_STATUS_PENDING)->countAllResults();
         if ($pendingCount > 0) {
-            throw new ConflictException('الطلب يحتوي على إشعار دفع قيد المراجعة ولا يعتبر يتيماً.');
+            throw new ConflictException('الطلب يحتوي على إشعار تحويل قيد المراجعة ولا يعتبر يتيماً.');
         }
 
         $now = time();
@@ -1312,7 +1312,7 @@ class OrderService
                     'actor_user_id' => $actorUserId,
                     'event_type'    => 'orphan_order_expired',
                     'meta'          => json_encode(['reason' => 'lock_expired_without_proof']),
-                    'note'          => 'إلغاء الطلب لانتهاء مهلة حجز السعر بدون إشعار دفع',
+                    'note'          => 'إلغاء الطلب لانتهاء مهلة حجز السعر بدون إشعار تحويل',
                     'created_at'    => $nowStr,
                 ]));
             }
