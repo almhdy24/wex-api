@@ -102,6 +102,19 @@ class OrderAdminController extends BaseApiController
         return $this->respondSuccess($presented, 'تم تحديث حالة الطلب بنجاح');
     }
 
+    /** POST /api/v1/admin/orders/{order_number}/notes — staff-only note, hidden from the customer. */
+    public function addNote(string $orderNumber): ResponseInterface
+    {
+        $payload = $this->request->getJSON(true) ?? $this->request->getPost();
+        $updated = $this->orderService->addInternalNote(
+            $orderNumber,
+            (int) $this->currentUser()->id,
+            (string) ($payload['note'] ?? '')
+        );
+
+        return $this->respondSuccess(AdminOrderPresenter::present($updated), 'تمت إضافة الملاحظة', ResponseInterface::HTTP_CREATED);
+    }
+
     /**
      * POST /api/v1/admin/orders/{order_number}/lock
      *

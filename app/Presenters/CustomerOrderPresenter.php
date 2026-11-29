@@ -36,6 +36,12 @@ class CustomerOrderPresenter
             ];
         }, $arr['items'] ?? []);
 
+        // Staff-only events never reach the customer.
+        $visible = array_values(array_filter($arr['timeline'] ?? [], static function ($event) {
+            $e = is_array($event) ? $event : $event->toArray();
+            return ($e['event_type'] ?? $e['type'] ?? '') !== 'internal_note';
+        }));
+
         $timeline = array_map(static function ($event) {
             $eArr = is_array($event) ? $event : $event->toArray();
             $meta = $eArr['meta'] ?? null;
@@ -53,7 +59,7 @@ class CustomerOrderPresenter
                 'note'        => (string) ($eArr['note'] ?? ''),
                 'created_at'  => $eArr['created_at'] ?? null,
             ];
-        }, $arr['timeline'] ?? []);
+        }, $visible);
 
         $rawProofs = $arr['proofs'] ?? $arr['payment_proofs'] ?? [];
         $proofs = array_map(static function ($p) {

@@ -1258,6 +1258,33 @@ class OrderService
     }
 
     /**
+     * Staff-only note on an order. Stored as an `internal_note` event (no schema change); the
+     * customer presenter filters this event type out of the timeline.
+     */
+    public function addInternalNote(string $orderNumber, int $actorUserId, string $text): array
+    {
+        $text = trim($text);
+        if ($text === '' || mb_strlen($text) > 500) {
+            throw new \App\Exceptions\ValidationFailedException(['note' => 'اكتب ملاحظة لا تزيد على 500 حرف.']);
+        }
+        $order = $this->orders->where('order_number', $orderNumber)->first();
+        if (!$order) {
+            throw new NotFoundException('الطلب غير موجود.');
+        }
+        $this->orderEvents->insert(new OrderEvent([
+            'order_id'      => $order->id,
+            'from_status'   => $order->status,
+            'to_status'     => $order->status,
+            'actor_user_id' => $actorUserId,
+            'event_type'    => 'internal_note',
+            'note'          => $text,
+            'created_at'    => gmdate('Y-m-d H:i:s'),
+        ]));
+
+        return $this->getOrder($orderNumber, null, true);
+    }
+
+    /**
      * Admin/Staff recovers an orphan order stuck in payment_review with zero proofs.
      *
      * @throws NotFoundException|ConflictException
