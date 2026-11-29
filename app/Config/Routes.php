@@ -195,6 +195,27 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->post('promotions/(:num)/image', 'Admin\PromotionAdminController::image/$1', ['filter' => 'role:admin']);
 
         // Products CRUD (Admin only)
+        // Spec engine v2 (reads: admin+staff via group; writes: admin only)
+        $routes->get('spec-schema', 'Admin\SpecAdminController::schema');
+        $routes->get('product-types', 'Admin\SpecAdminController::types');
+        $routes->post('product-types', 'Admin\SpecAdminController::createType', ['filter' => 'role:admin']);
+        $routes->post('product-types/reorder', 'Admin\SpecAdminController::reorderTypes', ['filter' => 'role:admin']);
+        $routes->match(['put', 'patch'], 'product-types/(:num)', 'Admin\SpecAdminController::updateType/$1', ['filter' => 'role:admin']);
+        $routes->patch('product-types/(:num)/hide', 'Admin\SpecAdminController::hideType/$1', ['filter' => 'role:admin']);
+        $routes->delete('product-types/(:num)', 'Admin\SpecAdminController::deleteType/$1', ['filter' => 'role:admin']);
+        $routes->get('spec-fields', 'Admin\SpecAdminController::fields');
+        $routes->post('spec-fields', 'Admin\SpecAdminController::createField', ['filter' => 'role:admin']);
+        $routes->post('spec-fields/reorder', 'Admin\SpecAdminController::reorderFields', ['filter' => 'role:admin']);
+        $routes->match(['put', 'patch'], 'spec-fields/(:num)', 'Admin\SpecAdminController::updateField/$1', ['filter' => 'role:admin']);
+        $routes->patch('spec-fields/(:num)/hide', 'Admin\SpecAdminController::hideField/$1', ['filter' => 'role:admin']);
+        $routes->delete('spec-fields/(:num)', 'Admin\SpecAdminController::deleteField/$1', ['filter' => 'role:admin']);
+        $routes->get('spec-fields/(:num)/options', 'Admin\SpecAdminController::options/$1');
+        $routes->post('spec-fields/(:num)/options', 'Admin\SpecAdminController::addOption/$1', ['filter' => 'role:admin']);
+        $routes->post('spec-fields/(:num)/options/reorder', 'Admin\SpecAdminController::reorderOptions/$1', ['filter' => 'role:admin']);
+        $routes->match(['put', 'patch'], 'spec-options/(:num)', 'Admin\SpecAdminController::updateOption/$1', ['filter' => 'role:admin']);
+        $routes->patch('spec-options/(:num)/hide', 'Admin\SpecAdminController::hideOption/$1', ['filter' => 'role:admin']);
+        $routes->delete('spec-options/(:num)', 'Admin\SpecAdminController::deleteOption/$1', ['filter' => 'role:admin']);
+
         $routes->get('products', 'Admin\ProductAdminController::index', ['filter' => 'role:admin']);
         $routes->post('products/(:num)/restore', 'Admin\ProductAdminController::restore/$1', ['filter' => 'role:admin']);
         $routes->get('products/counts', 'Admin\ProductAdminController::counts', ['filter' => 'role:admin']);

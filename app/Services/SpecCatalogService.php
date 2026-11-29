@@ -1,0 +1,223 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Exceptions\ConflictException;
+use App\Exceptions\NotFoundException;
+use App\Exceptions\ValidationFailedException;
+use App\Models\CategoryModel;
+use App\Models\ProductModel;
+use App\Models\ProductTypeModel;
+use App\Models\SpecFieldModel;
+use App\Models\SpecOptionModel;
+
+/** Admin CRUD / reorder / hide for product types and spec fields. */
+class SpecCatalogService
+{
+    public function __construct(
+        private ?ProductTypeModel $types = null,
+        private ?SpecFieldModel $fields = null,
+        private ?SpecOptionModel $options = null,
+        private ?CategoryModel $categories = null,
+        private ?ProductModel $products = null,
+    ) {
+        $this->types ??= new ProductTypeModel();
+        $this->fields ??= new SpecFieldModel();
+        $this->options ??= new SpecOptionModel();
+        $this->categories ??= new CategoryModel();
+    }
+
+    // ---- product types
+    public function listTypes(?int $categoryId = null): array
+    {
+        $b = $this->types;
+        if ($categoryId !== null) {
+            $b = $b->where('category_id', $categoryId);
+        }
+        return $b->orderBy('category_id', 'ASC')->orderBy('sort', 'ASC')->findAll();
+    }
+
+    public function createType(array $d): array
+    {
+        if (!$this->categories->find((int) $d['category_id'])) {
+            throw new ValidationFailedException(['category_id' => 'الفئة غير موجودة']);
+        }
+        if ($this->types->where(['category_id' => $d['category_id'], 'key' => $d['key']])->first()) {
+            throw new ValidationFailedException(['key' => 'هذا المعرّف مستخدم في هذه الفئة']);
+        }
+        $d += ['sort' => $this->nextSort($this->types->where('category_id', $d['category_id'])), 'is_active' => 1];
+        $id = $this->types->insert($d);
+        SpecSchemaService::flush();
+        return $this->type((int) $id);
+    }
+
+    public function updateType(int $id, array $d): array
+    {
+        $this->type($id);
+        if ($d !== []) {
+            $this->types->update($id, $d);
+            SpecSchemaService::flush();
+        }
+        return $this->type($id);
+    }
+
+    public function deleteType(int $id): void
+    {
+        $t = $this->type($id);
+        if ($this->products()->where('subcategory', $t['key'])->countAllResults() > 0) {
+            throw new ConflictException('هذا النوع مستخدم في منتجات. أخفِه بدل حذفه.');
+        }
+        $db = db_connect();
+        $db->transStart();
+        foreach ($this->fields->where('product_type_id', $id)->findAll() as $f) {
+            $this->options->where('field_id', $f['id'])->delete();
+            $this->fields->delete((int) $f['id']);
+        }
+        $this->types->delete($id);
+        $db->transComplete();
+        SpecSchemaService::flush();
+    }
+
+    public function reorderTypes(array $ids): array
+    {
+        return $this->reorder($this->types, $ids, 'النوع');
+    }
+
+    public function hideType(int $id, bool $hidden): array
+    {
+        return $this->updateType($id, ['is_active' => $hidden ? 0 : 1]);
+    }
+
+    // ---- fields
+    public function listFields(?int $categoryId = null, ?int $typeId = null): array
+    {
+        $b = $this->fields;
+        if ($categoryId !== null) {
+            $b = $b->where('category_id', $categoryId);
+        }
+        if ($typeId !== null) {
+            $b = $b->where('product_type_id', $typeId);
+        }
+        return $b->orderBy('category_id', 'ASC')->orderBy('sort', 'ASC')->findAll();
+    }
+
+    public function field(int $id): array
+    {
+        $f = $this->fields->find($id);
+        if (!$f) {
+            throw new NotFoundException('حقل المواصفات غير موجود');
+        }
+        return $f;
+    }
+
+    public function createField(array $d): array
+    {
+        if (!$this->categories->find((int) $d['category_id'])) {
+            throw new ValidationFailedException(['category_id' => 'الفئة غير موجودة']);
+        }
+        $typeId = $d['product_type_id'] ?? null;
+        if ($typeId !== null) {
+            $t = $this->types->find((int) $typeId);
+            if (!$t || (int) $t['category_id'] !== (int) $d['category_id']) {
+                throw new ValidationFailedException(['product_type_id' => 'النوع لا يتبع هذه الفئة']);
+            }
+        }
+        $db = db_connect();
+        $db->transStart();
+        // key unique among category-wide fields and the fields of the same type
+        $dupe = $this->fields->where(['category_id' => $d['category_id'], 'key' => $d['key']]);
+        $dupe->groupStart()->where('product_type_id', null);
+        if ($typeId !== null) {
+            $dupe->orWhere('product_type_id', (int) $typeId);
+        }
+        $dupe->groupEnd();
+        if ($dupe->first()) {
+            $db->transComplete();
+            throw new ValidationFailedException(['key' => 'هذا المعرّف مستخدم لحقل آخر في نفس النطاق']);
+        }
+        $scope = $this->fields->where('category_id', $d['category_id']);
+        $typeId === null ? $scope->where('product_type_id', null) : $scope->where('product_type_id', (int) $typeId);
+        $d += ['sort' => $this->nextSort($scope), 'is_active' => 1];
+        $id = $this->fields->insert($d);
+        $db->transComplete();
+        SpecSchemaService::flush();
+        return $this->field((int) $id);
+    }
+
+    public function updateField(int $id, array $d): array
+    {
+        $this->field($id);
+        if ($d !== []) {
+            $this->fields->update($id, $d);
+            SpecSchemaService::flush();
+        }
+        return $this->field($id);
+    }
+
+    public function deleteField(int $id): void
+    {
+        $f = $this->field($id);
+        if ($this->products()->where('category_id', $f['category_id'])->like('spec_data', '"' . $f['key'] . '":')->countAllResults() > 0) {
+            throw new ConflictException('هذا الحقل مستخدم في منتجات. أخفِه بدل حذفه.');
+        }
+        $db = db_connect();
+        $db->transStart();
+        $this->options->where('field_id', $id)->delete();
+        $this->fields->delete($id);
+        $db->transComplete();
+        SpecSchemaService::flush();
+    }
+
+    public function reorderFields(array $ids): array
+    {
+        return $this->reorder($this->fields, $ids, 'الحقل');
+    }
+
+    public function hideField(int $id, bool $hidden): array
+    {
+        return $this->updateField($id, ['is_active' => $hidden ? 0 : 1]);
+    }
+
+    private function type(int $id): array
+    {
+        $t = $this->types->find($id);
+        if (!$t) {
+            throw new NotFoundException('نوع المنتج غير موجود');
+        }
+        return $t;
+    }
+
+    private function products(): ProductModel
+    {
+        return $this->products ??= new ProductModel();
+    }
+
+    private function nextSort($builder): int
+    {
+        $row = $builder->orderBy('sort', 'DESC')->first();
+        return (int) ($row['sort'] ?? 0) + 10;
+    }
+
+    /** Ids must exist and share one scope (category + type); assigns sort = position * 10. */
+    private function reorder($model, array $ids, string $what): array
+    {
+        $rows = $model->whereIn('id', $ids)->findAll();
+        if (count($rows) !== count($ids)) {
+            throw new ValidationFailedException(['ids' => "قائمة تحوي $what غير موجود"]);
+        }
+        $scopes = array_unique(array_map(static fn ($r) => ($r['category_id'] ?? '') . '|' . ($r['product_type_id'] ?? ''), $rows));
+        if (count($scopes) > 1) {
+            throw new ValidationFailedException(['ids' => 'العناصر يجب أن تتبع نفس الفئة والنوع']);
+        }
+        $db = db_connect();
+        $db->transStart();
+        foreach (array_values($ids) as $i => $id) {
+            $model->update($id, ['sort' => ($i + 1) * 10]);
+        }
+        $db->transComplete();
+        SpecSchemaService::flush();
+        return $model->whereIn('id', $ids)->orderBy('sort', 'ASC')->findAll();
+    }
+}

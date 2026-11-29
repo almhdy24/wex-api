@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\ConditionGrade;
+use App\Enums\ProductStatus;
 use App\Libraries\SpecSchema;
 use App\Entities\Product;
 use App\Exceptions\ConflictException;
@@ -31,6 +33,7 @@ class ProductService
     protected PricingService $pricingService;
     protected SettingModel $settingModel;
     protected SettingService $settingService;
+    protected SpecSchemaService $specs;
 
     public function __construct(
         ?ProductModel $productModel = null,
@@ -40,7 +43,8 @@ class ProductService
         ?BrandModel $brandModel = null,
         ?PricingService $pricingService = null,
         ?SettingModel $settingModel = null,
-        ?SettingService $settingService = null
+        ?SettingService $settingService = null,
+        ?SpecSchemaService $specs = null
     ) {
         $this->productModel   = $productModel ?? new ProductModel();
         $this->imageModel     = $imageModel ?? new ProductImageModel();
@@ -50,6 +54,7 @@ class ProductService
         $this->pricingService = $pricingService ?? new PricingService();
         $this->settingModel   = $settingModel ?? new SettingModel();
         $this->settingService = $settingService ?? new SettingService();
+        $this->specs          = $specs ?? new SpecSchemaService();
     }
 
     /**
@@ -230,9 +235,12 @@ class ProductService
             'compare_at_sdg'    => $this->compareAtSdg($product, $rateSdg),
             'stock_status'      => $product->getStockStatus($lowThreshold),
             'warranty_text'     => $product->warranty_text,
+            'condition_grade'   => $product->condition_grade ?? null,
+            'warranty_days'     => isset($product->warranty_days) ? (int) $product->warranty_days : null,
+            'included_items'    => is_string($product->included_items ?? null) ? (json_decode($product->included_items, true) ?: []) : [],
             'specs'             => $product->getSpecs(),
             'subcategory'       => $product->subcategory ?? null,
-            'spec_chips'        => SpecSchema::chips((string) $product->type, $product->getSpecData()),
+            'spec_chips'        => $this->specs->chips((string) $product->type, $product->getSpecData(), $product->subcategory ?? null),
             'is_featured'       => (bool) $product->is_featured,
             'category'          => $category ? [
                 'id'      => (int) $category->id,
@@ -300,7 +308,7 @@ class ProductService
             // Compact spec map so list cards can show "i5 · 8GB · 256GB SSD" without a detail call.
             'specs'             => $prod->getSpecs(),
             'subcategory'       => $prod->subcategory ?? null,
-            'spec_chips'        => SpecSchema::chips((string) $prod->type, $prod->getSpecData()),
+            'spec_chips'        => $this->specs->chips((string) $prod->type, $prod->getSpecData(), $prod->subcategory ?? null),
             'image'             => $primaryImage ? [
                 'path'       => $primaryImage->path,
                 'thumb_path' => $primaryImage->thumb_path,
@@ -463,7 +471,9 @@ class ProductService
 
     public function createProduct(array $data): Product
     {
+        $data = $this->applyStatus($data);
         $this->validateProductData($data);
+        $this->assertSkuFree($data['sku'] ?? null, null);
 
         $now = gmdate('Y-m-d H:i:s');
         $slug = $this->generateUniqueSlug($data['name']);
@@ -486,6 +496,12 @@ class ProductService
             'needs_review'      => 0,
             'is_draft'          => $isDraft ? 1 : 0,
             'warranty_text'     => $data['warranty_text'] ?? null,
+            'condition_grade'   => !empty($data['condition_grade']) ? (string) $data['condition_grade'] : null,
+            'warranty_days'     => isset($data['warranty_days']) && $data['warranty_days'] !== '' ? (int) $data['warranty_days'] : null,
+            'included_items'    => $this->includedItemsForStorage($data),
+            'private_notes'     => isset($data['private_notes']) && $data['private_notes'] !== '' ? (string) $data['private_notes'] : null,
+            'serial_number'     => isset($data['serial_number']) && $data['serial_number'] !== '' ? trim((string) $data['serial_number']) : null,
+            'sku'               => isset($data['sku']) && trim((string) $data['sku']) !== '' ? trim((string) $data['sku']) : null,
             'stock_quantity'    => isset($data['stock_quantity']) ? (int) $data['stock_quantity'] : 0,
             'is_active'         => $isDraft ? 0 : (isset($data['is_active']) ? (int) \App\Libraries\Input::bool($data['is_active']) : 1),
             'is_featured'       => isset($data['is_featured']) ? (int) \App\Libraries\Input::bool($data['is_featured']) : 0,
@@ -506,10 +522,14 @@ class ProductService
             throw new NotFoundException(lang('Api.product_not_found'));
         }
 
+        $data = $this->applyStatus($data);
         if (isset($data['spec_data'])) {
-            $data += ['type' => $product->type, 'condition' => $product->condition];
+            $data += ['type' => $product->type, 'condition' => $product->condition, 'subcategory' => $product->subcategory ?? null];
         }
         $this->validateProductData($data, true);
+        if (array_key_exists('sku', $data)) {
+            $this->assertSkuFree($data['sku'], $id);
+        }
 
         $updateFields = [];
 
@@ -525,6 +545,7 @@ class ProductService
             'type', 'category_id', 'brand_id', 'short_description', 'description',
             'condition', 'price_aed', 'warranty_text', 'stock_quantity',
             'is_active', 'is_featured', 'subcategory', 'is_draft', 'needs_review', 'compare_at_price',
+            'condition_grade', 'warranty_days', 'private_notes', 'serial_number', 'sku',
         ];
 
         $intKeys  = ['category_id', 'price_aed', 'stock_quantity'];
@@ -540,11 +561,18 @@ class ProductService
                     $value = !empty($value) ? (int) $value : null;
                 } elseif ($key === 'compare_at_price') {
                     $value = !empty($value) ? (int) $value : null;
+                } elseif ($key === 'warranty_days') {
+                    $value = $value === null || $value === '' ? null : (int) $value;
+                } elseif (in_array($key, ['condition_grade', 'private_notes', 'serial_number', 'sku'], true)) {
+                    $value = $value === null || trim((string) $value) === '' ? null : trim((string) $value);
                 }
                 $updateFields[$key] = $value;
             }
         }
 
+        if (array_key_exists('included_items', $data)) {
+            $updateFields['included_items'] = $this->includedItemsForStorage($data);
+        }
         if (isset($data['specs'])) {
             $updateFields['specs'] = is_array($data['specs'])
                 ? json_encode($data['specs'], JSON_UNESCAPED_UNICODE)
@@ -553,9 +581,13 @@ class ProductService
         if (isset($data['spec_data']) && is_array($data['spec_data'])) {
             $type = (string) ($data['type'] ?? $product->type);
             $cond = (string) ($data['condition'] ?? $product->condition);
-            $clean = SpecSchema::clean($type, $data['spec_data'], $cond);
+            $sub = (string) ($data['subcategory'] ?? $product->subcategory ?? '') ?: null;
+            $clean = $this->specs->clean($type, $data['spec_data'], $cond, $sub);
             $updateFields['spec_data'] = json_encode($clean, JSON_UNESCAPED_UNICODE);
-            $updateFields['specs'] = json_encode(SpecSchema::labelMap($type, $clean), JSON_UNESCAPED_UNICODE);
+            $updateFields['specs'] = json_encode($this->specs->labelMap($type, $clean, $sub), JSON_UNESCAPED_UNICODE);
+            if (isset($clean['included_items']) && !array_key_exists('included_items', $data)) {
+                $updateFields['included_items'] = json_encode($clean['included_items'], JSON_UNESCAPED_UNICODE);
+            }
             // Saving structured specs resolves a "needs review" flag.
             $updateFields['needs_review'] = 0;
         }
@@ -745,7 +777,24 @@ class ProductService
             $errors['brand_id'] = 'الماركة المحددة غير موجودة';
         }
 
-        if (!empty($data['subcategory']) && !in_array($data['subcategory'], SpecSchema::subtypeValues(), true)) {
+        if (!empty($data['condition_grade']) && (!is_string($data['condition_grade']) || ConditionGrade::tryFrom($data['condition_grade']) === null)) {
+            $errors['condition_grade'] = 'درجة الحالة غير صالحة (جديد، A، B، C)';
+        }
+        if (isset($data['warranty_days']) && $data['warranty_days'] !== '' && filter_var($data['warranty_days'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 3650]]) === false) {
+            $errors['warranty_days'] = 'مدة الضمان بالأيام: رقم بين 0 و 3650';
+        }
+        if (isset($data['included_items']) && (!is_array($data['included_items']) || count($data['included_items']) > 30 || array_filter($data['included_items'], static fn ($i) => !is_string($i) || mb_strlen($i) > 60) !== [])) {
+            $errors['included_items'] = 'قائمة المرفقات غير صالحة';
+        }
+        foreach (['sku' => 60, 'serial_number' => 80, 'private_notes' => 5000] as $k => $max) {
+            if (isset($data[$k]) && (!is_string($data[$k]) || mb_strlen($data[$k]) > $max)) {
+                $errors[$k] = 'القيمة غير صالحة أو طويلة جداً';
+            }
+        }
+        if (isset($data['status']) && (!is_string($data['status']) || ProductStatus::tryFrom($data['status']) === null)) {
+            $errors['status'] = 'الحالة: draft أو published أو archived';
+        }
+        if (!empty($data['subcategory']) && !in_array($data['subcategory'], $this->specs->subtypeValues(), true)) {
             $errors['subcategory'] = 'اختر نوع الملحق من القائمة';
         }
         $isDraft = !empty($data['is_draft']) && \App\Libraries\Input::bool($data['is_draft']);
@@ -756,7 +805,7 @@ class ProductService
             if (!is_array($data['spec_data'])) {
                 $errors['spec_data'] = 'صيغة المواصفات غير صالحة';
             } elseif (!empty($data['type']) && in_array($data['type'], Wex::PRODUCT_TYPES, true)) {
-                $errors += SpecSchema::validate((string) $data['type'], $data['spec_data'], $isDraft, $data['condition'] ?? null);
+                $errors += $this->specs->validate((string) $data['type'], $data['spec_data'], $isDraft, $data['condition'] ?? null, $data['subcategory'] ?? null);
             }
         }
 
@@ -765,12 +814,49 @@ class ProductService
         }
     }
 
+    /** Maps the optional `status` (draft|published|archived) onto the existing is_draft/is_active flags. */
+    protected function applyStatus(array $data): array
+    {
+        if (isset($data['status']) && is_string($data['status']) && ($st = ProductStatus::tryFrom($data['status'])) !== null) {
+            $data = $st->flags() + $data;
+            unset($data['status']);
+        }
+        return $data;
+    }
+
+    protected function assertSkuFree(mixed $sku, ?int $ignoreId): void
+    {
+        if (!is_string($sku) || trim($sku) === '') {
+            return;
+        }
+        $q = $this->productModel->where('sku', trim($sku));
+        if ($ignoreId !== null) {
+            $q->where('id !=', $ignoreId);
+        }
+        if ($q->countAllResults() > 0) {
+            throw new ValidationFailedException(['sku' => 'رمز المنتج (SKU) مستخدم لمنتج آخر']);
+        }
+    }
+
+    /** included_items column: explicit list wins, else the cleaned spec_data value. */
+    protected function includedItemsForStorage(array $data): ?string
+    {
+        $items = $data['included_items'] ?? null;
+        if ($items === null && isset($data['spec_data']['included_items'])) {
+            $items = $data['spec_data']['included_items'];
+        }
+        if (!is_array($items) || $items === []) {
+            return null;
+        }
+        return json_encode(array_values(array_map('strval', $items)), JSON_UNESCAPED_UNICODE);
+    }
+
     /** Legacy `specs` text for storage; structured data (when sent) regenerates it from the schema. */
     protected function specsForStorage(array $data): ?string
     {
         if (isset($data['spec_data']) && is_array($data['spec_data'])) {
-            $clean = SpecSchema::clean((string) $data['type'], $data['spec_data'], $data['condition'] ?? null);
-            return json_encode(SpecSchema::labelMap((string) $data['type'], $clean), JSON_UNESCAPED_UNICODE);
+            $clean = $this->specs->clean((string) $data['type'], $data['spec_data'], $data['condition'] ?? null, $data['subcategory'] ?? null);
+            return json_encode($this->specs->labelMap((string) $data['type'], $clean, $data['subcategory'] ?? null), JSON_UNESCAPED_UNICODE);
         }
         return isset($data['specs']) ? (is_array($data['specs']) ? json_encode($data['specs'], JSON_UNESCAPED_UNICODE) : $data['specs']) : null;
     }
@@ -780,7 +866,7 @@ class ProductService
         if (!isset($data['spec_data']) || !is_array($data['spec_data'])) {
             return null;
         }
-        return json_encode(SpecSchema::clean((string) $data['type'], $data['spec_data'], $data['condition'] ?? null), JSON_UNESCAPED_UNICODE);
+        return json_encode($this->specs->clean((string) $data['type'], $data['spec_data'], $data['condition'] ?? null, $data['subcategory'] ?? null), JSON_UNESCAPED_UNICODE);
     }
 
     protected function generateUniqueSlug(string $name, ?int $ignoreId = null): string

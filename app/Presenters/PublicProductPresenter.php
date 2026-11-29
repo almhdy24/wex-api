@@ -31,7 +31,7 @@ class PublicProductPresenter
             'stock_status'      => (string) ($arr['stock_status'] ?? 'in_stock'),
             'is_featured'       => (bool) ($arr['is_featured'] ?? false),
             'subcategory'       => $arr['subcategory'] ?? null,
-            'spec_chips'        => \App\Libraries\SpecSchema::chips((string) ($arr['type'] ?? ''), is_string($arr['spec_data'] ?? null) ? (json_decode($arr['spec_data'], true) ?: []) : (is_array($arr['spec_data'] ?? null) ? $arr['spec_data'] : [])),
+            'spec_chips'        => $arr['spec_chips'] ?? (new \App\Services\SpecSchemaService())->chips((string) ($arr['type'] ?? ''), is_string($arr['spec_data'] ?? null) ? (json_decode($arr['spec_data'], true) ?: []) : (is_array($arr['spec_data'] ?? null) ? $arr['spec_data'] : []), $arr['subcategory'] ?? null),
             'specs'             => is_string($arr['specs'] ?? null)
                 ? (json_decode($arr['specs'], true) ?: [])
                 : (is_array($arr['specs'] ?? null) ? $arr['specs'] : []),
@@ -72,8 +72,11 @@ class PublicProductPresenter
             'compare_at_sdg'    => isset($arr['compare_at_sdg']) ? (int) $arr['compare_at_sdg'] : null,
             'stock_status'      => (string) ($arr['stock_status'] ?? 'in_stock'),
             'warranty_text'     => $arr['warranty_text'] ?? null,
+            'condition_grade'   => $arr['condition_grade'] ?? null,
+            'warranty_days'     => isset($arr['warranty_days']) ? (int) $arr['warranty_days'] : null,
+            'included_items'    => is_array($arr['included_items'] ?? null) ? $arr['included_items'] : [],
             'subcategory'       => $arr['subcategory'] ?? null,
-            'spec_chips'        => \App\Libraries\SpecSchema::chips((string) ($arr['type'] ?? ''), is_string($arr['spec_data'] ?? null) ? (json_decode($arr['spec_data'], true) ?: []) : (is_array($arr['spec_data'] ?? null) ? $arr['spec_data'] : [])),
+            'spec_chips'        => $arr['spec_chips'] ?? (new \App\Services\SpecSchemaService())->chips((string) ($arr['type'] ?? ''), is_string($arr['spec_data'] ?? null) ? (json_decode($arr['spec_data'], true) ?: []) : (is_array($arr['spec_data'] ?? null) ? $arr['spec_data'] : []), $arr['subcategory'] ?? null),
             'specs'             => is_string($arr['specs'] ?? null)
                 ? json_decode($arr['specs'], true)
                 : ($arr['specs'] ?? []),
