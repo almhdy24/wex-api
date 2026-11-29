@@ -20,7 +20,8 @@ class ThrottleFilter implements FilterInterface
     {
         // Don't throttle in testing environment or local development on loopback
         $ip = $request->getIPAddress();
-        if (ENVIRONMENT === 'testing' || (ENVIRONMENT === 'development' && ($ip === '127.0.0.1' || $ip === '::1' || $ip === 'localhost'))) {
+        $env = \App\Libraries\RuntimeEnv::name();
+        if ($env === 'testing' || ($env === 'development' && ($ip === '127.0.0.1' || $ip === '::1' || $ip === 'localhost'))) {
             return null;
         }
 
@@ -31,7 +32,9 @@ class ThrottleFilter implements FilterInterface
         $name     = isset($arguments[2]) ? (string) $arguments[2] : 'global';
 
         $ip  = $request->getIPAddress();
-        $uid = isset($request->auth_user->id) ? (string) $request->auth_user->id : 'anon';
+        // Throttle runs before AuthFilter: key on a hash of the bearer token (never the raw token).
+        $bearer = $request->getHeaderLine('Authorization');
+        $uid    = $bearer !== '' ? hash('sha256', $bearer) : (isset($request->auth_user->id) ? (string) $request->auth_user->id : 'anon');
         $key = md5('throttle_' . $name . '_' . $uid . '_' . $ip);
 
         if ($throttler->check($key, $capacity, $seconds) === false) {

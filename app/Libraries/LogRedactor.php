@@ -10,6 +10,9 @@ final class LogRedactor
     public static function redact(string $text): string
     {
         $rules = [
+            '/\bBearer\s+[A-Za-z0-9._~+\/\-]+=*/i'                => 'Bearer [token]',
+            '/\beyJ[A-Za-z0-9_\-]*\.[A-Za-z0-9_\-]*(\.[A-Za-z0-9_\-]*)?/' => '[jwt]',
+            '/=\s*\([^)]*\)/'                                    => '=([v])',
             '/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/' => '[email]',
             '/\+?\d[\d\s\-]{7,}\d/'                              => '[number]',
             '/\b[A-Fa-f0-9]{24,}\b/'                             => '[hex]',
