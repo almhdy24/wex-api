@@ -14,6 +14,7 @@ class ApiException extends RuntimeException
 {
     protected int $statusCode;
     protected ?array $errors;
+    protected ?\App\Enums\ErrorCode $errorCode = null;
 
     public function __construct(
         string $message = '',
@@ -33,6 +34,11 @@ class ApiException extends RuntimeException
     public function getStatusCode(): int
     {
         return $this->statusCode;
+    }
+
+    public function getErrorCode(): \App\Enums\ErrorCode
+    {
+        return $this->errorCode ?? \App\Enums\ErrorCode::fromStatus($this->statusCode);
     }
 
     public function getErrors(): ?array

@@ -98,17 +98,14 @@ abstract class BaseApiController extends BaseController
         ?array $errors = null,
         ?array $meta = null
     ): ResponseInterface {
-        $payload = ApiResponse::format(
-            success: false,
-            message: $message,
-            data: null,
-            errors: $errors,
-            meta: $meta
+        return \App\Libraries\ErrorResponder::make(
+            $this->response,
+            $statusCode,
+            $message,
+            $errors,
+            null,
+            $meta
         );
-
-        return $this->response
-            ->setStatusCode($statusCode)
-            ->setJSON($payload);
     }
 
     /**

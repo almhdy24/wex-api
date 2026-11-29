@@ -39,11 +39,7 @@ class ThrottleFilter implements FilterInterface
                 $retryAfter = 60;
             }
 
-            return Services::response()
-                ->setStatusCode(429)
-                ->setHeader('Retry-After', (string) $retryAfter)
-                ->setHeader('Content-Type', 'application/json; charset=UTF-8')
-                ->setJSON(\App\Libraries\ApiResponse::format(false, lang('Api.too_many_requests')));
+            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 429, lang('Api.too_many_requests'))->setHeader('Retry-After', (string) $retryAfter);
         }
 
         return null;

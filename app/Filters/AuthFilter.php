@@ -22,10 +22,7 @@ class AuthFilter implements FilterInterface
         $header = $request->getHeaderLine('Authorization');
 
         if ($header === '' || !preg_match('/^Bearer\s+(.+)$/i', $header, $matches)) {
-            return \Config\Services::response()
-                ->setStatusCode(401)
-                ->setHeader('Content-Type', 'application/json; charset=UTF-8')
-                ->setJSON(\App\Libraries\ApiResponse::format(false, lang('Api.unauthorized')));
+            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 401, lang('Api.unauthorized'));
         }
 
         $token = trim($matches[1]);
@@ -34,34 +31,22 @@ class AuthFilter implements FilterInterface
         try {
             $payload = $tokenService->decodeAccessToken($token);
         } catch (\Throwable $e) {
-            return \Config\Services::response()
-                ->setStatusCode(401)
-                ->setHeader('Content-Type', 'application/json; charset=UTF-8')
-                ->setJSON(\App\Libraries\ApiResponse::format(false, lang('Api.unauthorized')));
+            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 401, lang('Api.unauthorized'));
         }
 
         if (empty($payload->sub)) {
-            return \Config\Services::response()
-                ->setStatusCode(401)
-                ->setHeader('Content-Type', 'application/json; charset=UTF-8')
-                ->setJSON(\App\Libraries\ApiResponse::format(false, lang('Api.unauthorized')));
+            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 401, lang('Api.unauthorized'));
         }
 
         $userModel = new UserModel();
         $user = $userModel->find($payload->sub);
 
         if (!$user) {
-            return \Config\Services::response()
-                ->setStatusCode(401)
-                ->setHeader('Content-Type', 'application/json; charset=UTF-8')
-                ->setJSON(\App\Libraries\ApiResponse::format(false, lang('Api.unauthorized')));
+            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 401, lang('Api.unauthorized'));
         }
 
         if (!$user->is_active) {
-            return \Config\Services::response()
-                ->setStatusCode(401)
-                ->setHeader('Content-Type', 'application/json; charset=UTF-8')
-                ->setJSON(\App\Libraries\ApiResponse::format(false, lang('Api.account_inactive')));
+            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 401, lang('Api.account_inactive'));
         }
 
         // Inject the active authenticated user into the request object

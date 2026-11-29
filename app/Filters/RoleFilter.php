@@ -20,10 +20,7 @@ class RoleFilter implements FilterInterface
         $user = $request->auth_user ?? null;
 
         if (!$user) {
-            return \Config\Services::response()
-                ->setStatusCode(401)
-                ->setHeader('Content-Type', 'application/json; charset=UTF-8')
-                ->setJSON(\App\Libraries\ApiResponse::format(false, lang('Api.unauthorized')));
+            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 401, lang('Api.unauthorized'));
         }
 
         if (empty($arguments)) {
@@ -42,10 +39,7 @@ class RoleFilter implements FilterInterface
         }
 
         if (!in_array($user->role, $allowedRoles, true)) {
-            return \Config\Services::response()
-                ->setStatusCode(403)
-                ->setHeader('Content-Type', 'application/json; charset=UTF-8')
-                ->setJSON(\App\Libraries\ApiResponse::format(false, lang('Api.forbidden')));
+            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 403, lang('Api.forbidden'));
         }
 
         return null;

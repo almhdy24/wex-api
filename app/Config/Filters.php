@@ -34,6 +34,7 @@ class Filters extends BaseFilters
         'forcehttps'    => \App\Filters\ForceHttpsFilter::class,
         'auth'          => \App\Filters\AuthFilter::class,
         'role'          => \App\Filters\RoleFilter::class,
+        'requestid'     => \App\Filters\RequestIdFilter::class,
     ];
 
     /**
@@ -43,9 +44,11 @@ class Filters extends BaseFilters
      */
     public array $required = [
         'before' => [
+            'requestid',
             'cors',
         ],
         'after' => [
+            'requestid',
             'cors',
         ],
     ];
