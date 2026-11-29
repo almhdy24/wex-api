@@ -13,7 +13,7 @@ class SpecFieldModel extends Model
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $protectFields    = true;
-    protected $allowedFields    = ['category_id', 'product_type_id', 'key', 'label_ar', 'type', 'unit', 'group_key', 'required', 'filterable', 'searchable', 'show_on_card', 'sort', 'help_ar', 'allow_other', 'is_active', 'is_private', 'min_value', 'max_value', 'max_length', 'visible_when'];
+    protected $allowedFields    = ['category_id', 'product_type_id', 'key', 'label_ar', 'type', 'unit', 'group_key', 'required', 'filterable', 'searchable', 'show_on_card', 'sort', 'help_ar', 'allow_other', 'is_active', 'is_private', 'min_value', 'max_value', 'max_length', 'visible_when', 'type_scope'];
 
     protected $useTimestamps = true;
     protected $dateFormat    = 'datetime';

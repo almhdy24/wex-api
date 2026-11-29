@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api\V1;
 
+use App\Exceptions\NotFoundException;
 use App\Services\SpecSchemaService;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -14,13 +15,18 @@ class SpecSchemaController extends BaseApiController
     public function index(): ResponseInterface
     {
         $svc  = new SpecSchemaService();
-        $data = $svc->publicSchemas($this->str('category'), $this->str('type'));
+        $type = $this->str('type');
+        if ($type !== null && $svc->isHiddenType($type)) {
+            throw new NotFoundException();
+        }
+        $data = $svc->publicSchemas($this->str('category'), $type);
         $res  = $this->respondSuccess($data, 'نماذج مواصفات المنتجات', 200, SpecSchemaService::meta());
 
         $etag = '"' . md5((string) json_encode($data)) . '"';
         $res->setHeader('ETag', $etag)->setHeader('Cache-Control', 'public, max-age=300');
         if ($this->request->getHeaderLine('If-None-Match') === $etag) {
-            return $this->response->setStatusCode(304)->setBody('')->setHeader('ETag', $etag)->setHeader('Cache-Control', 'public, max-age=300');
+            // same response object: CORS / request-id decorations are kept
+            return $res->setStatusCode(304)->setBody('');
         }
         return $res;
     }

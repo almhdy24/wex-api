@@ -83,7 +83,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('shop', 'SettingsController::shop');
     $routes->get('categories', 'CategoryController::index');
     $routes->get('brands', 'BrandController::index');
-    $routes->get('spec-schema', 'SpecSchemaController::index');
+    $routes->get('spec-schema', 'SpecSchemaController::index', ['filter' => 'throttle:120,60,spec_schema']);
     $routes->post('cart/quote', 'CartController::quote', ['filter' => 'throttle:60,60,cart_quote']);
     $routes->get('promotions', 'PromotionController::index');
     $routes->post('promotions/(:num)/events', 'PromotionController::event/$1', ['filter' => 'throttle:60,60,promo_event']);
@@ -210,7 +210,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->patch('spec-fields/(:num)/hide', 'Admin\SpecAdminController::hideField/$1', ['filter' => 'role:admin']);
         $routes->delete('spec-fields/(:num)', 'Admin\SpecAdminController::deleteField/$1', ['filter' => 'role:admin']);
         $routes->get('spec-fields/(:num)/options', 'Admin\SpecAdminController::options/$1');
-        $routes->post('spec-fields/(:num)/options', 'Admin\SpecAdminController::addOption/$1', ['filter' => 'role:admin']);
+        $routes->post('spec-fields/(:num)/options', 'Admin\SpecAdminController::addOption/$1', ['filter' => ['role:admin', 'throttle:30,60,spec_option']]);
         $routes->post('spec-fields/(:num)/options/reorder', 'Admin\SpecAdminController::reorderOptions/$1', ['filter' => 'role:admin']);
         $routes->match(['put', 'patch'], 'spec-options/(:num)', 'Admin\SpecAdminController::updateOption/$1', ['filter' => 'role:admin']);
         $routes->patch('spec-options/(:num)/hide', 'Admin\SpecAdminController::hideOption/$1', ['filter' => 'role:admin']);

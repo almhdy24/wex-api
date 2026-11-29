@@ -68,7 +68,9 @@ class SpecAdminController extends BaseApiController
 
     public function reorderTypes(): ResponseInterface
     {
-        $r = $this->catalog->reorderTypes(ReorderRequest::validated($this->getJsonBody())['ids']);
+        $ids = ReorderRequest::validated($this->getJsonBody())['ids'];
+        $r = $this->catalog->reorderTypes($ids);
+        $this->audit('product_types_reordered', 'product_type', $ids[0], ['ids' => $ids]);
         return $this->respondSuccess($r, 'تم حفظ الترتيب');
     }
 
@@ -111,7 +113,10 @@ class SpecAdminController extends BaseApiController
 
     public function reorderFields(): ResponseInterface
     {
-        return $this->respondSuccess($this->catalog->reorderFields(ReorderRequest::validated($this->getJsonBody())['ids']), 'تم حفظ الترتيب');
+        $ids = ReorderRequest::validated($this->getJsonBody())['ids'];
+        $r = $this->catalog->reorderFields($ids);
+        $this->audit('spec_fields_reordered', 'spec_field', $ids[0], ['ids' => $ids]);
+        return $this->respondSuccess($r, 'تم حفظ الترتيب');
     }
 
     public function hideField(int $id): ResponseInterface
@@ -142,7 +147,10 @@ class SpecAdminController extends BaseApiController
 
     public function reorderOptions(int $fieldId): ResponseInterface
     {
-        return $this->respondSuccess($this->optionSvc->reorder($fieldId, ReorderRequest::validated($this->getJsonBody())['ids']), 'تم حفظ الترتيب');
+        $ids = ReorderRequest::validated($this->getJsonBody())['ids'];
+        $r = $this->optionSvc->reorder($fieldId, $ids);
+        $this->audit('spec_options_reordered', 'spec_field', $fieldId, ['ids' => $ids]);
+        return $this->respondSuccess($r, 'تم حفظ الترتيب');
     }
 
     public function updateOption(int $id): ResponseInterface

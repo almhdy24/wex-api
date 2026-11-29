@@ -66,7 +66,8 @@ class SpecCatalogService
     public function deleteType(int $id): void
     {
         $t = $this->type($id);
-        if ($this->products()->where('subcategory', $t['key'])->countAllResults() > 0) {
+        $keys = array_merge([$t['key']], array_keys(array_filter(SpecSchemaService::SUBTYPE_ALIAS, static fn ($v) => $v === $t['key'])));
+        if ($this->products()->withDeleted()->whereIn('subcategory', $keys)->countAllResults() > 0) {
             throw new ConflictException('هذا النوع مستخدم في منتجات. أخفِه بدل حذفه.');
         }
         $db = db_connect();
@@ -124,6 +125,7 @@ class SpecCatalogService
                 throw new ValidationFailedException(['product_type_id' => 'النوع لا يتبع هذه الفئة']);
             }
         }
+        $this->assertVisibleWhen($d, null);
         $db = db_connect();
         $db->transStart();
         // key unique among category-wide fields and the fields of the same type
@@ -140,7 +142,13 @@ class SpecCatalogService
         $scope = $this->fields->where('category_id', $d['category_id']);
         $typeId === null ? $scope->where('product_type_id', null) : $scope->where('product_type_id', (int) $typeId);
         $d += ['sort' => $this->nextSort($scope), 'is_active' => 1];
-        $id = $this->fields->insert($d);
+        $d['type_scope'] = $typeId === null ? 0 : (int) $typeId;
+        try {
+            $id = $this->fields->insert($d);
+        } catch (\CodeIgniter\Database\Exceptions\DatabaseException $e) {
+            $db->transComplete();
+            throw new ConflictException('يوجد حقل بنفس المعرّف في هذا النطاق.');
+        }
         $db->transComplete();
         SpecSchemaService::flush();
         return $this->field((int) $id);
@@ -148,18 +156,72 @@ class SpecCatalogService
 
     public function updateField(int $id, array $d): array
     {
-        $this->field($id);
+        $cur = $this->field($id);
+        $min = array_key_exists('min_value', $d) ? $d['min_value'] : $cur['min_value'];
+        $max = array_key_exists('max_value', $d) ? $d['max_value'] : $cur['max_value'];
+        if ($min !== null && $max !== null && (float) $min > (float) $max) {
+            throw new ValidationFailedException(['max_value' => lang('Catalog.req_minmax')]);
+        }
+        if (array_key_exists('visible_when', $d)) {
+            $this->assertVisibleWhen($d + ['category_id' => $cur['category_id'], 'product_type_id' => $cur['product_type_id'], 'key' => $cur['key']], $cur);
+        }
         if ($d !== []) {
             $this->fields->update($id, $d);
+            if (array_key_exists('is_private', $d) || array_key_exists('is_active', $d)) {
+                // public specs / search text are derived from the schema: reindex the category
+                $this->reindexCategory((int) $cur['category_id']);
+            }
             SpecSchemaService::flush();
         }
         return $this->field($id);
     }
 
+    /** visible_when must reference another field of the same category scope and must not form a cycle. */
+    private function assertVisibleWhen(array $d, ?array $cur): void
+    {
+        if (empty($d['visible_when'])) {
+            return;
+        }
+        $w = json_decode((string) $d['visible_when'], true);
+        $ref = (string) ($w['field'] ?? '');
+        if ($ref === (string) $d['key']) {
+            throw new ValidationFailedException(['visible_when' => lang('Catalog.req_visible_when')]);
+        }
+        $all = $this->fields->where('category_id', $d['category_id'])->findAll();
+        $byKey = [];
+        foreach ($all as $f) {
+            if ($f['product_type_id'] === null || (int) $f['product_type_id'] === (int) ($d['product_type_id'] ?? 0)) {
+                $byKey[$f['key']] = $f;
+            }
+        }
+        if (!isset($byKey[$ref])) {
+            throw new ValidationFailedException(['visible_when' => lang('Catalog.req_visible_when')]);
+        }
+        $seen = [(string) $d['key'] => true];
+        $k = $ref;
+        for ($i = 0; $i < 10 && $k !== ''; $i++) {
+            if (isset($seen[$k])) {
+                throw new ValidationFailedException(['visible_when' => lang('Catalog.req_visible_when')]);
+            }
+            $seen[$k] = true;
+            $pw = isset($byKey[$k]['visible_when']) ? json_decode((string) $byKey[$k]['visible_when'], true) : null;
+            $k = is_array($pw) ? (string) ($pw['field'] ?? '') : '';
+        }
+    }
+
+    private function reindexCategory(int $categoryId): void
+    {
+        SpecSchemaService::flush();
+        $svc = new ProductService();
+        foreach ($this->products()->withDeleted()->select('id')->where('category_id', $categoryId)->findAll() as $p) {
+            $svc->refreshSearchText((int) $p->id);
+        }
+    }
+
     public function deleteField(int $id): void
     {
         $f = $this->field($id);
-        if ($this->products()->where('category_id', $f['category_id'])->like('spec_data', '"' . $f['key'] . '":')->countAllResults() > 0) {
+        if ($this->products()->withDeleted()->where('category_id', $f['category_id'])->like('spec_data', '"' . $f['key'] . '":')->countAllResults() > 0) {
             throw new ConflictException('هذا الحقل مستخدم في منتجات. أخفِه بدل حذفه.');
         }
         $db = db_connect();

@@ -66,6 +66,7 @@ class SpecEngineSeeder extends Seeder
             $this->db->table('spec_fields')->insert([
                 'category_id'     => $catId,
                 'product_type_id' => $typeId,
+                'type_scope'      => $typeId ?? 0,
                 'key'             => $f['key'],
                 'label_ar'        => $f['label'],
                 'type'            => $f['type'],

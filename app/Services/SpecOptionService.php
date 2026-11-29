@@ -20,6 +20,8 @@ use App\Models\SpecOptionModel;
  */
 class SpecOptionService
 {
+    public const MAX_OPTIONS_PER_FIELD = 200;
+
     public function __construct(
         private ?SpecFieldModel $fields = null,
         private ?SpecOptionModel $options = null,
@@ -44,22 +46,28 @@ class SpecOptionService
             throw new ValidationFailedException(['field' => 'هذا الحقل لا يقبل خيارات (ليس قائمة اختيار)']);
         }
 
+        $label = self::cleanLabel($label);
         $db = db_connect();
         $db->transStart();
         $this->fields->lockForUpdate($fieldId);
 
-        $existing = $this->options->where(['field_id' => $fieldId, 'label_ar' => $label])->first();
-        if ($existing) {
-            if (!(int) $existing['is_active']) {
-                $this->options->update((int) $existing['id'], ['is_active' => 1]);
-                $existing['is_active'] = 1;
+        $all = $this->options->where('field_id', $fieldId)->findAll();
+        $norm = self::dupKey($label);
+        foreach ($all as $o) {
+            if (self::dupKey((string) $o['label_ar']) === $norm) {
+                $db->transComplete();
+                if (!(int) $o['is_active']) {
+                    throw new ConflictException(lang('Catalog.opt_exists_hidden'));
+                }
+                return ['option' => $o, 'created' => false];
             }
+        }
+        if (count($all) >= self::MAX_OPTIONS_PER_FIELD) {
             $db->transComplete();
-            SpecSchemaService::flush();
-            return ['option' => $existing, 'created' => false];
+            throw new ValidationFailedException(['label_ar' => sprintf(lang('Catalog.opt_cap'), self::MAX_OPTIONS_PER_FIELD)]);
         }
 
-        $taken = array_column($this->options->where('field_id', $fieldId)->findAll(), 'value');
+        $taken = array_column($all, 'value');
         $value = self::makeValue($label, $taken);
         $max = $this->options->where('field_id', $fieldId)->orderBy('sort', 'DESC')->first();
         $id = $this->options->insert([
@@ -78,6 +86,15 @@ class SpecOptionService
     public function update(int $optionId, array $data): array
     {
         $opt = $this->option($optionId);
+        if (isset($data['label_ar'])) {
+            $data['label_ar'] = self::cleanLabel((string) $data['label_ar']);
+            $norm = self::dupKey($data['label_ar']);
+            foreach ($this->options->where('field_id', $opt['field_id'])->where('id !=', $optionId)->findAll() as $o) {
+                if (self::dupKey((string) $o['label_ar']) === $norm) {
+                    throw new ConflictException(lang('Catalog.opt_dupe'));
+                }
+            }
+        }
         if ($data !== []) {
             $this->options->update($optionId, $data);
             SpecSchemaService::flush();
@@ -124,7 +141,30 @@ class SpecOptionService
     private function valueInUse(int $categoryId, string $value): bool
     {
         $products = $this->products ??= new ProductModel();
-        return $products->where('category_id', $categoryId)->like('spec_data', '"' . $value . '"')->countAllResults() > 0;
+        return $products->withDeleted()->where('category_id', $categoryId)->like('spec_data', '"' . $value . '"')->countAllResults() > 0;
+    }
+
+    /** Strips tags, control / zero-width / bidi marks, collapses whitespace. */
+    public static function cleanLabel(string $label): string
+    {
+        $label = self::sanitize($label);
+        if ($label === '' || mb_strlen($label) > 60) {
+            throw new ValidationFailedException(['label_ar' => lang('Catalog.req_option_label')]);
+        }
+        return $label;
+    }
+
+    private static function sanitize(string $label): string
+    {
+        $label = strip_tags($label);
+        $label = (string) preg_replace('/[\p{C}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}\x{FEFF}]/u', '', $label);
+        return trim((string) preg_replace('/\s+/u', ' ', $label));
+    }
+
+    /** Comparison key: Arabic-normalized (hamza/taa marbuta/digits/tashkeel), case-insensitive. */
+    public static function dupKey(string $label): string
+    {
+        return str_replace(' ', '', \App\Libraries\ArabicSearch::normalize($label));
     }
 
     /** ASCII slug of the label, or a stable hash for Arabic text; unique among $taken; never "other". */
