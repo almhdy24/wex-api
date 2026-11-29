@@ -194,6 +194,10 @@ class SpecSchema
     {
         if (isset($field['when'])) {
             $cur = $data[$field['when']['field']] ?? null;
+            // A malformed (array/object) parent value must never reach the string cast.
+            if (!is_scalar($cur) && $cur !== null) {
+                return false;
+            }
             if (!in_array((string) $cur, $field['when']['in'], true)) {
                 return false;
             }
