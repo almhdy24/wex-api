@@ -32,6 +32,15 @@ class SpecSchemaService
     public const TYPE_CATEGORY = ['laptop' => 'laptops', 'phone' => 'phones', 'accessory' => 'accessories'];
     public const SUBTYPE_ALIAS = ['charger_cable' => 'charger', 'bags_cases' => 'bag_case', 'storage_memory' => 'flash_drive'];
 
+    /** Customer-facing rows composed of several fields (kept identical to the legacy label map). */
+    private const COMPOSITES = [
+        'المعالج'         => ['keys' => ['cpu_family', 'cpu_gen', 'cpu_model'], 'sep' => ' · '],
+        'الرام'           => ['keys' => ['ram_gb', 'ram_type'], 'sep' => ' '],
+        'التخزين'         => ['keys' => ['storage_gb', 'storage_type'], 'sep' => ' '],
+        'بطاقة الرسوميات' => ['keys' => ['gpu_kind', 'gpu_model'], 'sep' => ' '],
+        'الشاشة'          => ['keys' => ['screen_inch', 'resolution'], 'sep' => ' '],
+    ];
+
     /** @var array<string,mixed>|null per-request memo of the raw catalog */
     private static ?array $memo = null;
     /** @var array<string,?array> */
@@ -279,10 +288,32 @@ class SpecSchemaService
         if ($schema === null) {
             return SpecSchema::labelMap($type, $data);
         }
-        $map = [];
+        $byKey = [];
         foreach ($schema['fields'] as $f) {
-            if ($f['is_private'] || !$f['is_active'] || !$this->visible($f, $data)) {
+            $byKey[$f['key']] = $f;
+        }
+        $shown = static fn (array $f): bool => !$f['is_private'] && $f['is_active'];
+        $map = [];
+        $done = [];
+        foreach ($schema['fields'] as $f) {
+            if (isset($done[$f['key']]) || !$shown($f) || !$this->visible($f, $data)) {
                 continue;
+            }
+            foreach (self::COMPOSITES as $label => $c) {
+                if (!in_array($f['key'], $c['keys'], true)) {
+                    continue;
+                }
+                $parts = [];
+                foreach ($c['keys'] as $k) {
+                    $done[$k] = true;
+                    if (isset($byKey[$k]) && $shown($byKey[$k]) && $this->visible($byKey[$k], $data) && ($t = $this->formatValue($byKey[$k], $data)) !== '') {
+                        $parts[] = $t;
+                    }
+                }
+                if ($parts !== []) {
+                    $map[$label] = implode($c['sep'], $parts);
+                }
+                continue 2;
             }
             $text = $this->formatValue($f, $data);
             if ($text !== '') {
@@ -306,10 +337,21 @@ class SpecSchemaService
             }
             $text = $this->formatValue($f, $data);
             if ($text !== '') {
+                $text = preg_replace('/\s*\(.*?\)/u', '', $text);                 // "SSD (SATA)" -> "SSD"
+                $text = preg_replace('/^(Core|Apple)\s+/', '', $text);             // "Core i5" -> "i5"
                 $out[] = preg_replace('/\s+(GB|TB)$/', '$1', $text);
             }
         }
-        return array_slice($out, 0, 4);
+        // legacy chip shape: "256GB" + "SSD" -> "256GB SSD"
+        $joined = [];
+        foreach ($out as $c) {
+            if ($joined !== [] && preg_match('/^(SSD|NVMe|HDD|eMMC)(،.*)?$/', $c) && preg_match('/(GB|TB)$/', end($joined))) {
+                $joined[count($joined) - 1] .= ' ' . $c;
+            } else {
+                $joined[] = $c;
+            }
+        }
+        return array_slice($joined, 0, 4);
     }
 
     /** Removes private spec values (IMEI, ...) from stored data before it can reach a public response. */
