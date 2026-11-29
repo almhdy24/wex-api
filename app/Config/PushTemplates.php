@@ -68,7 +68,7 @@ class PushTemplates
             ],
             'payment_approved' => [
                 'title' => 'تم تأكيد الدفع بنجاح',
-                'body'  => "تم تأكيد الدفع لطلبك رقم {$orderNumber} وجاري التجهيز.",
+                'body'  => "تم تأكيد الدفع لطلبك رقم {$orderNumber} وجارٍ تجهيزه.",
             ],
             'payment_rejected' => [
                 'title' => 'تعذر تأكيد إشعار التحويل',
@@ -115,7 +115,7 @@ class PushTemplates
                 'body'  => "الطلب رقم {$orderNumber} قيد المراجعة منذ مدة طويلة. راجع إشعار التحويل.",
             ],
             'admin_low_stock' => [
-                'title' => 'تنبيه انخفاض المخزون',
+                'title' => 'انخفاض المخزون',
                 'body'  => "المنتج {$productName} وصل إلى حد المخزون المنخفض.",
             ],
             'test' => [
