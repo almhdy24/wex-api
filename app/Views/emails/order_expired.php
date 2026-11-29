@@ -1,7 +1,7 @@
 <?= $this->extend('emails/layout') ?>
 
 <?= $this->section('content') ?>
-<h2 style="color: #757575; margin-top: 0; font-size: 18px;">انتهاء فترة حجز السعر للطلب</h2>
+<h2 style="color: #757575; margin-top: 0; font-size: 18px;">انتهاء فترة تثبيت السعر للطلب</h2>
 <p>مرحباً <?= esc($user_name ?? 'عميلنا العزيز') ?>،</p>
 <p>نحيطك علماً بأن طلبك رقم <strong><?= esc($order_number) ?></strong> أصبح منتهي الصلاحية لانتهاء مهلة تثبيت السعر دون رفع إشعار التحويل.</p>
 

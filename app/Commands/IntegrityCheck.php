@@ -36,7 +36,7 @@ class IntegrityCheck extends BaseCommand
             'proof_file_missing'                  => 'إشعارات دفع مفقودة الملفات من القرص:',
             'confirmed_without_approved_proof'     => 'طلبات مؤكدة بدون إشعار تحويل معتمد:',
             'approved_proof_unconfirmed_order'     => 'إشعارات معتمدة لطلبات غير مؤكدة:',
-            'pending_payment_past_lock'            => 'طلبات انتظار الدفع المنتهية صلاحية حجز السعر:',
+            'pending_payment_past_lock'            => 'طلبات انتظار الدفع المنتهية صلاحية تثبيت السعر:',
             'order_events_inconsistent'            => 'سجلات تتبع غير متطابقة مع حالة الطلب الحالية:',
             'stock_mismatches'                     => 'فروقات في المخزون للطلبات الملغية:',
         ];

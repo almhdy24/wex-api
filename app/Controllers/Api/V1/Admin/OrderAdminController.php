@@ -122,7 +122,7 @@ class OrderAdminController extends BaseApiController
         $updated = $this->orderService->extendLock($orderNumber, $hours, (int) $user->id);
         $presented = AdminOrderPresenter::present($updated);
 
-        return $this->respondSuccess($presented, 'تم تمديد فترة حجز السعر بنجاح');
+        return $this->respondSuccess($presented, 'تم تمديد فترة تثبيت السعر بنجاح');
     }
 
     /**

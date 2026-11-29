@@ -3,7 +3,7 @@
 <?= $this->section('content') ?>
 <h2 style="color: #D32F2F; margin-top: 0; font-size: 18px;">يقترب انتهاء تثبيت السعر</h2>
 <p>مرحباً <?= esc($user_name ?? 'عميلنا العزيز') ?>،</p>
-<p>نود تذكيرك بأن فترة حجز السعر لطلبك رقم <strong><?= esc($order_number) ?></strong> ستنتهي خلال <strong>30 دقيقة</strong> (عند <?= esc($lock_expires_at) ?>).</p>
+<p>نود تذكيرك بأن فترة تثبيت السعر لطلبك رقم <strong><?= esc($order_number) ?></strong> ستنتهي خلال <strong>30 دقيقة</strong> (عند <?= esc($lock_expires_at) ?>).</p>
 
 <p>لتجنب إلغاء الطلب وإعادة المنتجات إلى المخزون، يرجى إتمام التحويل البنكي ورفع صورة الإشعار عبر التطبيق قبل انتهاء الوقت المحدد.</p>
 

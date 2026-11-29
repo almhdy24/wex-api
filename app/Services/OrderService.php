@@ -425,7 +425,7 @@ class OrderService
                     'actor_user_id' => null, // system
                     'event_type'    => 'order_expired',
                     'meta'          => json_encode(['reason' => 'lock_expired']),
-                    'note'          => 'انتهت فترة حجز السعر المحددة للطلب وتم إلغاء الحجز وإعادة المنتجات إلى المخزون.',
+                    'note'          => 'انتهت فترة تثبيت السعر المحددة للطلب وتم إلغاء التثبيت وإعادة المنتجات إلى المخزون.',
                     'created_at'    => $nowStr,
                 ]));
             }
@@ -1312,7 +1312,7 @@ class OrderService
                     'actor_user_id' => $actorUserId,
                     'event_type'    => 'orphan_order_expired',
                     'meta'          => json_encode(['reason' => 'lock_expired_without_proof']),
-                    'note'          => 'إلغاء الطلب لانتهاء مهلة حجز السعر بدون إشعار تحويل',
+                    'note'          => 'إلغاء الطلب لانتهاء مهلة تثبيت السعر بدون إشعار تحويل',
                     'created_at'    => $nowStr,
                 ]));
             }

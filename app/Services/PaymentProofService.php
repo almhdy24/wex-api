@@ -421,7 +421,7 @@ class PaymentProofService
                     // Lock still valid: return to pending_payment for re-upload
                     $this->orderService->casStatus($order, Wex::ORDER_STATUS_PAYMENT_REVIEW, Wex::ORDER_STATUS_PENDING_PAYMENT, $nowStr);
 
-                    $eventNote = 'تم رفض إشعار التحويل البنكي. يرجى رفع إشعار تحويل صحيح قبل انتهاء فترة حجز السعر.';
+                    $eventNote = 'تم رفض إشعار التحويل البنكي. يرجى رفع إشعار تحويل صحيح قبل انتهاء فترة تثبيت السعر.';
                     if ($reviewNote) {
                         $eventNote .= ' سبب الرفض: ' . $reviewNote;
                     }
@@ -443,7 +443,7 @@ class PaymentProofService
                     // Restore reserved stock
                     $this->orderService->restoreStock((int) $order->id);
 
-                    $eventNote = 'تم رفض إشعار التحويل البنكي، ونظراً لانتهاء فترة حجز السعر فقد تم إلغاء الطلب وإعادة المنتجات إلى المخزون.';
+                    $eventNote = 'تم رفض إشعار التحويل البنكي، ونظراً لانتهاء فترة تثبيت السعر فقد تم إلغاء الطلب وإعادة المنتجات إلى المخزون.';
                     if ($reviewNote) {
                         $eventNote .= ' سبب الرفض: ' . $reviewNote;
                     }
