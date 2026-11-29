@@ -36,6 +36,8 @@ class ProductService
     protected SpecSchemaService $specs;
     /** stored spec_data of the product being updated (hidden fields may keep their stored value) */
     protected array $existingSpecData = [];
+    /** stored is_draft of the product being updated (draft autosaves must not be validated as a publish) */
+    protected ?bool $storedDraft = null;
 
     public function __construct(
         ?ProductModel $productModel = null,
@@ -473,6 +475,7 @@ class ProductService
     {
         $data = $this->applyStatus($data);
         $this->existingSpecData = [];
+        $this->storedDraft = null;
         $this->validateProductData($data);
         $this->assertSkuFree($data['sku'] ?? null, null);
 
@@ -480,7 +483,7 @@ class ProductService
         $slug = $this->generateUniqueSlug($data['name']);
         $isDraft = !empty($data['is_draft']) && \App\Libraries\Input::bool($data['is_draft']);
 
-        $id = $this->productModel->insert([
+        $id = $this->insertProductRow([
             'type'              => $data['type'],
             'category_id'       => (int) $data['category_id'],
             'brand_id'          => !empty($data['brand_id']) ? (int) $data['brand_id'] : null,
@@ -528,6 +531,7 @@ class ProductService
             $data += ['type' => $product->type, 'condition' => $product->condition, 'subcategory' => $product->subcategory ?? null];
         }
         $this->existingSpecData = $product->getSpecData();
+        $this->storedDraft = (bool) ($product->is_draft ?? false);
         $this->validateProductData($data, true);
         if (array_key_exists('sku', $data)) {
             $this->assertSkuFree($data['sku'], $id);
@@ -607,7 +611,7 @@ class ProductService
 
         if (!empty($updateFields)) {
             $updateFields['updated_at'] = gmdate('Y-m-d H:i:s');
-            $this->productModel->update($id, $updateFields);
+            $this->guardSkuRace($updateFields['sku'] ?? null, fn () => $this->productModel->update($id, $updateFields));
             $product = $this->productModel->find($id);
 
             if (array_key_exists('price_aed', $updateFields)) {
@@ -722,6 +726,16 @@ class ProductService
     }
 
     /** Recomputes products.search_text from the product and its brand/category names. */
+    /** Rebuilds search_text for up to $limit products whose index was cleared (NULL). */
+    public function reindexPending(int $limit = 100): int
+    {
+        $rows = $this->productModel->withDeleted()->select('id')->where('search_text', null)->limit($limit)->findAll();
+        foreach ($rows as $r) {
+            $this->refreshSearchText((int) $r->id);
+        }
+        return count($rows);
+    }
+
     public function refreshSearchText(int $productId): void
     {
         $p = $this->productModel->withDeleted()->find($productId);
@@ -746,7 +760,7 @@ class ProductService
     {
         $errors = [];
         $has = static fn (string $k): bool => !$partial || array_key_exists($k, $data);
-        $draft = !empty($data['is_draft']) && \App\Libraries\Input::bool($data['is_draft']);
+        $draft = array_key_exists('is_draft', $data) ? (!empty($data['is_draft']) && \App\Libraries\Input::bool($data['is_draft'])) : (bool) $this->storedDraft;
 
         if ($has('name') && trim((string) ($data['name'] ?? '')) === '') {
             $errors['name'] = 'اسم الجهاز مطلوب';
@@ -808,7 +822,7 @@ class ProductService
         if (!empty($data['subcategory']) && !in_array($data['subcategory'], $this->specs->subtypeValues(), true)) {
             $errors['subcategory'] = 'اختر نوع الملحق من القائمة';
         }
-        $isDraft = !empty($data['is_draft']) && \App\Libraries\Input::bool($data['is_draft']);
+        $isDraft = $draft;
         if (!$partial && ($data['type'] ?? '') === Wex::PRODUCT_TYPE_ACCESSORY && empty($data['subcategory']) && !$isDraft && array_key_exists('spec_data', $data)) {
             $errors['subcategory'] = 'اختر نوع الملحق';
         }
@@ -841,23 +855,60 @@ class ProductService
         if (isset($data['spec_data'])) {
             return; // validated by validateProductData
         }
-        $wasDraft = (bool) ($p->is_draft ?? false);
-        $effDraft = array_key_exists('is_draft', $upd) ? (bool) $upd['is_draft'] : $wasDraft;
+        $wasDraft   = (bool) ($p->is_draft ?? false);
+        $effDraft   = array_key_exists('is_draft', $upd) ? (bool) $upd['is_draft'] : $wasDraft;
         $publishing = $wasDraft && !$effDraft;
-        $ctx = array_key_exists('type', $data) || array_key_exists('subcategory', $data) || array_key_exists('condition', $data);
+        $typeChanged = array_key_exists('type', $data) && (string) $data['type'] !== (string) $p->type;
+        $oldSub = ($p->subcategory ?? null) ?: null;
+        $newSub = array_key_exists('subcategory', $upd) ? ($upd['subcategory'] ?: null) : (array_key_exists('subcategory', $data) ? ($data['subcategory'] ?: null) : $oldSub);
+        $subChanged = $newSub !== $oldSub;
+        if (!$publishing && !$typeChanged && !$subChanged) {
+            return; // price / stock / condition edits never re-judge stored specs
+        }
         $stored = $p->getSpecData();
-        if (!$publishing && (!$ctx || $stored === [])) {
+        // Legacy rows with only free-text specs have nothing structured to validate.
+        if ($stored === [] && $p->getSpecs() !== []) {
             return;
         }
         $type = (string) ($data['type'] ?? $p->type);
-        $sub  = array_key_exists('subcategory', $upd) ? $upd['subcategory'] : (array_key_exists('subcategory', $data) ? $data['subcategory'] : ($p->subcategory ?? null));
-        $sub  = $sub !== null && $sub !== '' ? (string) $sub : null;
-        $errors = $this->specs->validate($type, $stored, $effDraft, (string) ($data['condition'] ?? $p->condition), $sub);
-        if (!$effDraft && $type === Wex::PRODUCT_TYPE_ACCESSORY && $sub === null) {
+        $errors = $this->specs->validate($type, $stored, $effDraft, (string) ($data['condition'] ?? $p->condition), $newSub, $stored);
+        if ($publishing && !$typeChanged && !$subChanged) {
+            // legacy keys we are not writing are not a reason to block a publish
+            $unknown = lang('Catalog.spec_unknown');
+            $errors = array_filter($errors, static fn ($m) => $m !== $unknown);
+        }
+        if (!$effDraft && $type === Wex::PRODUCT_TYPE_ACCESSORY && $newSub === null && ($publishing || $subChanged)) {
             $errors['subcategory'] = 'اختر نوع الملحق';
         }
         if ($errors !== []) {
             throw new ValidationFailedException($errors);
+        }
+    }
+
+    /** Insert with the unique-sku race mapped to a field error (works with DBDebug on or off). */
+    protected function insertProductRow(array $row): int|string|false
+    {
+        $id = false;
+        $this->guardSkuRace($row['sku'] ?? null, function () use ($row, &$id) {
+            $id = $this->productModel->insert($row);
+            return $id;
+        });
+        return $id;
+    }
+
+    protected function guardSkuRace(mixed $sku, callable $write): void
+    {
+        $sku = is_string($sku) && trim($sku) !== '' ? trim($sku) : null;
+        try {
+            $ok = $write();
+        } catch (\CodeIgniter\Database\Exceptions\DatabaseException $e) {
+            if ($sku !== null && $this->productModel->withDeleted()->where('sku', $sku)->countAllResults() > 0) {
+                throw new ValidationFailedException(['sku' => 'رمز المنتج (SKU) مستخدم لمنتج آخر']);
+            }
+            throw $e;
+        }
+        if ($ok === false && $sku !== null && $this->productModel->withDeleted()->where('sku', $sku)->countAllResults() > 0) {
+            throw new ValidationFailedException(['sku' => 'رمز المنتج (SKU) مستخدم لمنتج آخر']);
         }
     }
 

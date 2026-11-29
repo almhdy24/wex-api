@@ -16,6 +16,8 @@ use App\Models\SpecOptionModel;
 /** Admin CRUD / reorder / hide for product types and spec fields. */
 class SpecCatalogService
 {
+    public const REINDEX_INLINE = 40;
+
     public function __construct(
         private ?ProductTypeModel $types = null,
         private ?SpecFieldModel $fields = null,
@@ -150,6 +152,9 @@ class SpecCatalogService
             throw new ConflictException('يوجد حقل بنفس المعرّف في هذا النطاق.');
         }
         $db->transComplete();
+        if (!$id) {
+            throw new ConflictException('يوجد حقل بنفس المعرّف في هذا النطاق.');
+        }
         SpecSchemaService::flush();
         return $this->field((int) $id);
     }
@@ -167,7 +172,7 @@ class SpecCatalogService
         }
         if ($d !== []) {
             $this->fields->update($id, $d);
-            if (array_key_exists('is_private', $d) || array_key_exists('is_active', $d)) {
+            if (array_key_exists('is_private', $d) || array_key_exists('is_active', $d) || array_key_exists('label_ar', $d)) {
                 // public specs / search text are derived from the schema: reindex the category
                 $this->reindexCategory((int) $cur['category_id']);
             }
@@ -209,13 +214,16 @@ class SpecCatalogService
         }
     }
 
-    private function reindexCategory(int $categoryId): void
+    /**
+     * Public specs / search text derive from the schema. One UPDATE clears search_text for the category
+     * (the catalog search falls back to the product name meanwhile); the first batch is rebuilt now,
+     * the rest by the cron task `search:reindex` (ProductService::reindexPending).
+     */
+    public function reindexCategory(int $categoryId): void
     {
         SpecSchemaService::flush();
-        $svc = new ProductService();
-        foreach ($this->products()->withDeleted()->select('id')->where('category_id', $categoryId)->findAll() as $p) {
-            $svc->refreshSearchText((int) $p->id);
-        }
+        $this->products()->builder()->where('category_id', $categoryId)->update(['search_text' => null]);
+        (new ProductService())->reindexPending(self::REINDEX_INLINE);
     }
 
     public function deleteField(int $id): void

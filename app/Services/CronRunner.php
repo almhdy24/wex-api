@@ -24,6 +24,7 @@ class CronRunner
             'orders:expire'    => static fn () => (new OrderService())->expireOverdueOrders(),
             'push:work'        => static fn () => (new PushService())->processOutbox(50),
             'push:reminders'   => static fn () => trim((string) command('push:reminders')),
+            'search:reindex'   => static fn () => (new ProductService())->reindexPending(100),
             'mail:send'        => static fn () => (new MailService())->processOutbox(20),
             'integrity:check'  => static fn () => (new IntegrityService())->checkIntegrity()['total_violations'] ?? null,
         ];

@@ -98,6 +98,10 @@ class SpecOptionService
         if ($data !== []) {
             $this->options->update($optionId, $data);
             SpecSchemaService::flush();
+            if (isset($data['label_ar']) || isset($data['is_active'])) {
+                $field = $this->field((int) $opt['field_id']);
+                (new SpecCatalogService())->reindexCategory((int) $field['category_id']);
+            }
         }
         return $this->options->find((int) $opt['id']);
     }
@@ -157,7 +161,9 @@ class SpecOptionService
     private static function sanitize(string $label): string
     {
         $label = strip_tags($label);
-        $label = (string) preg_replace('/[\p{C}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}\x{FEFF}]/u', '', $label);
+        // line breaks / tabs separate words; then drop control + invisible marks but keep ZWNJ / ZWJ (needed by Arabic/Persian)
+        $label = (string) preg_replace('/[\r\n\t\x0B\f\x{2028}\x{2029}]+/u', ' ', $label);
+        $label = (string) preg_replace('/(?![\x{200C}\x{200D}])[\p{C}\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2060}\x{FEFF}]/u', '', $label);
         return trim((string) preg_replace('/\s+/u', ' ', $label));
     }
 

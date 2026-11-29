@@ -241,7 +241,7 @@ final class SpecValidator
 
     private static function numberOk(mixed $v, array $f): bool
     {
-        if (is_bool($v) || !(is_int($v) || is_float($v) || (is_string($v) && preg_match('/^-?\d{1,15}(\.\d{1,6})?$/', $v))) || !is_finite((float) $v)) {
+        if (is_bool($v) || !(is_int($v) || is_float($v) || (is_string($v) && preg_match('/\A-?\d{1,15}(\.\d{1,6})?\z/D', $v))) || !is_finite((float) $v)) {
             return false;
         }
         return !(isset($f['min']) && (float) $v < (float) $f['min']) && !(isset($f['max']) && (float) $v > (float) $f['max']);

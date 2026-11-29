@@ -156,6 +156,14 @@ final class SpecValidatorTest extends CIUnitTestCase
                 $check('range out of bounds rejected', isset(SpecValidator::validate($range, ['r' => ['min' => -1, 'max' => 20]])['spec_data.r']));
                 $check('range legacyInput = range', \App\Enums\SpecFieldType::Range->legacyInput() === 'range');
 
+        $check('number rejects trailing newline', isset(SpecValidator::validate($laptop, ['battery_health' => "55\n"] + $ok)['spec_data.battery_health']));
         $this->assertSame([], $failures, 'failed checks: ' . implode(' | ', $failures));
+    }
+
+    public function testOptionLabelSanitizing(): void
+    {
+        $this->assertSame('أحمر داكن', \App\Services\SpecOptionService::cleanLabel("أحمر\nداكن"));
+        $this->assertSame('أحمر داكن', \App\Services\SpecOptionService::cleanLabel("<i>أحمر</i>\t\u{200B}داكن"));
+        $this->assertSame("می\u{200C}خواهم", \App\Services\SpecOptionService::cleanLabel("می\u{200C}خواهم"), 'ZWNJ kept');
     }
 }

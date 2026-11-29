@@ -218,11 +218,6 @@ final class SpecEngineTest extends CIUnitTestCase
         return ['Authorization' => 'Bearer ' . $this->token()];
     }
 
-    private function post(string $uri, array $body = []): \CodeIgniter\Test\TestResponse
-    {
-        return $this->withBodyFormat('json')->call('post', $uri, $body);
-    }
-
     public function testNoPrivateValueReachesAnyPublicSurface(): void
     {
         $p = $this->phonePayload();
@@ -416,5 +411,144 @@ final class SpecEngineTest extends CIUnitTestCase
             $this->withHeaders($h)->withBodyFormat('json')->call('patch', '/api/v1/admin/product-types/' . $t['id'] . '/hide', ['hidden' => false]);
         }
         $this->get('/api/v1/spec-schema?type=webcam')->assertStatus(200);
+    }
+
+    // ---------------------------------------------------------------- review r2 regressions
+
+    private function createDraftPhone(array $specOver = [], array $top = []): array
+    {
+        $h = $this->admin();
+        $p = $this->phonePayload(['is_draft' => true] + $top);
+        $p['spec_data'] = $specOver + $p['spec_data'];
+        $res = $this->withHeaders($h)->withBodyFormat('json')->post('/api/v1/admin/products', $p);
+        $res->assertStatus(201);
+        return [$this->json($res)['data']['id'], $p];
+    }
+
+    private function patch(string $uri, array $body): \CodeIgniter\Test\TestResponse
+    {
+        return $this->withHeaders($this->admin())->withBodyFormat('json')->call('patch', $uri, $body);
+    }
+
+    public function testPublishingWithHiddenFieldStoredValueSucceeds(): void
+    {
+        [$id] = $this->createDraftPhone(['color' => 'black']);
+        $field = (new SpecFieldModel())->where('key', 'color')->where('category_id', $this->phoneCat())->first();
+        try {
+            $this->patch('/api/v1/admin/spec-fields/' . $field['id'] . '/hide', ['hidden' => true])->assertStatus(200);
+            $this->patch('/api/v1/admin/products/' . $id, ['status' => 'published'])->assertStatus(200);
+        } finally {
+            $this->patch('/api/v1/admin/spec-fields/' . $field['id'] . '/hide', ['hidden' => false]);
+        }
+    }
+
+    private function phoneCat(): int
+    {
+        return (int) (new \App\Models\CategoryModel())->where('slug', 'phones')->first()->id;
+    }
+
+    public function testLegacyAccessoryWithSavedConnectionAcceptsPriceOnlyPatch(): void
+    {
+        $cat = (new \App\Models\CategoryModel())->where('slug', 'accessories')->first();
+        $db = \Config\Database::connect();
+        $now = gmdate('Y-m-d H:i:s');
+        $ids = [];
+        foreach ([null, 'charger_cable'] as $i => $sub) {
+            $db->table('products')->insert([
+                'type' => 'accessory', 'category_id' => $cat->id, 'name' => 'Spec Phone X legacy' . $i, 'slug' => 'spec-legacy-' . uniqid(),
+                'condition' => 'new', 'price_aed' => 50, 'stock_quantity' => 1, 'is_active' => 1, 'is_draft' => 0, 'subcategory' => $sub,
+                'spec_data' => json_encode(['model' => 'Old', 'connection' => 'wired', 'legacy_unknown' => 'x']), 'created_at' => $now, 'updated_at' => $now,
+            ]);
+            $ids[] = (int) $db->insertID();
+        }
+        foreach ($ids as $id) {
+            $this->patch('/api/v1/admin/products/' . $id, ['price_aed' => 60, 'condition' => 'new'])->assertStatus(200);
+        }
+    }
+
+    public function testDraftAutosaveWithoutIsDraftStaysDraft(): void
+    {
+        [$id, $p] = $this->createDraftPhone();
+        $incomplete = ['model' => 'Y']; // required fields missing
+        $res = $this->patch('/api/v1/admin/products/' . $id, ['spec_data' => $incomplete, 'name' => 'Spec Phone X renamed']);
+        $res->assertStatus(200);
+        $data = $this->json($res)['data'];
+        $this->assertTrue((bool) $data['is_draft']);
+        $this->assertSame(0, (int) $data['is_active']);
+    }
+
+    public function testLegacyDraftWithoutStructuredSpecsCanBePublished(): void
+    {
+        $db = \Config\Database::connect();
+        $now = gmdate('Y-m-d H:i:s');
+        $db->table('products')->insert([
+            'type' => 'phone', 'category_id' => $this->phoneCat(), 'name' => 'Spec Phone X oldDraft', 'slug' => 'spec-old-' . uniqid(),
+            'condition' => 'new', 'price_aed' => 10, 'stock_quantity' => 1, 'is_active' => 0, 'is_draft' => 1,
+            'specs' => json_encode(['الرام' => '4 GB']), 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $this->patch('/api/v1/admin/products/' . $db->insertID(), ['status' => 'published'])->assertStatus(200);
+    }
+
+    public function testDuplicateSkuRaceBecomesValidationError(): void
+    {
+        $p = $this->phonePayload(['sku' => 'DUP-' . uniqid()]);
+        $h = $this->admin();
+        $this->withHeaders($h)->withBodyFormat('json')->post('/api/v1/admin/products', $p)->assertStatus(201);
+        // bypass the pre-check: the unique index itself must still yield 422, never 500
+        $svc = new \App\Services\ProductService();
+        $rm = new \ReflectionMethod($svc, 'insertProductRow');
+        $rm->setAccessible(true);
+        $this->expectException(\App\Exceptions\ValidationFailedException::class);
+        $rm->invoke($svc, ['type' => 'phone', 'category_id' => $p['category_id'], 'name' => 'Spec Phone X dup', 'slug' => 'spec-dup-' . uniqid(), 'condition' => 'new', 'price_aed' => 1, 'sku' => $p['sku']]);
+    }
+
+    public function testScopeMigrationRefusesDuplicatesAndNormalizesEmptySku(): void
+    {
+        require_once APPPATH . 'Database/Migrations/2026-11-30-000004_AddSpecFieldScopeUnique.php';
+        $db = \Config\Database::connect();
+        $mig = new \App\Database\Migrations\AddSpecFieldScopeUnique(\Config\Database::forge());
+        $now = gmdate('Y-m-d H:i:s');
+        $row = fn (string $name, ?string $sku) => [
+            'type' => 'phone', 'category_id' => $this->phoneCat(), 'name' => $name, 'slug' => $name . uniqid(), 'condition' => 'new',
+            'price_aed' => 1, 'stock_quantity' => 0, 'sku' => $sku, 'created_at' => $now, 'updated_at' => $now,
+        ];
+        $db->transBegin();
+        try {
+            $db->query('DROP INDEX IF EXISTS products_sku_unique');
+            $db->resetDataCache();
+            $db->table('products')->insert($row('Spec Phone X m1', 'SAME-SKU'));
+            $db->table('products')->insert($row('Spec Phone X m2', 'SAME-SKU'));
+            $db->table('products')->insert($row('Spec Phone X m3', ''));
+            $db->table('products')->insert($row('Spec Phone X m4', ''));
+            try {
+                $mig->up();
+                $this->fail('duplicate sku must abort the migration');
+            } catch (\RuntimeException $e) {
+                $this->assertStringContainsString('SAME-SKU', $e->getMessage());
+            }
+            $db->table('products')->where('name', 'Spec Phone X m2')->delete();
+            $mig->up();
+            $this->assertSame(0, $db->table('products')->where('sku', '')->countAllResults(), 'empty sku normalised to NULL');
+            $this->assertArrayHasKey('products_sku_unique', $db->getIndexData('products'));
+        } finally {
+            $db->transRollback();
+            $db->resetDataCache();
+            // DDL may not roll back on every driver: make sure the shared test DB keeps its unique sku index
+            $db->table('products')->like('name', 'Spec Phone X m')->delete();
+            $mig->up();
+        }
+    }
+
+    public function testStaffCannotReorderOrDeleteSpecEntities(): void
+    {
+        $users = new UserModel();
+        $staff = $users->where('role', 'staff')->first();
+        if (!$staff) {
+            $this->markTestSkipped('no staff user');
+        }
+        $h = ['Authorization' => 'Bearer ' . (new TokenService())->generateAccessToken($staff)['access_token']];
+        foreach ([['post', '/api/v1/admin/product-types/reorder'], ['post', '/api/v1/admin/spec-fields/reorder'], ['delete', '/api/v1/admin/spec-options/1'], ['delete', '/api/v1/admin/spec-fields/1'], ['put', '/api/v1/admin/spec-fields/1']] as [$m, $u]) {
+            $this->withHeaders($h)->withBodyFormat('json')->call($m, $u, [])->assertStatus(403);
+        }
     }
 }
