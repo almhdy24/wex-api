@@ -65,7 +65,7 @@ class PaymentProofController extends BaseApiController
             referenceNumber: $refNumber
         );
 
-        return $this->respondSuccess($result, 'تم رفع إشعار التحويل البنكي بنجاح وجاري مراجعته', ResponseInterface::HTTP_CREATED);
+        return $this->respondSuccess($result, 'تم استلام إشعار التحويل، وهو الآن قيد المراجعة', ResponseInterface::HTTP_CREATED);
     }
 
     private function parseIniBytes(string $val): int

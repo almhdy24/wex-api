@@ -1,7 +1,7 @@
 <?= $this->extend('emails/layout') ?>
 
 <?= $this->section('content') ?>
-<h2 style="color: #0B3FBF; margin-top: 0; font-size: 18px;">طلبك خرج مع مندوب التوصيل</h2>
+<h2 style="color: #17356F; margin-top: 0; font-size: 18px;">طلبك خرج للتوصيل</h2>
 <p>مرحباً <?= esc($user_name ?? 'عميلنا العزيز') ?>،</p>
 <p>يسعدنا إبلاغك بأن طلبك رقم <strong><?= esc($order_number) ?></strong> في طريقه إليك الآن مع مندوب التوصيل.</p>
 
@@ -22,5 +22,5 @@
     </tr>
 </table>
 
-<p style="font-size: 13px; color: #555;">سيتواصل معك المندوب هاتفياً لتنسيق وقت ومكان الاستلام المحدد.</p>
+<p style="font-size: 13px; color: #555;">احرص على إبقاء هاتفك متاحاً لاستلام الطلب.</p>
 <?= $this->endSection() ?>

@@ -95,6 +95,7 @@ class PushService
                 'new_orders'      => true,
                 'receipts'        => true,
                 'low_stock'       => true,
+                'price_lock'      => true,
             ];
         }
 
@@ -106,6 +107,7 @@ class PushService
             'new_orders'      => (bool) $row['new_orders'],
             'receipts'        => (bool) $row['receipts'],
             'low_stock'       => (bool) $row['low_stock'],
+            'price_lock'      => (bool) ($row['price_lock'] ?? 1),
         ];
     }
 
@@ -119,6 +121,7 @@ class PushService
             'new_orders',
             'receipts',
             'low_stock',
+            'price_lock',
         ];
 
         $current = $this->getPreferences($userId);

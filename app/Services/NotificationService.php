@@ -122,16 +122,37 @@ class NotificationService
     /**
      * Get paginated notifications for a user.
      */
-    public function listUserNotifications(int $userId, int $page = 1, int $perPage = 20): array
+    /** Notification types per center filter. */
+    public const GROUPS = [
+        'orders' => ['order_created', 'order_confirmed', 'order_ready_pickup', 'order_out_delivery', 'order_completed',
+            'order_cancelled', 'order_expired', 'price_lock_expiring', 'payment_proof_uploaded', 'payment_approved', 'payment_rejected'],
+        'promos' => ['announcement', 'price_alert'],
+    ];
+
+    /**
+     * Paginated list. `$cursor` (id of the last item already shown) switches to cursor mode and the
+     * result meta carries `next_cursor`; `$group` filters to 'orders' or 'promos'.
+     */
+    public function listUserNotifications(int $userId, int $page = 1, int $perPage = 20, ?int $cursor = null, ?string $group = null): array
     {
         $page    = max(1, $page);
         $perPage = max(1, min(50, $perPage));
 
         $builder = $this->notifications->where('user_id', $userId);
-        $total   = $builder->countAllResults(false);
-        $offset  = ($page - 1) * $perPage;
-
-        $rows = $builder->orderBy('id', 'DESC')->findAll($perPage, $offset);
+        if ($group !== null && isset(self::GROUPS[$group])) {
+            $builder->whereIn('type', self::GROUPS[$group]);
+        }
+        $total = $builder->countAllResults(false);
+        if ($cursor !== null) {
+            $builder->where('id <', $cursor);
+            $rows = $builder->orderBy('id', 'DESC')->findAll($perPage + 1);
+            $hasMore = count($rows) > $perPage;
+            $rows = array_slice($rows, 0, $perPage);
+        } else {
+            $offset = ($page - 1) * $perPage;
+            $rows = $builder->orderBy('id', 'DESC')->findAll($perPage, $offset);
+            $hasMore = null;
+        }
 
         $items = array_map(function (Notification $n) {
             $data = $n->getDataArray();
@@ -143,6 +164,7 @@ class NotificationService
                 'order_id'     => $n->order_id,
                 'order_number' => $data['order_number'] ?? null,
                 'data'         => $data,
+                'deep_link'    => $data['url'] ?? null,
                 'is_read'      => $n->isRead(),
                 'read_at'      => $n->read_at ? gmdate('Y-m-d\TH:i:s\Z', strtotime($n->read_at)) : null,
                 'created_at'   => $n->created_at ? gmdate('Y-m-d\TH:i:s\Z', strtotime($n->created_at)) : null,
@@ -156,8 +178,19 @@ class NotificationService
                 'per_page'    => $perPage,
                 'total'       => $total,
                 'total_pages' => (int) ceil($total / $perPage),
+                'next_cursor' => $hasMore && $rows !== [] ? (int) end($rows)->id : null,
             ],
         ];
+    }
+
+    /** Deletes one of the user's own notifications. */
+    public function deleteNotification(int $notificationId, int $userId): void
+    {
+        $n = $this->notifications->where('id', $notificationId)->where('user_id', $userId)->first();
+        if (!$n) {
+            throw new NotFoundException('الإشعار غير موجود.');
+        }
+        $this->notifications->delete($notificationId);
     }
 
     /**

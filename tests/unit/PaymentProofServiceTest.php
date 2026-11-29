@@ -91,7 +91,7 @@ final class PaymentProofServiceTest extends CIUnitTestCase
         $file = new UploadedFile($tmpPath, 'fake.jpg', 'image/jpeg', filesize($tmpPath), UPLOAD_ERR_OK);
 
         $this->expectException(ValidationFailedException::class);
-        $this->expectExceptionMessage('الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP');
+        $this->expectExceptionMessage('الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.');
         $imageService->validateProofFile($file);
     }
 

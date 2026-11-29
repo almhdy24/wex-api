@@ -11,7 +11,17 @@ final class PromotionRules
     public const PLACEMENTS = ['home_strip', 'home_hero', 'store_inline', 'cart_promo', 'web_strip', 'web_hero', 'web_inline'];
     public const ACTIONS    = ['product', 'category', 'filter', 'url', 'whatsapp', 'none'];
     public const LAYOUTS    = ['text', 'image', 'split'];
-    public const THEMES     = ['ink', 'teal', 'sun', 'paper'];
+    public const THEMES     = ['ink', 'navy', 'sun', 'paper'];
+
+    /** Old theme names still accepted from older clients; stored and served as the new name. */
+    public const LEGACY_THEMES = ['teal' => 'navy'];
+
+    public static function normalizeTheme(?string $t): string
+    {
+        $t = (string) ($t ?: 'ink');
+
+        return self::LEGACY_THEMES[$t] ?? $t;
+    }
     public const PLATFORMS  = ['all', 'app', 'web'];
     public const MAX_ACTIVE_PER_PLACEMENT = 5;
     public const MAX_IMAGE_BYTES = 614400; // 600 KB
@@ -73,7 +83,7 @@ final class PromotionRules
         if ($title === '') {
             $e['title'] = 'عنوان العرض مطلوب';
         } elseif ($len($title) > 60) {
-            $e['title'] = 'العنوان يجب ألا يزيد عن 60 حرفاً';
+            $e['title'] = 'العنوان يجب ألا يتجاوز 60 حرفاً';
         }
         if (isset($d['subtitle']) && $len($d['subtitle']) > 120) {
             $e['subtitle'] = 'الوصف يجب ألا يزيد عن 120 حرفاً';
@@ -93,7 +103,7 @@ final class PromotionRules
         if (!in_array($layout, self::LAYOUTS, true)) {
             $e['layout'] = 'شكل العرض غير صالح';
         }
-        if (!in_array((string) ($d['theme'] ?? 'ink'), self::THEMES, true)) {
+        if (!in_array(self::normalizeTheme($d['theme'] ?? null), self::THEMES, true)) {
             $e['theme'] = 'اللون غير صالح';
         }
         if (!in_array((string) ($d['platform'] ?? 'all'), self::PLATFORMS, true)) {
@@ -111,13 +121,13 @@ final class PromotionRules
             if ($value === '') {
                 $e['action_value'] = 'قيمة الإجراء مطلوبة';
             } elseif ($action === 'url' && !(preg_match('#^https://[^\s]+$#i', $value) && SafeUrl::isSafeLink($value))) {
-                $e['action_value'] = 'أدخل رابطاً صحيحاً يبدأ بـ https://';
+                $e['action_value'] = 'أدخل رابطاً صحيحاً يبدأ https://';
             } elseif ($action === 'product' && isset($ctx['productExists']) && !$ctx['productExists']($value)) {
                 $e['action_value'] = 'المنتج المحدد غير موجود';
             } elseif ($action === 'category' && isset($ctx['categoryExists']) && !$ctx['categoryExists']($value)) {
                 $e['action_value'] = 'الفئة المحددة غير موجودة';
             } elseif (in_array($action, ['filter', 'whatsapp'], true) && $len($value) > 300) {
-                $e['action_value'] = 'النص طويل جداً';
+                $e['action_value'] = 'نص الإجراء أطول من المسموح';
             }
         }
 

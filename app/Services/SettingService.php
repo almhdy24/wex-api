@@ -232,7 +232,7 @@ class SettingService
             if ($key === 'lock_hours') {
                 $val = (int) $value;
                 if ($val < 1 || $val > 72) {
-                    $errors['lock_hours'] = 'فترة حجز السعر يجب أن تكون بين ساعة و 72 ساعة.';
+                    $errors['lock_hours'] = 'مدة تثبيت السعر يجب أن تكون بين ساعة و72 ساعة.';
                 } else {
                     $updates[$key] = (string) $val;
                 }
@@ -264,7 +264,7 @@ class SettingService
             } elseif ($key === 'shop_map_link') {
                 $val = trim((string) $value);
                 if (!\App\Libraries\SafeUrl::isSafeLink($val)) {
-                    $errors['shop_map_link'] = 'رابط الخريطة غير صالح، يجب أن يبدأ بـ https://';
+                    $errors['shop_map_link'] = 'رابط الخريطة غير صالح، يجب أن يبدأ بالبادئة https://';
                 } else {
                     $updates[$key] = $val;
                 }
@@ -334,7 +334,7 @@ class SettingService
     public function updateExchangeRate(int $rateSdg, ?int $userId = null, ?string $ip = null): array
     {
         if ($rateSdg < 100 || $rateSdg > 50000) {
-            throw new ValidationFailedException('سعر الصرف يجب أن يكون بين 100 و 50,000 ج.س للدرهم.', [
+            throw new ValidationFailedException('سعر الصرف يجب أن يكون بين 100 و50000 ج.س لكل درهم.', [
                 'rate_sdg' => 'قيمة سعر الصرف خارج النطاق المقبول.',
             ]);
         }

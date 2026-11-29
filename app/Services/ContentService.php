@@ -323,7 +323,7 @@ class ContentService
     {
         $item = $this->faqItems->find($id);
         if (!$item) {
-            throw new NotFoundException('سؤال الشائع المطلوب غير موجود.');
+            throw new NotFoundException('السؤال الشائع المطلوب غير موجود.');
         }
         return $item;
     }

@@ -70,9 +70,13 @@ class ImageService
         $this->reencodeAndResize($file->getTempName(), $mainPath, 1600, 1600);
         $this->reencodeAndResize($file->getTempName(), $thumbPath, 400, 400);
 
+        $cardName = $baseName . '_card.jpg';
+        $this->makeCard($file->getTempName(), $uploadDir . '/' . $cardName);
+
         return [
             'path'       => 'uploads/products/' . $mainName,
             'thumb_path' => 'uploads/products/' . $thumbName,
+            'card_path'  => 'uploads/products/' . $cardName,
         ];
     }
 
@@ -92,6 +96,45 @@ class ImageService
         $this->reencodeAndResize($file->getTempName(), $dir . '/' . $name, 1600, 1600);
 
         return 'uploads/promos/' . $name;
+    }
+
+    /**
+     * 4:3 "cover" crop (default 640x480, centered or around a focal point 0..1) saved as JPEG.
+     * Product cards show this crop so photos fill the tile instead of floating letterboxed.
+     * Returns false (and writes nothing) when GD cannot read the file; callers fall back to the original.
+     */
+    public function makeCard(string $sourcePath, string $targetPath, int $w = 640, int $h = 480, float $fx = 0.5, float $fy = 0.5): bool
+    {
+        if (!extension_loaded('gd')) {
+            return false;
+        }
+        $info = @getimagesize($sourcePath);
+        if (!$info || empty($info[0]) || empty($info[1])) {
+            return false;
+        }
+        $src = match ($info['mime']) {
+            'image/jpeg' => @imagecreatefromjpeg($sourcePath),
+            'image/png'  => @imagecreatefrompng($sourcePath),
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($sourcePath) : false,
+            default      => false,
+        };
+        if (!$src) {
+            return false;
+        }
+        [$sw, $sh] = [(int) $info[0], (int) $info[1]];
+        $scale = max($w / $sw, $h / $sh);
+        $cw = (int) min($sw, round($w / $scale));
+        $ch = (int) min($sh, round($h / $scale));
+        $cx = (int) max(0, min($sw - $cw, round($fx * $sw - $cw / 2)));
+        $cy = (int) max(0, min($sh - $ch, round($fy * $sh - $ch / 2)));
+        $dst = imagecreatetruecolor($w, $h);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255)); // flatten transparency on white
+        imagecopyresampled($dst, $src, 0, 0, $cx, $cy, $w, $h, $cw, $ch);
+        $ok = imagejpeg($dst, $targetPath, 82);
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        return (bool) $ok;
     }
 
     /**
@@ -142,7 +185,7 @@ class ImageService
             if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
                 throw new EntityTooLargeException('حجم الملف أكبر من المسموح، صغّر الصورة وحاول مرة أخرى');
             }
-            throw new ValidationFailedException(['proof_image' => 'الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP'], 'الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP');
+            throw new ValidationFailedException(['proof_image' => 'الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.'], 'الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.');
         }
 
         if ($file->getSize() > $this->maxSizeBytes) {
@@ -154,7 +197,7 @@ class ImageService
         $realMime = $finfo->file($file->getTempName());
 
         if (!in_array($realMime, $this->allowedMimes, true)) {
-            throw new ValidationFailedException(['proof_image' => 'الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP'], 'الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP');
+            throw new ValidationFailedException(['proof_image' => 'الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.'], 'الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.');
         }
 
         return match ($realMime) {

@@ -234,7 +234,7 @@ class CreatePaymentAccountsAnnouncementsAndContentTables extends Migration
                 'title'        => 'أجهزة لابتوب لأعمالك ودراستك',
                 'subtitle'     => 'أجهزة مستوردة بأسعار واضحة وتثبيت للسعر بعد الطلب',
                 'image'        => '/assets/hero/hero-1.webp',
-                'button_label' => 'استعرض الأجهزة',
+                'button_label' => 'تصفّح الأجهزة',
                 'link'         => '/catalog',
                 'sort_order'   => 1,
                 'is_active'    => 1,
@@ -253,7 +253,7 @@ class CreatePaymentAccountsAnnouncementsAndContentTables extends Migration
                 'updated_at'   => $now,
             ],
             [
-                'title'        => 'ملحقات ومستلزمات تقنية أساسية مع كل جهاز',
+                'title'        => 'ملحقات ومستلزمات تقنية لجهازك',
                 'subtitle'     => 'حقائب وشواحن ومحولات متوافقة مع جهازك',
                 'image'        => '/assets/hero/hero-3.webp',
                 'button_label' => 'الملحقات',
@@ -386,7 +386,7 @@ class CreatePaymentAccountsAnnouncementsAndContentTables extends Migration
         $defaultFaqs = [
             [
                 'question'   => 'كيف يعمل نظام تثبيت السعر في ويكس تكنولوجي؟',
-                'answer'     => 'عند تقديم الطلب، يتم حجز الجهاز وتثبيت سعره بـ ج.س لمدة {{lock_duration}}، مما يحميك من أي تقلبات في سعر الصرف أثناء إتمام التحويل عبر تطبيق بنكك.',
+                'answer'     => 'عند تقديم الطلب، يتم حجز الجهاز وتثبيت سعره لمدة {{lock_duration}}، مما يحميك من أي تقلبات في سعر الصرف أثناء إتمام التحويل عبر تطبيق بنكك.',
                 'sort_order' => 1,
                 'is_active'  => 1,
                 'created_at' => $now,
@@ -394,7 +394,7 @@ class CreatePaymentAccountsAnnouncementsAndContentTables extends Migration
             ],
             [
                 'question'   => 'كيف يتم تأكيد الدفع بعد التحويل البنكي؟',
-                'answer'     => 'بعد التحويل عبر تطبيق بنكك إلى الحساب الموضح في صفحة الطلب، قم برفع صورة الإشعار البنكي وكتابة اسم المحوِّل، وسيقوم فريق العمل بمطابقة العملية وتأكيد الطلب.',
+                'answer'     => 'بعد التحويل عبر تطبيق بنكك إلى الحساب الموضح في صفحة الطلب، ارفع صورة إشعار التحويل واكتب اسم المحوِّل، وسيقوم فريق العمل بمطابقة العملية وتأكيد الطلب.',
                 'sort_order' => 2,
                 'is_active'  => 1,
                 'created_at' => $now,
@@ -410,7 +410,7 @@ class CreatePaymentAccountsAnnouncementsAndContentTables extends Migration
             ],
             [
                 'question'   => 'هل يتوفر خيار التوصيل للولايات؟',
-                'answer'     => 'نعم، يتوفر الشحن والتوصيل للمدن والولايات المحددة عبر شركات النقل وبأسعار محددة عند إتمام الطلب.',
+                'answer'     => 'نعم، يتوفر التوصيل للمناطق المعروضة في صفحة الطلب برسوم تظهر قبل التأكيد.',
                 'sort_order' => 4,
                 'is_active'  => 1,
                 'created_at' => $now,
@@ -461,7 +461,7 @@ class CreatePaymentAccountsAnnouncementsAndContentTables extends Migration
             [
                 'slug'       => 'privacy-policy',
                 'title'      => 'سياسة الخصوصية',
-                'body'       => "نحن في ويكس تكنولوجي نقدر خصوصيتك ونلتزم بحماية بياناتك الشخصية.\n\nتجمع المنصة فقط البيانات الضرورية لتنفيذ وتوصيل الطلبات، وتشمل الاسم ورقم الهاتف والبريد الإلكتروني وعنوان التوصيل.\n\nلا نقوم بمشاركة بياناتك الشخصية أو بيعها لأي أطراف ثالثة، وتستخدم فقط لإدارة حسابك ومتابعة مدفوعاتك وطلباتك..",
+                'body'       => "نحن في ويكس تكنولوجي نقدر خصوصيتك ونلتزم بحماية بياناتك الشخصية.\n\nتجمع المنصة فقط البيانات الضرورية لتنفيذ وتوصيل الطلبات، وتشمل الاسم ورقم الهاتف والبريد الإلكتروني وعنوان التوصيل.\n\nلا نقوم بمشاركة بياناتك الشخصية أو بيعها لأي أطراف ثالثة، وتستخدم فقط لإدارة حسابك ومتابعة مدفوعاتك وطلباتك.",
                 'is_active'  => 1,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -502,7 +502,7 @@ class CreatePaymentAccountsAnnouncementsAndContentTables extends Migration
             ['key' => 'social_facebook',          'value' => ''],
             ['key' => 'social_instagram',         'value' => ''],
             ['key' => 'footer_text',              'value' => 'ويكس تكنولوجي - أجهزة لابتوب ومستلزمات تقنية في السودان.'],
-            ['key' => 'delivery_notes',           'value' => 'التوصيل متاح داخل ولاية الخرطوم والولايات المحددة عبر مناديب وشركات شحن.'],
+            ['key' => 'delivery_notes',           'value' => 'التوصيل حسب المنطقة المختارة عند الطلب.'],
         ];
 
         foreach ($extendedSettings as $item) {

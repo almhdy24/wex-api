@@ -64,9 +64,9 @@ class CreatePromotionsAndCompareAtPrice extends Migration
                     'created_at' => $now, 'updated_at' => $now,
                 ],
                 [
-                    'placement' => 'home_hero', 'title' => 'ما لقيت اللي تبحث عنه؟',
-                    'subtitle' => 'كلّمنا على واتساب ونساعدك نلقى الجهاز المناسب',
-                    'cta_label' => 'كلّمنا الآن', 'action_type' => 'whatsapp', 'action_value' => 'مرحبًا، أبحث عن جهاز.',
+                    'placement' => 'home_hero', 'title' => 'لم تجد ما تبحث عنه؟',
+                    'subtitle' => 'راسلنا على واتساب ونساعدك في إيجاد الجهاز المناسب.',
+                    'cta_label' => 'راسلنا الآن', 'action_type' => 'whatsapp', 'action_value' => 'مرحبًا، أبحث عن جهاز.',
                     'layout' => 'text', 'theme' => 'paper', 'platform' => 'all', 'priority' => 10, 'is_active' => 1,
                     'created_at' => $now, 'updated_at' => $now,
                 ],

@@ -88,7 +88,7 @@ class AnnouncementService
             $errors['body'] = 'نص الإعلان مطلوب.';
         }
         if (!\App\Libraries\SafeUrl::isSafeLink($linkUrl)) {
-            $errors['link_url'] = 'رابط الإعلان غير صالح، استخدم مساراً يبدأ بـ / أو رابطاً يبدأ بـ https://';
+            $errors['link_url'] = 'رابط الإعلان غير صالح. استخدم رابطاً داخلياً أو رابطاً كاملاً.';
         }
         if ($startsAt && $endsAt && strtotime($startsAt) > strtotime($endsAt)) {
             $errors['ends_at'] = 'تاريخ نهاية الإعلان يجب أن يكون بعد تاريخ البداية.';
@@ -157,7 +157,7 @@ class AnnouncementService
             $update['link_url'] = $data['link_url'] !== null ? trim((string) $data['link_url']) : null;
             if (!\App\Libraries\SafeUrl::isSafeLink($update['link_url'])) {
                 throw new ValidationFailedException('رابط الإعلان غير صالح.', [
-                    'link_url' => 'رابط الإعلان غير صالح، استخدم مساراً يبدأ بـ / أو رابطاً يبدأ بـ https://',
+                    'link_url' => 'رابط الإعلان غير صالح. استخدم رابطاً داخلياً أو رابطاً كاملاً.',
                 ]);
             }
         }

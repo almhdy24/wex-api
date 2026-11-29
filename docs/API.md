@@ -251,7 +251,7 @@ Authorization: Bearer <access_token>
     - `403 Forbidden`: Order does not belong to authenticated user (`"لا تملك صلاحية الوصول إلى هذا الطلب"`).
     - `409 Conflict`: Price lock expired (`"انتهت مهلة تثبيت السعر لهذا الطلب"`).
     - `413 Payload Too Large`: Upload exceeds limit or `post_max_size` (`"حجم الملف أكبر من المسموح، صغّر الصورة وحاول مرة أخرى"`).
-    - `422 Unprocessable Entity`: Missing `proof_image` field or invalid image content (`"الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP"`).
+    - `422 Unprocessable Entity`: Missing `proof_image` field or invalid image content (`"الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP."`).
     - `429 Too Many Requests`: Upload rate limit exceeded (maximum 5 attempts per order per hour, `"تجاوزت الحد المسموح من المحاولات"`).
 
 #### Stream Payment Proof Image

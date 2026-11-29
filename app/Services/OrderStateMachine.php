@@ -116,11 +116,11 @@ class OrderStateMachine
     {
         return match ($status) {
             Wex::ORDER_STATUS_PENDING_PAYMENT  => 'في انتظار التحويل البنكي',
-            Wex::ORDER_STATUS_PAYMENT_REVIEW   => 'مراجعة التحويل',
-            Wex::ORDER_STATUS_CONFIRMED        => 'مؤكد وجاري التجهيز',
-            Wex::ORDER_STATUS_READY_FOR_PICKUP => 'جاهز للاستلام من المحل',
-            Wex::ORDER_STATUS_OUT_FOR_DELIVERY => 'خرج مع المندوب للتوصيل',
-            Wex::ORDER_STATUS_COMPLETED        => 'مكتمل ومستلم',
+            Wex::ORDER_STATUS_PAYMENT_REVIEW   => 'قيد المراجعة',
+            Wex::ORDER_STATUS_CONFIRMED        => 'تم التأكيد',
+            Wex::ORDER_STATUS_READY_FOR_PICKUP => 'جاهز للاستلام',
+            Wex::ORDER_STATUS_OUT_FOR_DELIVERY => 'خرج للتوصيل',
+            Wex::ORDER_STATUS_COMPLETED        => 'تم التسليم',
             Wex::ORDER_STATUS_CANCELLED        => 'ملغي',
             Wex::ORDER_STATUS_EXPIRED          => 'منتهي الصلاحية',
             default                            => $status,

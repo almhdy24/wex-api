@@ -86,6 +86,7 @@ class ProductImageAdminController extends BaseApiController
                 'product_id' => $id,
                 'path'       => $stored['path'],
                 'thumb_path' => $stored['thumb_path'],
+                'card_path'  => $stored['card_path'] ?? null,
                 'sort_order' => ++$maxSort,
                 'is_primary' => $isPrimary,
                 'alt'        => $altText ? (string) $altText : null,
@@ -191,6 +192,9 @@ class ProductImageAdminController extends BaseApiController
         }
         if (!empty($image->thumb_path) && file_exists(FCPATH . $image->thumb_path)) {
             @unlink(FCPATH . $image->thumb_path);
+        }
+        if (!empty($image->card_path) && file_exists(FCPATH . $image->card_path)) {
+            @unlink(FCPATH . $image->card_path);
         }
 
         $this->imageModel->delete($imageId);

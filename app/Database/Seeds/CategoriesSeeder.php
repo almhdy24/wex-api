@@ -12,21 +12,21 @@ class CategoriesSeeder extends Seeder
 
         $categories = [
             [
-                'name_ar'    => 'لابتوبات',
+                'name_ar'    => 'حواسيب',
                 'name_en'    => 'Laptops',
                 'slug'       => 'laptops',
                 'sort_order' => 1,
                 'is_active'  => 1,
             ],
             [
-                'name_ar'    => 'تلفونات',
+                'name_ar'    => 'هواتف',
                 'name_en'    => 'Phones',
                 'slug'       => 'phones',
                 'sort_order' => 2,
                 'is_active'  => 1,
             ],
             [
-                'name_ar'    => 'إكسسوارات',
+                'name_ar'    => 'ملحقات',
                 'name_en'    => 'Accessories',
                 'slug'       => 'accessories',
                 'sort_order' => 3,

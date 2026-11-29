@@ -16,7 +16,7 @@ class PushTemplates
         'order_completed'        => 'order_updates',
         'order_cancelled'        => 'order_updates',
         'order_expired'          => 'order_updates',
-        'price_lock_expiring'    => 'order_updates',
+        'price_lock_expiring'    => 'price_lock',
         'payment_proof_uploaded' => 'payment_updates',
         'payment_approved'       => 'payment_updates',
         'payment_rejected'       => 'payment_updates',
@@ -60,47 +60,47 @@ class PushTemplates
         return match ($type) {
             'order_created' => [
                 'title' => 'تم استلام طلبك بنجاح',
-                'body'  => "تم إنشاء طلبك رقم {$orderNumber} وحجز السعر. ارفع إشعار التحويل لإتمام الطلب.",
+                'body'  => "تم إنشاء طلبك رقم {$orderNumber} وتثبيت السعر. ارفع إشعار التحويل لإتمام الطلب.",
             ],
             'payment_proof_uploaded' => [
                 'title' => 'تم استلام إشعار التحويل',
-                'body'  => "طلبك رقم {$orderNumber} قيد مراجعة التحويل البنكي حالياً.",
+                'body'  => "طلبك رقم {$orderNumber} قيد المراجعة.",
             ],
             'payment_approved' => [
                 'title' => 'تم تأكيد الدفع بنجاح',
-                'body'  => "تم تأكيد الدفع لطلبك رقم {$orderNumber} وجاري التجهيز.",
+                'body'  => "تم تأكيد الدفع لطلبك رقم {$orderNumber} وجارٍ تجهيزه.",
             ],
             'payment_rejected' => [
-                'title' => 'يرجى مراجعة الطلب',
-                'body'  => "تعذر اعتماد إشعار التحويل للطلب رقم {$orderNumber}. يرجى مراجعة الطلب.",
+                'title' => 'تعذر تأكيد إشعار التحويل',
+                'body'  => "تعذر قبول إشعار التحويل للطلب رقم {$orderNumber}. افتح الطلب وارفع إشعاراً صحيحاً.",
             ],
             'order_confirmed' => [
-                'title' => 'جاري تجهيز طلبك',
-                'body'  => "طلبك رقم {$orderNumber} مؤكد وجاري تجهيزه.",
+                'title' => 'تم تأكيد طلبك',
+                'body'  => "تم تأكيد طلبك رقم {$orderNumber}، وجارٍ تجهيزه.",
             ],
             'order_ready_pickup' => [
                 'title' => 'طلبك جاهز للاستلام',
-                'body'  => "طلبك رقم {$orderNumber} جاهز للاستلام من المتجر.",
+                'body'  => "طلبك رقم {$orderNumber} جاهز للاستلام من المحل.",
             ],
             'order_out_delivery' => [
-                'title' => 'طلبك في الطريق إليك',
-                'body'  => "طلبك رقم {$orderNumber} خرج للتوصيل مع المندوب.",
+                'title' => 'طلبك خرج للتوصيل',
+                'body'  => "طلبك رقم {$orderNumber} خرج للتوصيل.",
             ],
             'order_completed' => [
                 'title' => 'تم تسليم طلبك',
-                'body'  => "تم تسليم طلبك رقم {$orderNumber} بنجاح. شكراً لثقتك بويكس تكنولوجي.",
+                'body'  => "تم تسليم طلبك رقم {$orderNumber} بنجاح. شكراً لثقتك في ويكس تكنولوجي.",
             ],
             'order_cancelled' => [
                 'title' => 'تم إلغاء الطلب',
                 'body'  => "تم إلغاء طلبك رقم {$orderNumber}.",
             ],
             'price_lock_expiring' => [
-                'title' => 'قرب انتهاء حجز السعر',
-                'body'  => "تبقى {$minutes} دقيقة على انتهاء حجز السعر للطلب رقم {$orderNumber}. يرجى رفع إشعار التحويل.",
+                'title' => 'يقترب انتهاء تثبيت السعر',
+                'body'  => "ينتهي تثبيت السعر للطلب رقم {$orderNumber} قريباً. ارفع إشعار التحويل قبل انتهاء المهلة.",
             ],
             'order_expired' => [
-                'title' => 'انتهى حجز السعر للطلب',
-                'body'  => "انتهت مهلة حجز السعر للطلب رقم {$orderNumber} وتم إلغاء الحجز.",
+                'title' => 'انتهى تثبيت السعر للطلب',
+                'body'  => "انتهت مهلة تثبيت السعر للطلب رقم {$orderNumber}، وأصبح الطلب منتهي الصلاحية.",
             ],
             'admin_new_order' => [
                 'title' => 'طلب جديد',
@@ -112,10 +112,10 @@ class PushTemplates
             ],
             'admin_payment_reminder' => [
                 'title' => 'تذكير بمراجعة الدفع',
-                'body'  => "الطلب رقم {$orderNumber} بانتظار مراجعة الدفع منذ أكثر من {$minutes} دقيقة.",
+                'body'  => "الطلب رقم {$orderNumber} قيد المراجعة منذ مدة طويلة. راجع إشعار التحويل.",
             ],
             'admin_low_stock' => [
-                'title' => 'تنبيه انخفاض المخزون',
+                'title' => 'انخفاض المخزون',
                 'body'  => "المنتج {$productName} وصل إلى حد المخزون المنخفض.",
             ],
             'test' => [

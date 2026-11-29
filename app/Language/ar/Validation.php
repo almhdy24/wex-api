@@ -29,7 +29,7 @@ return [
     'greater_than'          => 'حقل {field} يجب أن يحتوي على قيمة أكبر من {param}.',
     'greater_than_equal_to' => 'حقل {field} يجب أن يحتوي على قيمة أكبر من أو تساوي {param}.',
     'hex'                   => 'حقل {field} يجب أن يحتوي على أحرف ست عشرية فقط.',
-    'in_list'               => 'حقل {field} يجب أن يكون أحد القيم الآتية: {param}.',
+    'in_list'               => 'حقل {field} يجب أن يكون إحدى القيم الآتية: {param}.',
     'integer'               => 'حقل {field} يجب أن يحتوي على عدد صحيح.',
     'is_natural'            => 'حقل {field} يجب أن يحتوي على أرقام فقط.',
     'is_natural_no_zero'    => 'حقل {field} يجب أن يحتوي على أرقام أكبر من الصفر.',
@@ -41,7 +41,7 @@ return [
     'max_length'            => 'حقل {field} لا يمكن أن يتجاوز {param} حرفاً.',
     'min_length'            => 'حقل {field} يجب أن يكون بطول {param} أحرف على الأقل.',
     'not_equals'            => 'حقل {field} لا يمكن أن يكون: {param}.',
-    'not_in_list'           => 'حقل {field} يجب ألا يكون أحد القيم الآتية: {param}.',
+    'not_in_list'           => 'حقل {field} يجب ألا يكون إحدى القيم الآتية: {param}.',
     'numeric'               => 'حقل {field} يجب أن يحتوي على أرقام فقط.',
     'regex_match'           => 'حقل {field} ليس بالصيغة الصحيحة.',
     'required'              => 'حقل {field} مطلوب.',
@@ -54,12 +54,12 @@ return [
     'valid_emails'          => 'حقل {field} يجب أن يحتوي على عناوين بريد إلكتروني صالحة.',
     'valid_ip'              => 'حقل {field} يجب أن يحتوي على عنوان IP صالح.',
     'valid_url'             => 'حقل {field} يجب أن يحتوي على رابط URL صالح.',
-    'valid_url_strict'      => 'حقل {field} يجب أن يحتوي على رابط URL صالح وصارم.',
+    'valid_url_strict'      => 'حقل {field} يجب أن يحتوي على رابط صالح.',
     'valid_date'            => 'حقل {field} يجب أن يحتوي على تاريخ صالح.',
     'valid_json'            => 'حقل {field} يجب أن يحتوي على نص JSON صالح.',
 
     // Credit Cards
-    'valid_cc_number'       => 'حقل {field} لا يبدو كرقم بطاقة ائتمان صالح.',
+    'valid_cc_number'       => 'حقل {field} لا يحتوي على رقم بطاقة صالح.',
 
     // Files
     'uploaded'              => 'الملف في حقل {field} غير صالح أو لم يتم رفعه.',

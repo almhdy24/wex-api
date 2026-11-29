@@ -46,11 +46,11 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     // Customer Orders & Payment Proofs (Authenticated)
     $routes->group('orders', ['filter' => 'auth'], static function (RouteCollection $routes) {
         $routes->get('/', 'OrderController::index');
-        $routes->post('/', 'OrderController::create');
+        $routes->post('/', 'OrderController::create', ['filter' => 'throttle:10,60,order_create']);
         $routes->get('(:segment)', 'OrderController::show/$1');
-        $routes->post('(:segment)/cancel', 'OrderController::cancel/$1');
-        $routes->post('(:segment)/reorder', 'OrderController::reorder/$1');
-        $routes->post('(:segment)/payment-proof', 'PaymentProofController::upload/$1');
+        $routes->post('(:segment)/cancel', 'OrderController::cancel/$1', ['filter' => 'throttle:10,60,order_cancel']);
+        $routes->post('(:segment)/reorder', 'OrderController::reorder/$1', ['filter' => 'throttle:10,60,order_reorder']);
+        $routes->post('(:segment)/payment-proof', 'PaymentProofController::upload/$1', ['filter' => 'throttle:10,300,proof_upload']);
         $routes->get('(:segment)/payment-proof/(:num)/image', 'PaymentProofController::streamImage/$1/$2');
     });
 
@@ -60,6 +60,11 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->get('unread-count', 'NotificationController::unreadCount');
         $routes->patch('(:num)/read', 'NotificationController::markRead/$1');
         $routes->post('mark-all-read', 'NotificationController::markAllRead');
+        $routes->post('read-all', 'NotificationController::markAllRead');
+        $routes->get('prefs', 'NotificationController::prefs');
+        $routes->put('prefs', 'NotificationController::updatePrefs');
+        $routes->post('(:num)/read', 'NotificationController::markRead/$1');
+        $routes->delete('(:num)', 'NotificationController::delete/$1');
     });
 
     // Push Notifications (Authenticated + Rate Limited)
@@ -79,6 +84,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('categories', 'CategoryController::index');
     $routes->get('brands', 'BrandController::index');
     $routes->get('spec-schema', 'SpecSchemaController::index');
+    $routes->post('cart/quote', 'CartController::quote', ['filter' => 'throttle:60,60,cart_quote']);
     $routes->get('promotions', 'PromotionController::index');
     $routes->post('promotions/(:num)/events', 'PromotionController::event/$1', ['filter' => 'throttle:60,60,promo_event']);
     $routes->get('products', 'ProductController::index');
@@ -110,11 +116,13 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->group('admin', ['filter' => ['auth', 'role:admin,staff']], static function (RouteCollection $routes) {
         // Operational Dashboard (Admin & Staff)
         $routes->get('dashboard', 'Admin\DashboardController::index');
+        $routes->get('activity', 'Admin\ActivityController::feed');
 
         // Orders & Payment Reviews (Staff & Admin)
         $routes->get('orders', 'Admin\OrderAdminController::index');
         $routes->get('orders/(:segment)', 'Admin\OrderAdminController::show/$1');
         $routes->patch('orders/(:segment)/status', 'Admin\OrderAdminController::updateStatus/$1');
+        $routes->post('orders/(:segment)/notes', 'Admin\OrderAdminController::addNote/$1', ['filter' => 'throttle:30,60,order_note']);
         $routes->post('orders/(:segment)/lock', 'Admin\OrderAdminController::extendLock/$1');
         $routes->post('orders/(:segment)/reset-orphan', 'Admin\OrderAdminController::resetOrphan/$1');
         $routes->post('orders/(:segment)/proofs/(:num)/review', 'Admin\PaymentAdminController::review/$1/$2');

@@ -20,7 +20,7 @@ class PaymentAccountAdminController extends BaseApiController
     {
         $user = $this->request->auth_user ?? null;
         if (!$user || $user->role !== 'admin') {
-            throw new ForbiddenException('إدارة حسابات الدفع مقتصرة حصرياً على المشرفين ذوي صلاحية الإدارة (admin).');
+            throw new ForbiddenException('إدارة حسابات الدفع متاحة للمدير فقط.');
         }
     }
 

@@ -196,7 +196,7 @@ class ProductsSeeder extends Seeder
                 'is_active'         => 1,
                 'is_featured'       => 0,
                 'warranty_text'     => null,
-                'short_description' => 'كرت شاشة منفصل للألعاب والتصميم',
+                'short_description' => 'بطاقة رسوميات منفصلة للألعاب والتصميم',
                 'description'       => 'تبريد مزدوج وشاشة بتردد 144 هيرتز مناسبة للألعاب والمونتاج والهندسة.',
                 'specs'             => json_encode([
                     'cpu'     => 'AMD Ryzen 5-3550H',
@@ -247,7 +247,7 @@ class ProductsSeeder extends Seeder
                 ], JSON_UNESCAPED_UNICODE),
             ],
             [
-                'name'              => 'شنطة ظهر لابتوب مقاومة للماء 15.6',
+                'name'              => 'حقيبة ظهر للابتوب مقاومة للماء 15.6',
                 'slug'              => 'laptop-backpack-15-waterproof',
                 'type'              => Wex::PRODUCT_TYPE_ACCESSORY,
                 'category_id'       => $accessoriesCategory,

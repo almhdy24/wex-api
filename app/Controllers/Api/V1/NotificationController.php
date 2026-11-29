@@ -29,7 +29,15 @@ class NotificationController extends BaseApiController
         $user = $this->currentUser();
         [$page, $perPage] = $this->getPaginationParams();
 
-        $result = $this->notificationService->listUserNotifications((int) $user->id, $page, $perPage);
+        $cursor = $this->request->getGet('cursor');
+        $group  = $this->request->getGet('type');
+        $result = $this->notificationService->listUserNotifications(
+            (int) $user->id,
+            $page,
+            $perPage,
+            ($cursor !== null && $cursor !== '' && ctype_digit((string) $cursor)) ? (int) $cursor : null,
+            is_string($group) && $group !== '' ? $group : null
+        );
 
         return $this->respondSuccess(
             $result['items'],
@@ -80,5 +88,53 @@ class NotificationController extends BaseApiController
         $updatedCount = $this->notificationService->markAllAsRead((int) $user->id);
 
         return $this->respondSuccess(['marked_read' => $updatedCount], 'تم تحديد جميع الإشعارات كمقروءة');
+    }
+
+    /** DELETE /api/v1/notifications/{id} */
+    public function delete(int $id): ResponseInterface
+    {
+        $this->notificationService->deleteNotification($id, (int) $this->currentUser()->id);
+
+        return $this->respondSuccess(null, 'تم حذف الإشعار');
+    }
+
+    /** GET /api/v1/notifications/prefs — order_updates | price_lock | promos */
+    public function prefs(): ResponseInterface
+    {
+        return $this->respondSuccess($this->centerPrefs((int) $this->currentUser()->id), 'إعدادات الإشعارات');
+    }
+
+    /** PUT /api/v1/notifications/prefs */
+    public function updatePrefs(): ResponseInterface
+    {
+        $uid  = (int) $this->currentUser()->id;
+        $body = $this->request->getJSON(true) ?? [];
+        $push = new \App\Services\PushService();
+        $in   = [];
+        if (array_key_exists('order_updates', $body)) {
+            $in['order_updates']   = $body['order_updates'];
+            $in['payment_updates'] = $body['order_updates'];
+        }
+        if (array_key_exists('price_lock', $body)) {
+            $in['price_lock'] = $body['price_lock'];
+        }
+        if (array_key_exists('promos', $body)) {
+            $in['announcements'] = $body['promos'];
+            $in['price_alerts']  = $body['promos'];
+        }
+        $push->updatePreferences($uid, $in);
+
+        return $this->respondSuccess($this->centerPrefs($uid), 'تم حفظ الإعدادات');
+    }
+
+    private function centerPrefs(int $uid): array
+    {
+        $p = (new \App\Services\PushService())->getPreferences($uid);
+
+        return [
+            'order_updates' => $p['order_updates'] && $p['payment_updates'],
+            'price_lock'    => $p['price_lock'],
+            'promos'        => $p['announcements'],
+        ];
     }
 }

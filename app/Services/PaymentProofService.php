@@ -109,7 +109,7 @@ class PaymentProofService
             if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
                 throw new \App\Exceptions\EntityTooLargeException('حجم الملف أكبر من المسموح، صغّر الصورة وحاول مرة أخرى');
             }
-            throw new ValidationFailedException(['proof_image' => 'الملف المرفق ليس صورة صالحة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP'], 'يرجى إرفاق صورة إشعار التحويل البنكي.');
+            throw new ValidationFailedException(['proof_image' => 'الملف ليس صورة صالحة. ارفع صورة JPG أو PNG أو WebP.'], 'يرجى إرفاق صورة إشعار التحويل البنكي.');
         }
 
         // Store image privately using ImageService
@@ -144,7 +144,7 @@ class PaymentProofService
 
             $proofId = $this->paymentProofs->insert($proof);
             if (!$proofId) {
-                throw new \RuntimeException('فشل في حفظ سجل إشعار التحويل.');
+                throw new \RuntimeException('تعذر حفظ إشعار التحويل. حاول مرة أخرى.');
             }
 
             if (!$isReplacement) {
@@ -190,7 +190,7 @@ class PaymentProofService
 
             if ($db->transStatus() === false) {
                 $db->transRollback();
-                throw new \RuntimeException('فشل في إتمام عملية رفع إشعار التحويل.');
+                throw new \RuntimeException('تعذر حفظ إشعار التحويل. حاول مرة أخرى.');
             }
 
             $db->transCommit();
@@ -331,7 +331,7 @@ class PaymentProofService
         int $reviewerUserId
     ): array {
         if (!in_array($action, ['approve', 'reject'], true)) {
-            throw new ValidationFailedException('إجراء المراجعة غير صحيح. يجب أن يكون approve أو reject.', [
+            throw new ValidationFailedException('إجراء المراجعة غير صحيح. اختر القبول أو الرفض.', [
                 'action' => 'الإجراء المطلوب غير صالح.',
             ]);
         }
@@ -421,7 +421,7 @@ class PaymentProofService
                     // Lock still valid: return to pending_payment for re-upload
                     $this->orderService->casStatus($order, Wex::ORDER_STATUS_PAYMENT_REVIEW, Wex::ORDER_STATUS_PENDING_PAYMENT, $nowStr);
 
-                    $eventNote = 'تم رفض إشعار التحويل البنكي. يرجى رفع إشعار تحويل صحيح قبل انتهاء فترة حجز السعر.';
+                    $eventNote = 'تم رفض إشعار التحويل البنكي. يرجى رفع إشعار تحويل صحيح قبل انتهاء فترة تثبيت السعر.';
                     if ($reviewNote) {
                         $eventNote .= ' سبب الرفض: ' . $reviewNote;
                     }
@@ -443,7 +443,7 @@ class PaymentProofService
                     // Restore reserved stock
                     $this->orderService->restoreStock((int) $order->id);
 
-                    $eventNote = 'تم رفض إشعار التحويل البنكي، ونظراً لانتهاء فترة حجز السعر فقد تم إلغاء الطلب وإعادة المنتجات إلى المخزون.';
+                    $eventNote = 'تم رفض إشعار التحويل البنكي، ونظراً لانتهاء فترة تثبيت السعر فقد تم إلغاء الطلب وإعادة المنتجات إلى المخزون.';
                     if ($reviewNote) {
                         $eventNote .= ' سبب الرفض: ' . $reviewNote;
                     }

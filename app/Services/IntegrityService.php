@@ -78,7 +78,7 @@ class IntegrityService
                 'order_number'    => $row['order_number'],
                 'status'          => $row['status'],
                 'lock_expires_at' => $row['lock_expires_at'],
-                'message'         => "الطلب {$row['order_number']} بحالة مراجعة الدفع بدون إشعار معلق للمراجعة",
+                'message'         => "الطلب {$row['order_number']} قيد المراجعة بلا إشعار تحويل معلق",
             ];
         }
 
@@ -288,8 +288,8 @@ class IntegrityService
             $expired      = strtotime($order->lock_expires_at) <= $now;
             $targetStatus = $expired ? Wex::ORDER_STATUS_EXPIRED : Wex::ORDER_STATUS_PENDING_PAYMENT;
             $actionDesc   = $expired
-                ? "إلغاء الطلب {$order->order_number} (expired) لانتهاء مهلة الحجز واستعادة المخزون"
-                : "إعادة الطلب {$order->order_number} إلى انتظار التحويل (pending_payment) لسريان مهلة الحجز";
+                ? "إلغاء الطلب {$order->order_number} (expired) لانتهاء مهلة تثبيت السعر واستعادة المخزون"
+                : "إعادة الطلب {$order->order_number} إلى انتظار التحويل (pending_payment) لسريان مهلة تثبيت السعر";
 
             if (!$dryRun && !$this->repairOrphanOrder($order, $targetStatus, $nowStr)) {
                 continue; // state changed concurrently; nothing to repair any more
@@ -375,8 +375,8 @@ class IntegrityService
                 'event_type'    => $expired ? 'orphan_order_expired' : 'orphan_order_reset',
                 'meta'          => json_encode(['repaired_by' => 'integrity_repair']),
                 'note'          => $expired
-                    ? 'إلغاء الطلب لانتهاء مهلة حجز السعر بدون إشعار دفع'
-                    : 'إعادة الطلب إلى بانتظار التحويل لعدم وجود إشعار مرفوع',
+                    ? 'إلغاء الطلب لانتهاء مهلة تثبيت السعر بدون إشعار تحويل'
+                    : 'إعادة الطلب إلى «في انتظار التحويل البنكي» لعدم وجود إشعار مرفوع',
                 'created_at'    => $nowStr,
             ]));
 

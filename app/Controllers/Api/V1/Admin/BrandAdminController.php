@@ -146,7 +146,7 @@ class BrandAdminController extends BaseApiController
             $builder->where('id !=', $ignoreId);
         }
         if ($builder->countAllResults() > 0) {
-            throw new ValidationFailedException(['slug' => 'معرف الرابط مستخدم بالفعل لـالماركة أخرى']);
+            throw new ValidationFailedException(['slug' => 'معرف الرابط مستخدم بالفعل لماركة أخرى']);
         }
 
         return $slug;
