@@ -116,6 +116,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->group('admin', ['filter' => ['auth', 'role:admin,staff']], static function (RouteCollection $routes) {
         // Operational Dashboard (Admin & Staff)
         $routes->get('dashboard', 'Admin\DashboardController::index');
+        $routes->get('activity', 'Admin\ActivityController::feed');
 
         // Orders & Payment Reviews (Staff & Admin)
         $routes->get('orders', 'Admin\OrderAdminController::index');
