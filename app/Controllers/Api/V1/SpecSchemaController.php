@@ -23,7 +23,7 @@ class SpecSchemaController extends BaseApiController
         $res  = $this->respondSuccess($data, 'نماذج مواصفات المنتجات', 200, SpecSchemaService::meta());
 
         $etag = '"' . md5((string) json_encode($data)) . '"';
-        $res->setHeader('ETag', $etag)->setHeader('Cache-Control', 'public, max-age=300');
+        $res->setHeader('ETag', $etag)->removeHeader('Cache-Control')->setHeader('Cache-Control', 'public, max-age=300');
         if ($this->request->getHeaderLine('If-None-Match') === $etag) {
             // same response object: CORS / request-id decorations are kept
             return $res->setStatusCode(304)->setBody('');
