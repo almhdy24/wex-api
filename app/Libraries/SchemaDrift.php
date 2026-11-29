@@ -15,6 +15,9 @@ final class SchemaDrift
     public static function missingColumn(Throwable $e): ?string
     {
         for ($i = 0; $e !== null && $i < 5; $i++, $e = $e->getPrevious()) {
+            if (!self::isDbException($e)) {
+                continue;
+            }
             $m = $e->getMessage();
             if (preg_match('/no such column:\s*([\w.`"]+)/i', $m, $r) === 1
                 || preg_match("/Unknown column '([^']+)'/i", $m, $r) === 1
@@ -27,5 +30,12 @@ final class SchemaDrift
         }
 
         return null;
+    }
+
+    private static function isDbException(Throwable $e): bool
+    {
+        return $e instanceof \PDOException
+            || $e instanceof \mysqli_sql_exception
+            || $e instanceof \CodeIgniter\Database\Exceptions\DatabaseException;
     }
 }

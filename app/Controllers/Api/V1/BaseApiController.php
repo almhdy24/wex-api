@@ -29,10 +29,12 @@ abstract class BaseApiController extends BaseController
                 $this->response->setHeader('Retry-After', (string) $e->getRetryAfter());
             }
 
-            return $this->respondError(
-                message: $e->getMessage(),
-                statusCode: $e->getStatusCode(),
-                errors: $e->getErrors()
+            return \App\Libraries\ErrorResponder::make(
+                $this->response,
+                $e->getStatusCode(),
+                $e->getMessage(),
+                $e->getErrors(),
+                $e->getErrorCode(),
             );
         }
     }
@@ -116,8 +118,8 @@ abstract class BaseApiController extends BaseController
         $raw = $this->request->getBody();
 
         if (strlen($raw) > $maxSizeBytes) {
-            throw new ApiException(lang('Api.validation_failed'), 413, [
-                'body' => 'حجم البيانات المرسلة كبير جداً',
+            throw new ApiException(lang('Api.payload_too_large'), 413, [
+                'body' => lang('Api.body_too_large'),
             ]);
         }
 
@@ -128,11 +130,11 @@ abstract class BaseApiController extends BaseController
         try {
             $data = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
             if (!is_array($data)) {
-                throw new ValidationFailedException(['body' => 'صيغة البيانات غير صحيحة، يجب أن تكون كائن JSON']);
+                throw new ValidationFailedException(['body' => lang('Api.body_not_object')]);
             }
             return $data;
         } catch (\JsonException $e) {
-            throw new ValidationFailedException(['body' => 'صيغة JSON المرسلة غير صالحة']);
+            throw new ValidationFailedException(['body' => lang('Api.body_invalid_json')]);
         }
     }
 

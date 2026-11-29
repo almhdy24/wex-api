@@ -10,6 +10,7 @@ require __DIR__ . '/../app/Enums/ErrorCode.php';
 require __DIR__ . '/../app/Libraries/ErrorBody.php';
 require __DIR__ . '/../app/Libraries/RequestId.php';
 require __DIR__ . '/../app/Libraries/SchemaDrift.php';
+require __DIR__ . '/../app/Libraries/LogRedactor.php';
 
 use App\Libraries\ApiResponse;
 use App\Libraries\SpecSchema;
@@ -71,10 +72,17 @@ check('sanitize accepts safe id', RequestId::sanitize('abc-1234_XYZ.9') === 'abc
 check('sanitize rejects header injection', RequestId::sanitize("abc\r\nX: y12345") === null);
 check('sanitize rejects short', RequestId::sanitize('abc') === null);
 
-check('drift sqlite', SchemaDrift::missingColumn(new RuntimeException('no such column: spec_data')) === 'spec_data');
-check('drift mysql', SchemaDrift::missingColumn(new RuntimeException("Unknown column 'is_draft' in 'field list'")) === 'is_draft');
-check('drift via previous', SchemaDrift::missingColumn(new RuntimeException('x', 0, new RuntimeException('table products has no column named subcategory'))) === 'subcategory');
+check('drift sqlite', SchemaDrift::missingColumn(new PDOException('no such column: spec_data')) === 'spec_data');
+check('drift mysql', SchemaDrift::missingColumn(new PDOException("Unknown column 'is_draft' in 'field list'")) === 'is_draft');
+check('drift via previous', SchemaDrift::missingColumn(new RuntimeException('x', 0, new PDOException('table products has no column named subcategory'))) === 'subcategory');
+check('drift ignores non-db exceptions', SchemaDrift::missingColumn(new RuntimeException('no such column: a')) === null);
+check('sanitize rejects trailing newline', RequestId::sanitize("abcdefgh1\n") === null);
+check('sanitize rejects trailing crlf', RequestId::sanitize("abcdefgh1\r\n") === null);
+check('405/415 own codes', ErrorCode::fromStatus(405)->value === 'METHOD_NOT_ALLOWED' && ErrorCode::fromStatus(415)->value === 'UNSUPPORTED_MEDIA_TYPE');
 check('drift ignores others', SchemaDrift::missingColumn(new RuntimeException('Duplicate entry')) === null);
+
+$red = \App\Libraries\LogRedactor::redact("SELECT * FROM users WHERE email = 'a@b.com' AND phone='0912345678' token abcdef0123456789abcdef0123456789");
+check('redactor strips values', !str_contains($red, 'a@b.com') && !str_contains($red, '0912345678') && !str_contains($red, 'abcdef0123'));
 
 echo $fail === 0 ? "OK\n" : "FAILED: $fail\n";
 exit($fail === 0 ? 0 : 1);

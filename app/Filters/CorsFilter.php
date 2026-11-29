@@ -37,6 +37,8 @@ class CorsFilter implements FilterInterface
                 $response->setHeader('Vary', 'Origin');
             }
 
+            $response->setHeader('X-Request-Id', \App\Libraries\RequestId::current());
+
             return $response->setStatusCode(204);
         }
 

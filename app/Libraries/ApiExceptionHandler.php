@@ -9,14 +9,11 @@ use CodeIgniter\Debug\ExceptionHandlerInterface;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
-use Config\Services;
 use Throwable;
 
 /**
- * Global Exception Handler for Wex API
- *
- * Catches all unhandled exceptions and formats them into
- * the standard JSON API error envelope.
+ * Global Exception Handler for Wex API: formats every unhandled exception into the
+ * standard error body. Never leaks internals outside development/testing.
  */
 class ApiExceptionHandler implements ExceptionHandlerInterface
 {
@@ -27,17 +24,41 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
         int $statusCode,
         int $exitCode
     ): void {
+        if (is_cli() && ENVIRONMENT !== 'testing') {
+            // CLI (spark, cron): plain text on stderr, not an HTTP body.
+            fwrite(STDERR, get_class($exception) . ': ' . LogRedactor::redact($exception->getMessage()) . ' in '
+                . $exception->getFile() . ':' . $exception->getLine() . "\n");
+            exit($exitCode);
+        }
+
+        try {
+            $this->respond($exception, $request, $response, $statusCode);
+        } catch (Throwable $fault) {
+            $this->fallback($response);
+        }
+
+        if (ENVIRONMENT !== 'testing') {
+            exit($exitCode);
+        }
+    }
+
+    private function respond(Throwable $exception, RequestInterface $request, ResponseInterface $response, int $statusCode): void
+    {
         $errors    = null;
         $meta      = null;
         $requestId = RequestId::current();
         $code      = null;
+        $isDebug   = in_array(ENVIRONMENT, ['development', 'testing'], true);
         $drift     = SchemaDrift::missingColumn($exception);
 
         if ($exception instanceof ApiException) {
-            $statusCode = $exception->getStatusCode();
-            $message    = $exception->getMessage();
+            $statusCode = min(599, max(400, $exception->getStatusCode()));
             $errors     = $exception->getErrors();
             $code       = $exception->getErrorCode();
+            $message    = $exception->getMessage();
+            if ($statusCode >= 500 && !$isDebug) {
+                $message = lang(ErrorCode::fromStatus($statusCode)->messageKey());
+            }
 
             if ($exception instanceof TooManyRequestsException) {
                 $response->setHeader('Retry-After', (string) $exception->getRetryAfter());
@@ -46,25 +67,29 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
             $statusCode = 404;
             $message    = lang('Api.route_not_found');
         } elseif ($drift !== null) {
-            // Database behind the code (migrations not applied): say so clearly, log the column.
             $statusCode = 500;
-            $code       = ErrorCode::SchemaOutdated;
-            $message    = lang('Api.schema_outdated');
-            log_message('critical', '[{request_id}] SCHEMA_OUTDATED missing column "{column}": {message}', [
+            // Only admin/staff learn the cause; shoppers get the generic server error.
+            $role = service('request')->auth_user->role ?? null;
+            if (in_array($role, ['admin', 'staff'], true)) {
+                $code    = ErrorCode::SchemaOutdated;
+                $message = lang('Api.schema_outdated_admin');
+            } else {
+                $code    = ErrorCode::ServerError;
+                $message = lang('Api.schema_outdated');
+            }
+            log_message('critical', '[{request_id}] SCHEMA_OUTDATED missing column "{column}"', [
                 'request_id' => $requestId,
                 'column'     => $drift,
-                'message'    => $exception->getMessage(),
             ]);
         } else {
             if ($statusCode < 400 || $statusCode > 599) {
                 $statusCode = 500;
             }
-            // Never leak raw exception text to users; known classes of cause get a specific message.
             $code    = ErrorCode::fromStatus($statusCode);
             $message = lang($code->messageKey());
         }
 
-        if (ENVIRONMENT !== 'production' && !($exception instanceof ApiException)) {
+        if ($isDebug && !($exception instanceof ApiException)) {
             $meta = [
                 'exception' => get_class($exception),
                 'detail'    => $exception->getMessage(),
@@ -73,42 +98,44 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
             ];
         }
 
-        // Log the full exception with the request id (server errors as error, client errors as info).
-        {
-            $level = $statusCode >= 500 ? 'error' : 'info';
-            log_message($level, '[{request_id}] [{status}] {class}: {message} in {file}:{line}' . ($statusCode >= 500 ? "\n{trace}" : ''), [
-                'request_id' => $requestId,
-                'status'     => $statusCode,
-                'class'      => get_class($exception),
-                'message'    => $exception->getMessage(),
-                'file'       => $exception->getFile(),
-                'line'       => $exception->getLine(),
-                'trace'      => $exception->getTraceAsString(),
-            ]);
-        }
+        // Log class + location + redacted message (raw text can hold SQL with bound values / PII).
+        $level = $statusCode >= 500 ? 'error' : 'info';
+        log_message($level, '[{request_id}] [{status}] {class}: {message} in {file}:{line}', [
+            'request_id' => $requestId,
+            'status'     => $statusCode,
+            'class'      => get_class($exception),
+            'message'    => LogRedactor::redact($exception->getMessage()),
+            'file'       => $exception->getFile(),
+            'line'       => $exception->getLine(),
+        ]);
 
-        $response->setHeader('Content-Type', 'application/json; charset=UTF-8');
         $response->setStatusCode($statusCode);
+        $response->setHeader('Content-Type', 'application/json; charset=UTF-8');
+        $response->setJSON(ErrorBody::build($code ?? ErrorCode::fromStatus($statusCode), $message, $errors, $requestId, $meta));
 
-        $response->setHeader('X-Request-Id', $requestId);
-        $payload = ErrorBody::build($code ?? ErrorCode::fromStatus($statusCode), $message, $errors, $requestId, $meta);
-
-        $response->setJSON($payload);
-
-        // After-filters do not run for responses produced here, so apply the same CORS and
-        // security headers explicitly (otherwise cross-origin clients see an opaque failure
-        // and error pages lose nosniff/frame/CSP protection).
-        try {
-            (new \App\Filters\CorsFilter())->after($request, $response);
-            (new \App\Filters\SecurityHeadersFilter())->after($request, $response);
-        } catch (\Throwable) {
-            // never let header decoration mask the original error
-        }
-
+        ResponseDecorator::decorate($request, $response);
         $response->send();
+    }
 
-        if (ENVIRONMENT !== 'testing') {
-            exit($exitCode);
+    /** Last resort when building the normal body failed: static JSON that still carries the request id. */
+    private function fallback(ResponseInterface $response): void
+    {
+        try {
+            $rid = RequestId::current();
+        } catch (Throwable) {
+            $rid = 'unknown';
         }
+        $msg  = 'حدث خطأ غير متوقع. حاول مرة أخرى بعد قليل.';
+        $json = json_encode([
+            'success' => false, 'message' => $msg, 'data' => null, 'errors' => null, 'meta' => null,
+            'error'   => ['code' => 'SERVER_ERROR', 'message' => $msg, 'fields' => new \stdClass(), 'request_id' => $rid],
+        ], JSON_UNESCAPED_UNICODE) ?: '{"success":false}';
+
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: application/json; charset=UTF-8');
+            header('X-Request-Id: ' . preg_replace('/[^A-Za-z0-9._-]/', '', $rid));
+        }
+        echo $json;
     }
 }

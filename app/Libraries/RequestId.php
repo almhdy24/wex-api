@@ -15,7 +15,7 @@ final class RequestId
     /** Accept a client-supplied id only when it is short and harmless. */
     public static function sanitize(string $candidate): ?string
     {
-        return preg_match('/^[A-Za-z0-9._-]{8,64}$/', $candidate) === 1 ? $candidate : null;
+        return preg_match('/\A[A-Za-z0-9._-]{8,64}\z/', $candidate) === 1 ? $candidate : null;
     }
 
     public static function generate(): string

@@ -24,7 +24,8 @@ class RoleFilter implements FilterInterface
         }
 
         if (empty($arguments)) {
-            return null;
+            // Misconfigured route: fail closed.
+            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 403, lang('Api.forbidden'));
         }
 
         // Arguments can be passed like ['admin'] or ['staff', 'admin'] or 'staff,admin'

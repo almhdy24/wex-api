@@ -20,6 +20,9 @@ enum ErrorCode: string
     case RateLimited      = 'RATE_LIMITED';
     case ServerError      = 'SERVER_ERROR';
     case SchemaOutdated   = 'SCHEMA_OUTDATED';
+    case AccountInactive  = 'ACCOUNT_INACTIVE';
+    case MethodNotAllowed = 'METHOD_NOT_ALLOWED';
+    case UnsupportedMedia = 'UNSUPPORTED_MEDIA_TYPE';
 
     public static function fromStatus(int $status): self
     {
@@ -27,7 +30,9 @@ enum ErrorCode: string
             $status === 401 => self::Unauthorized,
             $status === 403 => self::Forbidden,
             $status === 404 => self::NotFound,
+            $status === 405 => self::MethodNotAllowed,
             $status === 409 => self::Conflict,
+            $status === 415 => self::UnsupportedMedia,
             $status === 413 => self::PayloadTooLarge,
             $status === 422 => self::ValidationFailed,
             $status === 429 => self::RateLimited,
@@ -50,6 +55,9 @@ enum ErrorCode: string
             self::RateLimited      => 'Api.too_many_requests',
             self::ServerError      => 'Api.server_error',
             self::SchemaOutdated   => 'Api.schema_outdated',
+            self::AccountInactive  => 'Api.account_inactive',
+            self::MethodNotAllowed => 'Api.method_not_allowed',
+            self::UnsupportedMedia => 'Api.unsupported_media',
         };
     }
 }

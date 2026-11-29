@@ -30,7 +30,7 @@ class AuthFilter implements FilterInterface
 
         try {
             $payload = $tokenService->decodeAccessToken($token);
-        } catch (\Throwable $e) {
+        } catch (\Firebase\JWT\ExpiredException | \Firebase\JWT\SignatureInvalidException | \Firebase\JWT\BeforeValidException | \UnexpectedValueException | \DomainException | \InvalidArgumentException $e) {
             return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 401, lang('Api.unauthorized'));
         }
 
@@ -46,7 +46,7 @@ class AuthFilter implements FilterInterface
         }
 
         if (!$user->is_active) {
-            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 401, lang('Api.account_inactive'));
+            return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 401, lang('Api.account_inactive'), null, \App\Enums\ErrorCode::AccountInactive);
         }
 
         // Inject the active authenticated user into the request object

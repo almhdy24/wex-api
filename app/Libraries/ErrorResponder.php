@@ -21,10 +21,11 @@ final class ErrorResponder
         $requestId = RequestId::current();
         $body = ErrorBody::build($code ?? ErrorCode::fromStatus($status), $message, $errors, $requestId, $meta);
 
-        return $response
+        $response
             ->setStatusCode($status)
-            ->setHeader('X-Request-Id', $requestId)
             ->setHeader('Content-Type', 'application/json; charset=UTF-8')
             ->setJSON($body);
+
+        return ResponseDecorator::decorate(null, $response);
     }
 }

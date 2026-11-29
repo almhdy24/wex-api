@@ -31,7 +31,8 @@ class ThrottleFilter implements FilterInterface
         $name     = isset($arguments[2]) ? (string) $arguments[2] : 'global';
 
         $ip  = $request->getIPAddress();
-        $key = md5('throttle_' . $name . '_' . $ip);
+        $uid = isset($request->auth_user->id) ? (string) $request->auth_user->id : 'anon';
+        $key = md5('throttle_' . $name . '_' . $uid . '_' . $ip);
 
         if ($throttler->check($key, $capacity, $seconds) === false) {
             $retryAfter = $throttler->getTokenTime();
