@@ -46,11 +46,11 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     // Customer Orders & Payment Proofs (Authenticated)
     $routes->group('orders', ['filter' => 'auth'], static function (RouteCollection $routes) {
         $routes->get('/', 'OrderController::index');
-        $routes->post('/', 'OrderController::create');
+        $routes->post('/', 'OrderController::create', ['filter' => 'throttle:10,60,order_create']);
         $routes->get('(:segment)', 'OrderController::show/$1');
-        $routes->post('(:segment)/cancel', 'OrderController::cancel/$1');
-        $routes->post('(:segment)/reorder', 'OrderController::reorder/$1');
-        $routes->post('(:segment)/payment-proof', 'PaymentProofController::upload/$1');
+        $routes->post('(:segment)/cancel', 'OrderController::cancel/$1', ['filter' => 'throttle:10,60,order_cancel']);
+        $routes->post('(:segment)/reorder', 'OrderController::reorder/$1', ['filter' => 'throttle:10,60,order_reorder']);
+        $routes->post('(:segment)/payment-proof', 'PaymentProofController::upload/$1', ['filter' => 'throttle:10,300,proof_upload']);
         $routes->get('(:segment)/payment-proof/(:num)/image', 'PaymentProofController::streamImage/$1/$2');
     });
 
