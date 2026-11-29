@@ -39,5 +39,6 @@ class ProductionSeeder extends Seeder
         }
 
         $this->call(CategoriesSeeder::class);
+        $this->call(SpecEngineSeeder::class);
     }
 }

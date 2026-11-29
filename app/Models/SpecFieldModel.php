@@ -34,4 +34,14 @@ class SpecFieldModel extends Model
         }
         return $b->orderBy('sort', 'ASC')->orderBy('id', 'ASC')->findAll();
     }
+
+    /** Row lock for check-then-insert sequences inside a transaction (no-op on SQLite). */
+    public function lockForUpdate(int $id): ?array
+    {
+        if ($this->db->DBDriver === 'SQLite3') {
+            return $this->find($id);
+        }
+        $row = $this->db->query('SELECT * FROM ' . $this->db->protectIdentifiers($this->table, true) . ' WHERE id = ? FOR UPDATE', [$id])->getRowArray();
+        return $row ?: null;
+    }
 }
