@@ -11,15 +11,15 @@ final class SpecOptionRequest extends SpecRequest
     {
         $out = [];
         if ($partial && array_key_exists('value', $b)) {
-            $this->errors['value'] = 'لا يمكن تغيير قيمة الخيار بعد إنشائه (غيّر الاسم المعروض فقط)';
+            $this->errors['value'] = lang('Catalog.req_option_value');
         }
-        $label = $this->str($b, 'label_ar', 60, true, $partial, 'اسم الخيار مطلوب (حتى 60 حرفاً)');
+        $label = $this->str($b, 'label_ar', 60, true, $partial, lang('Catalog.req_option_label'));
         if ($label !== null) {
             $out['label_ar'] = $label;
         }
         if (!$partial && array_key_exists('label', $b) && !array_key_exists('label_ar', $b)) {
             // inline add accepts `label` as an alias
-            $alias = $this->str($b, 'label', 60, true, false, 'اسم الخيار مطلوب (حتى 60 حرفاً)');
+            $alias = $this->str($b, 'label', 60, true, false, lang('Catalog.req_option_label'));
             unset($this->errors['label_ar']);
             if ($alias !== null) {
                 $out['label_ar'] = $alias;

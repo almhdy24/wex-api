@@ -20,7 +20,8 @@ enum SpecFieldType: string
     {
         return match ($this) {
             self::Text, self::Textarea => 'text',
-            self::Number, self::Range  => 'number',
+            self::Number               => 'number',
+            self::Range                => 'range',
             self::Select               => $optionCount > 0 && $optionCount <= 6 ? 'segmented' : 'select',
             self::Multiselect          => 'multi',
             self::Boolean              => 'boolean',

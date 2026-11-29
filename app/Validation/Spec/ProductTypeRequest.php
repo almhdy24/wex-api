@@ -13,13 +13,13 @@ final class ProductTypeRequest extends SpecRequest
         if (!$partial) {
             $cid = $this->int($b, 'category_id', 1, PHP_INT_MAX);
             if ($cid === null) {
-                $this->errors['category_id'] ??= 'الفئة مطلوبة';
+                $this->errors['category_id'] ??= lang('Catalog.req_category');
             }
             $out['category_id'] = $cid;
             $out['key'] = $this->key($b, 'key', false);
         }
-        foreach (['label_ar' => $this->str($b, 'label_ar', 80, true, $partial, 'الاسم مطلوب (حتى 80 حرفاً)'),
-                  'icon' => $this->str($b, 'icon', 40, false, $partial, 'اسم الأيقونة طويل')] as $k => $v) {
+        foreach (['label_ar' => $this->str($b, 'label_ar', 80, true, $partial, lang('Catalog.req_type_label')),
+                  'icon' => $this->str($b, 'icon', 40, false, $partial, lang('Catalog.req_icon'))] as $k => $v) {
             if ($v !== null || array_key_exists($k, $b)) {
                 $out[$k] = $v;
             }

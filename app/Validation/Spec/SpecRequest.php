@@ -59,7 +59,7 @@ abstract class SpecRequest
         if (is_bool($v) || in_array($v, [0, 1, '0', '1'], true)) {
             return (int) (bool) $v;
         }
-        $this->errors[$k] = 'القيمة يجب أن تكون نعم أو لا';
+        $this->errors[$k] = lang('Catalog.req_flag');
         return null;
     }
 
@@ -70,7 +70,7 @@ abstract class SpecRequest
         }
         $v = filter_var($b[$k], FILTER_VALIDATE_INT, ['options' => ['min_range' => $min, 'max_range' => $max]]);
         if ($v === false) {
-            $this->errors[$k] = "أدخل رقماً صحيحاً بين $min و$max";
+            $this->errors[$k] = sprintf(lang('Catalog.req_int'), $min, $max);
             return null;
         }
         return $v;
@@ -78,9 +78,9 @@ abstract class SpecRequest
 
     protected function key(array $b, string $k, bool $partial): ?string
     {
-        $v = $this->str($b, $k, 40, true, $partial, 'المعرّف مطلوب: حروف إنجليزية صغيرة وأرقام و_ فقط');
+        $v = $this->str($b, $k, 40, true, $partial, lang('Catalog.req_key'));
         if ($v !== null && !preg_match('/^[a-z][a-z0-9_]{1,39}$/', $v)) {
-            $this->errors[$k] = 'المعرّف يجب أن يبدأ بحرف إنجليزي صغير ويحوي حروفاً وأرقاماً و_ فقط';
+            $this->errors[$k] = lang('Catalog.req_key_format');
             return null;
         }
         return $v;

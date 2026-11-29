@@ -34,6 +34,8 @@ class ProductService
     protected SettingModel $settingModel;
     protected SettingService $settingService;
     protected SpecSchemaService $specs;
+    /** stored spec_data of the product being updated (hidden fields may keep their stored value) */
+    protected array $existingSpecData = [];
 
     public function __construct(
         ?ProductModel $productModel = null,
@@ -238,7 +240,7 @@ class ProductService
             'condition_grade'   => $product->condition_grade ?? null,
             'warranty_days'     => isset($product->warranty_days) ? (int) $product->warranty_days : null,
             'included_items'    => is_string($product->included_items ?? null) ? (json_decode($product->included_items, true) ?: []) : [],
-            'specs'             => $product->getSpecs(),
+            'specs'             => $this->publicSpecs($product),
             'subcategory'       => $product->subcategory ?? null,
             'spec_chips'        => $this->specs->chips((string) $product->type, $product->getSpecData(), $product->subcategory ?? null),
             'is_featured'       => (bool) $product->is_featured,
@@ -306,7 +308,7 @@ class ProductService
             'stock_status'      => $prod->getStockStatus($lowThreshold),
             'is_featured'       => (bool) $prod->is_featured,
             // Compact spec map so list cards can show "i5 · 8GB · 256GB SSD" without a detail call.
-            'specs'             => $prod->getSpecs(),
+            'specs'             => $this->publicSpecs($prod),
             'subcategory'       => $prod->subcategory ?? null,
             'spec_chips'        => $this->specs->chips((string) $prod->type, $prod->getSpecData(), $prod->subcategory ?? null),
             'image'             => $primaryImage ? [
@@ -338,11 +340,9 @@ class ProductService
             ->findAll();
 
         $items = [];
+        $imgs = $this->primaryImagesFor(array_map(static fn ($a) => (int) $a->id, $accessories));
         foreach ($accessories as $acc) {
-            $img = $this->imageModel
-                ->where('product_id', $acc->id)
-                ->orderBy('is_primary', 'DESC')
-                ->first();
+            $img = $imgs[(int) $acc->id] ?? null;
 
             $items[] = [
                 'id'                => (int) $acc->id,
@@ -472,6 +472,7 @@ class ProductService
     public function createProduct(array $data): Product
     {
         $data = $this->applyStatus($data);
+        $this->existingSpecData = [];
         $this->validateProductData($data);
         $this->assertSkuFree($data['sku'] ?? null, null);
 
@@ -491,7 +492,7 @@ class ProductService
             'price_aed'         => (int) ($data['price_aed'] ?? 0),
             'compare_at_price'  => !empty($data['compare_at_price']) ? (int) $data['compare_at_price'] : null,
             'specs'             => $this->specsForStorage($data),
-            'subcategory'       => !empty($data['subcategory']) ? (string) $data['subcategory'] : null,
+            'subcategory'       => !empty($data['subcategory']) && ($data['type'] ?? '') === Wex::PRODUCT_TYPE_ACCESSORY ? (string) $data['subcategory'] : null,
             'spec_data'         => $this->specDataForStorage($data),
             'needs_review'      => 0,
             'is_draft'          => $isDraft ? 1 : 0,
@@ -523,9 +524,10 @@ class ProductService
         }
 
         $data = $this->applyStatus($data);
-        if (isset($data['spec_data'])) {
+        if (isset($data['spec_data']) || !empty($data['subcategory']) || array_key_exists('type', $data)) {
             $data += ['type' => $product->type, 'condition' => $product->condition, 'subcategory' => $product->subcategory ?? null];
         }
+        $this->existingSpecData = $product->getSpecData();
         $this->validateProductData($data, true);
         if (array_key_exists('sku', $data)) {
             $this->assertSkuFree($data['sku'], $id);
@@ -573,7 +575,8 @@ class ProductService
         if (array_key_exists('included_items', $data)) {
             $updateFields['included_items'] = $this->includedItemsForStorage($data);
         }
-        if (isset($data['specs'])) {
+        if (isset($data['specs']) && !isset($data['spec_data']) && $product->getSpecData() === []) {
+            // free-text specs are only accepted for legacy rows without structured data
             $updateFields['specs'] = is_array($data['specs'])
                 ? json_encode($data['specs'], JSON_UNESCAPED_UNICODE)
                 : $data['specs'];
@@ -591,6 +594,11 @@ class ProductService
             // Saving structured specs resolves a "needs review" flag.
             $updateFields['needs_review'] = 0;
         }
+        $effType = (string) ($data['type'] ?? $product->type);
+        if ($effType !== Wex::PRODUCT_TYPE_ACCESSORY && ($product->subcategory ?? null) !== null) {
+            $updateFields['subcategory'] = null; // sub-types exist for accessories only
+        }
+        $this->revalidateStoredSpecs($product, $data, $updateFields);
         if (!empty($updateFields['is_draft'])) {
             $updateFields['is_active'] = 0;
         } elseif (array_key_exists('is_draft', $updateFields) && !array_key_exists('is_active', $updateFields)) {
@@ -722,7 +730,7 @@ class ProductService
         }
         $brand = $p->brand_id ? $this->brandModel->find($p->brand_id) : null;
         $cat   = $p->category_id ? $this->categoryModel->find($p->category_id) : null;
-        $specs = is_string($p->specs ?? null) ? $p->specs : json_encode($p->specs ?? [], JSON_UNESCAPED_UNICODE);
+        $specs = json_encode($this->publicSpecs($p), JSON_UNESCAPED_UNICODE);
         $this->productModel->builder()->where('id', $productId)->update(['search_text' => \App\Libraries\ArabicSearch::index(
             (string) $p->name, (string) ($p->short_description ?? ''), (string) ($p->description ?? ''), (string) $specs,
             (string) ($brand->name ?? ''), trim(($cat->name_ar ?? '') . ' ' . ($cat->name_en ?? '')),
@@ -792,7 +800,10 @@ class ProductService
             }
         }
         if (isset($data['status']) && (!is_string($data['status']) || ProductStatus::tryFrom($data['status']) === null)) {
-            $errors['status'] = 'الحالة: draft أو published أو archived';
+            $errors['status'] = lang('Catalog.status_invalid');
+        }
+        if (!empty($data['subcategory']) && !empty($data['type']) && $data['type'] !== Wex::PRODUCT_TYPE_ACCESSORY) {
+            $errors['subcategory'] = lang('Catalog.subcategory_only_accessory');
         }
         if (!empty($data['subcategory']) && !in_array($data['subcategory'], $this->specs->subtypeValues(), true)) {
             $errors['subcategory'] = 'اختر نوع الملحق من القائمة';
@@ -805,11 +816,47 @@ class ProductService
             if (!is_array($data['spec_data'])) {
                 $errors['spec_data'] = 'صيغة المواصفات غير صالحة';
             } elseif (!empty($data['type']) && in_array($data['type'], Wex::PRODUCT_TYPES, true)) {
-                $errors += $this->specs->validate((string) $data['type'], $data['spec_data'], $isDraft, $data['condition'] ?? null, $data['subcategory'] ?? null);
+                $errors += $this->specs->validate((string) $data['type'], $data['spec_data'], $isDraft, $data['condition'] ?? null, $data['subcategory'] ?? null, $this->existingSpecData);
             }
         }
 
         if (!empty($errors)) {
+            throw new ValidationFailedException($errors);
+        }
+    }
+
+    /** Public customer-facing specs: derived from structured data at read time (private/hidden fields never leak). */
+    protected function publicSpecs(Product $p): array
+    {
+        $sd = $p->getSpecData();
+        return $sd === [] ? $p->getSpecs() : $this->specs->labelMap((string) $p->type, $sd, $p->subcategory ?? null);
+    }
+
+    /**
+     * Re-validates the STORED spec_data when it is not being replaced but its validity context changes:
+     * publishing a draft, or changing type / subcategory / condition.
+     */
+    protected function revalidateStoredSpecs(Product $p, array $data, array $upd): void
+    {
+        if (isset($data['spec_data'])) {
+            return; // validated by validateProductData
+        }
+        $wasDraft = (bool) ($p->is_draft ?? false);
+        $effDraft = array_key_exists('is_draft', $upd) ? (bool) $upd['is_draft'] : $wasDraft;
+        $publishing = $wasDraft && !$effDraft;
+        $ctx = array_key_exists('type', $data) || array_key_exists('subcategory', $data) || array_key_exists('condition', $data);
+        $stored = $p->getSpecData();
+        if (!$publishing && (!$ctx || $stored === [])) {
+            return;
+        }
+        $type = (string) ($data['type'] ?? $p->type);
+        $sub  = array_key_exists('subcategory', $upd) ? $upd['subcategory'] : (array_key_exists('subcategory', $data) ? $data['subcategory'] : ($p->subcategory ?? null));
+        $sub  = $sub !== null && $sub !== '' ? (string) $sub : null;
+        $errors = $this->specs->validate($type, $stored, $effDraft, (string) ($data['condition'] ?? $p->condition), $sub);
+        if (!$effDraft && $type === Wex::PRODUCT_TYPE_ACCESSORY && $sub === null) {
+            $errors['subcategory'] = 'اختر نوع الملحق';
+        }
+        if ($errors !== []) {
             throw new ValidationFailedException($errors);
         }
     }
@@ -829,7 +876,7 @@ class ProductService
         if (!is_string($sku) || trim($sku) === '') {
             return;
         }
-        $q = $this->productModel->where('sku', trim($sku));
+        $q = $this->productModel->withDeleted()->where('sku', trim($sku));
         if ($ignoreId !== null) {
             $q->where('id !=', $ignoreId);
         }

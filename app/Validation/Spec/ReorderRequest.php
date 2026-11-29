@@ -11,20 +11,20 @@ final class ReorderRequest extends SpecRequest
     {
         $ids = $b['ids'] ?? null;
         if (!is_array($ids) || $ids === [] || count($ids) > 500 || !array_is_list($ids)) {
-            $this->errors['ids'] = 'أرسل قائمة المعرّفات بالترتيب الجديد';
+            $this->errors['ids'] = lang('Catalog.req_ids');
             return [];
         }
         $clean = [];
         foreach ($ids as $id) {
             $v = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ($v === false) {
-                $this->errors['ids'] = 'معرّف غير صالح في القائمة';
+                $this->errors['ids'] = lang('Catalog.req_ids_bad');
                 return [];
             }
             $clean[] = $v;
         }
         if (count(array_unique($clean)) !== count($clean)) {
-            $this->errors['ids'] = 'معرّفات مكررة';
+            $this->errors['ids'] = lang('Catalog.req_ids_dupe');
             return [];
         }
         return ['ids' => $clean];

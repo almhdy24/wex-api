@@ -86,7 +86,8 @@ class SpecSchemaService
         }
         $cat = $this->load();
         try {
-            cache()->save(self::CACHE_KEY, $cat, self::CACHE_TTL);
+            // an empty (legacy-fallback) catalog is cached briefly so a fresh migration/seed shows up quickly
+            cache()->save(self::CACHE_KEY, $cat, $cat['active'] ? self::CACHE_TTL : 30);
         } catch (\Throwable) {
         }
         return self::$memo = $cat;
@@ -180,6 +181,18 @@ class SpecSchemaService
 
     // ------------------------------------------------------------------ resolution
 
+    /** True when $typeKey names a known product type that is hidden (is_active = 0). */
+    public function isHiddenType(string $typeKey): bool
+    {
+        $k = self::resolveSubtype($typeKey);
+        foreach ($this->catalog()['categories'] as $c) {
+            if (isset($c['types'][$k])) {
+                return !$c['types'][$k]['is_active'];
+            }
+        }
+        return false;
+    }
+
     public static function categorySlugFor(string $legacyType): ?string
     {
         return self::TYPE_CATEGORY[$legacyType] ?? null;
@@ -243,7 +256,7 @@ class SpecSchemaService
             if ($f['product_type'] === null) {
                 continue;
             }
-            if ($wanted !== null ? $f['product_type'] === $wanted : true) {
+            if ($wanted !== null && $f['product_type'] === $wanted) {
                 $typeFields[] = $f;
             }
         }
@@ -254,8 +267,7 @@ class SpecSchemaService
             }
         }
         foreach ($typeFields as $f) {
-            // no subtype given: union of all type fields, never required (the product is untyped)
-            $add($f, $wanted === null);
+            $add($f, false);
         }
         usort($fields, static fn ($a, $b) => [$a['product_type'] !== null, $a['sort']] <=> [$b['product_type'] !== null, $b['sort']]);
         return [
@@ -267,12 +279,12 @@ class SpecSchemaService
     // ------------------------------------------------------------------ product pipeline facade
 
     /** @return array<string,string> */
-    public function validate(string $type, array $data, bool $draft = false, ?string $condition = null, ?string $subtype = null): array
+    public function validate(string $type, array $data, bool $draft = false, ?string $condition = null, ?string $subtype = null, array $existing = []): array
     {
         $schema = $this->schemaFor($type, $subtype);
         return $schema === null
             ? SpecSchema::validate($type, $data, $draft, $condition)
-            : SpecValidator::validate($schema, $data, $draft);
+            : SpecValidator::validate($schema, $data, $draft, $existing);
     }
 
     public function clean(string $type, array $data, ?string $condition = null, ?string $subtype = null): array

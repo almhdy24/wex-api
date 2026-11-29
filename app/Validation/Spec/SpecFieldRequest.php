@@ -15,18 +15,18 @@ final class SpecFieldRequest extends SpecRequest
         if (!$partial) {
             $cid = $this->int($b, 'category_id', 1, PHP_INT_MAX);
             if ($cid === null) {
-                $this->errors['category_id'] ??= 'الفئة مطلوبة';
+                $this->errors['category_id'] ??= lang('Catalog.req_category');
             }
             $out['category_id'] = $cid;
             $out['product_type_id'] = $this->int($b, 'product_type_id', 1, PHP_INT_MAX);
             $out['key'] = $this->key($b, 'key', false);
             if (isset($out['key']) && str_ends_with($out['key'], '_other')) {
-                $this->errors['key'] = 'المعرّف لا يجوز أن ينتهي بـ _other (محجوز)';
+                $this->errors['key'] = lang('Catalog.req_key_reserved');
             }
         } else {
             foreach (['key', 'category_id', 'product_type_id', 'type'] as $locked) {
                 if (array_key_exists($locked, $b)) {
-                    $this->errors[$locked] = 'لا يمكن تغيير هذا الحقل بعد الإنشاء';
+                    $this->errors[$locked] = lang('Catalog.req_locked');
                 }
             }
         }
@@ -34,16 +34,16 @@ final class SpecFieldRequest extends SpecRequest
             $t = $b['type'] ?? null;
             $enum = is_string($t) ? SpecFieldType::tryFrom($t) : null;
             if ($enum === null) {
-                $this->errors['type'] = 'نوع الحقل غير صالح';
+                $this->errors['type'] = lang('Catalog.req_field_type');
             } else {
                 $out['type'] = $enum->value;
             }
         }
         $strs = [
-            'label_ar'  => $this->str($b, 'label_ar', 120, true, $partial, 'اسم الحقل مطلوب (حتى 120 حرفاً)'),
-            'unit'      => $this->str($b, 'unit', 20, false, $partial, 'الوحدة طويلة'),
-            'group_key' => $this->str($b, 'group_key', 30, false, $partial, 'اسم المجموعة طويل'),
-            'help_ar'   => $this->str($b, 'help_ar', 255, false, $partial, 'نص المساعدة طويل'),
+            'label_ar'  => $this->str($b, 'label_ar', 120, true, $partial, lang('Catalog.req_field_label')),
+            'unit'      => $this->str($b, 'unit', 20, false, $partial, lang('Catalog.req_unit')),
+            'group_key' => $this->str($b, 'group_key', 30, false, $partial, lang('Catalog.req_group')),
+            'help_ar'   => $this->str($b, 'help_ar', 255, false, $partial, lang('Catalog.req_help')),
         ];
         foreach ($strs as $k => $v) {
             if ($v !== null || array_key_exists($k, $b)) {
@@ -51,7 +51,7 @@ final class SpecFieldRequest extends SpecRequest
             }
         }
         if (isset($out['group_key']) && !preg_match('/^[a-z][a-z0-9_]{0,29}$/', $out['group_key'])) {
-            $this->errors['group_key'] = 'اسم المجموعة: حروف إنجليزية صغيرة وأرقام و_';
+            $this->errors['group_key'] = lang('Catalog.req_group_format');
         }
         foreach (['required', 'filterable', 'searchable', 'show_on_card', 'allow_other', 'is_active', 'is_private'] as $f) {
             $v = $this->flag($b, $f);
@@ -71,12 +71,12 @@ final class SpecFieldRequest extends SpecRequest
                 } elseif (is_numeric($b[$k]) && !is_bool($b[$k])) {
                     $out[$k] = (float) $b[$k];
                 } else {
-                    $this->errors[$k] = 'أدخل رقماً';
+                    $this->errors[$k] = lang('Catalog.req_number');
                 }
             }
         }
         if (isset($out['min_value'], $out['max_value']) && $out['min_value'] > $out['max_value']) {
-            $this->errors['max_value'] = 'الحد الأعلى يجب أن يكون أكبر من الحد الأدنى';
+            $this->errors['max_value'] = lang('Catalog.req_minmax');
         }
         if (array_key_exists('visible_when', $b)) {
             $w = $b['visible_when'];
@@ -86,7 +86,7 @@ final class SpecFieldRequest extends SpecRequest
                 && is_array($w['in'] ?? null) && $w['in'] !== [] && count($w['in']) <= 50 && array_filter($w['in'], 'is_scalar') === $w['in']) {
                 $out['visible_when'] = json_encode(['field' => $w['field'], 'in' => array_map('strval', array_values($w['in']))], JSON_UNESCAPED_UNICODE);
             } else {
-                $this->errors['visible_when'] = 'شرط الظهور غير صالح';
+                $this->errors['visible_when'] = lang('Catalog.req_visible_when');
             }
         }
         return $out;

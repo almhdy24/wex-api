@@ -23,9 +23,11 @@ final class SpecValidator
     public const OTHER_SUFFIX = '_other';
     private const MAX_OTHER_LEN = 80;
     private const MAX_MULTI = 30;
+    /** Field groups whose free text is hardware wording (RAM/CPU/GPU/screen) and gets normalized. */
+    private const NORMALIZE_GROUPS = ['cpu', 'memory', 'screen', 'gpu'];
 
     /** @return array<string,string> errors keyed `spec_data.<field>` (Arabic text). */
-    public static function validate(array $schema, array $data, bool $draft = false): array
+    public static function validate(array $schema, array $data, bool $draft = false, array $existing = []): array
     {
         $errors = [];
         $fields = self::fieldMap($schema);
@@ -40,10 +42,16 @@ final class SpecValidator
 
         foreach ($fields as $f) {
             $key = 'spec_data.' . $f['key'];
-            if (!self::isVisible($f, $data)) {
+            if (!self::isVisible($f, $data, $fields)) {
                 continue;
             }
             $v = $data[$f['key']] ?? null;
+            if (!self::isEmpty($v) && array_key_exists('is_active', $f) && !$f['is_active']
+                && (($existing[$f['key']] ?? null) !== $v)) {
+                // hidden fields keep their stored value but can no longer be written
+                $errors[$key] = lang('Catalog.spec_inactive');
+                continue;
+            }
             if (self::isEmpty($v)) {
                 if (!empty($f['required']) && !empty($f['is_active'] ?? true) && !$draft) {
                     $errors[$key] = sprintf(lang('Catalog.spec_required'), $f['label']);
@@ -66,6 +74,10 @@ final class SpecValidator
                 case SpecFieldType::Multiselect:
                     $list = is_array($v) ? $v : (is_scalar($v) && !is_bool($v) ? [$v] : null);
                     if ($list === null || !array_is_list($list) || count($list) > self::MAX_MULTI) {
+                        $errors[$key] = sprintf(lang('Catalog.spec_multi'), $label);
+                        break;
+                    }
+                    if (count(array_unique(array_map('strval', array_filter($list, 'is_scalar')))) !== count($list)) {
                         $errors[$key] = sprintf(lang('Catalog.spec_multi'), $label);
                         break;
                     }
@@ -93,7 +105,7 @@ final class SpecValidator
                     break;
                 default: // text, textarea
                     $max = (int) ($f['max_length'] ?? ($type === SpecFieldType::Textarea ? 2000 : 120));
-                    if (!is_string($v) || mb_strlen(trim($v)) > $max) {
+                    if (!is_string($v) || mb_strlen(self::text($f, $v)) > $max) {
                         $errors[$key] = sprintf(lang('Catalog.spec_text'), $label);
                     }
             }
@@ -109,7 +121,7 @@ final class SpecValidator
         foreach ($fields as $f) {
             $ok = $f['key'] . self::OTHER_SUFFIX;
             if (array_key_exists($ok, $data) && !empty($f['allow_other']) && !self::isEmpty($data[$ok])
-                && (!is_string($data[$ok]) || mb_strlen(trim($data[$ok])) > self::MAX_OTHER_LEN)) {
+                && (!is_string($data[$ok]) || mb_strlen(self::text($f, $data[$ok])) > self::MAX_OTHER_LEN)) {
                 $errors['spec_data.' . $ok] = sprintf(lang('Catalog.spec_text'), $f['label']);
             }
         }
@@ -121,8 +133,9 @@ final class SpecValidator
     public static function clean(array $schema, array $data): array
     {
         $out = [];
-        foreach (self::fieldMap($schema) as $f) {
-            if (!self::isVisible($f, $data)) {
+        $fields = self::fieldMap($schema);
+        foreach ($fields as $f) {
+            if (!self::isVisible($f, $data, $fields)) {
                 continue;
             }
             $v = $data[$f['key']] ?? null;
@@ -148,13 +161,13 @@ final class SpecValidator
                     $v = (string) $v;
                     break;
                 default:
-                    $v = SpecSchema::normalizeText(trim((string) $v));
+                    $v = self::text($f, (string) $v);
             }
             $out[$f['key']] = $v;
             if (!empty($f['allow_other']) && self::selectsOther($v)) {
                 $ot = $data[$f['key'] . self::OTHER_SUFFIX] ?? null;
                 if (is_string($ot) && trim($ot) !== '') {
-                    $out[$f['key'] . self::OTHER_SUFFIX] = SpecSchema::normalizeText(trim($ot));
+                    $out[$f['key'] . self::OTHER_SUFFIX] = self::text($f, $ot);
                 }
             }
         }
@@ -190,16 +203,35 @@ final class SpecValidator
         return $v === null || $v === '' || $v === [];
     }
 
-    private static function isVisible(array $f, array $data): bool
+    /** Visible when its own condition holds AND its parent is itself visible (depth/cycle guarded). */
+    private static function isVisible(array $f, array $data, array $fields = [], int $depth = 0): bool
     {
         if (empty($f['when']['field'])) {
             return true;
         }
-        $cur = $data[$f['when']['field']] ?? null;
+        if ($depth > 5) {
+            return false;
+        }
+        $parentKey = (string) $f['when']['field'];
+        if ($fields !== [] && isset($fields[$parentKey]) && !self::isVisible($fields[$parentKey], $data, $fields, $depth + 1)) {
+            return false;
+        }
+        $cur = $data[$parentKey] ?? null;
         if (!is_scalar($cur) && $cur !== null) {
             return false; // malformed parent value must never be string-cast
         }
         return in_array((string) $cur, array_map('strval', $f['when']['in'] ?? []), true);
+    }
+
+    /** Free-text value: trimmed; the Arabic transliteration normalizer runs only on spec text of the hardware groups. */
+    private static function text(array $f, string $v): string
+    {
+        $v = trim($v);
+        $type = (string) ($f['type'] ?? 'text');
+        if ($type === 'text' && empty($f['is_private']) && in_array($f['group'] ?? '', self::NORMALIZE_GROUPS, true)) {
+            return SpecSchema::normalizeText($v);
+        }
+        return $v;
     }
 
     private static function selectsOther(mixed $v): bool
@@ -209,7 +241,7 @@ final class SpecValidator
 
     private static function numberOk(mixed $v, array $f): bool
     {
-        if (is_bool($v) || !is_numeric($v) || !is_finite((float) $v)) {
+        if (is_bool($v) || !(is_int($v) || is_float($v) || (is_string($v) && preg_match('/^-?\d{1,15}(\.\d{1,6})?$/', $v))) || !is_finite((float) $v)) {
             return false;
         }
         return !(isset($f['min']) && (float) $v < (float) $f['min']) && !(isset($f['max']) && (float) $v > (float) $f['max']);
