@@ -2,6 +2,7 @@
 
 namespace App\Libraries;
 
+use App\Enums\ErrorCode;
 use App\Exceptions\ApiException;
 use App\Exceptions\TooManyRequestsException;
 use CodeIgniter\Debug\ExceptionHandlerInterface;
@@ -26,13 +27,17 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
         int $statusCode,
         int $exitCode
     ): void {
-        $errors = null;
-        $meta   = null;
+        $errors    = null;
+        $meta      = null;
+        $requestId = RequestId::current();
+        $code      = null;
+        $drift     = SchemaDrift::missingColumn($exception);
 
         if ($exception instanceof ApiException) {
             $statusCode = $exception->getStatusCode();
             $message    = $exception->getMessage();
             $errors     = $exception->getErrors();
+            $code       = $exception->getErrorCode();
 
             if ($exception instanceof TooManyRequestsException) {
                 $response->setHeader('Retry-After', (string) $exception->getRetryAfter());
@@ -40,53 +45,53 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
         } elseif ($exception instanceof PageNotFoundException) {
             $statusCode = 404;
             $message    = lang('Api.route_not_found');
+        } elseif ($drift !== null) {
+            // Database behind the code (migrations not applied): say so clearly, log the column.
+            $statusCode = 500;
+            $code       = ErrorCode::SchemaOutdated;
+            $message    = lang('Api.schema_outdated');
+            log_message('critical', '[{request_id}] SCHEMA_OUTDATED missing column "{column}": {message}', [
+                'request_id' => $requestId,
+                'column'     => $drift,
+                'message'    => $exception->getMessage(),
+            ]);
         } else {
-            // For general or system exceptions
             if ($statusCode < 400 || $statusCode > 599) {
                 $statusCode = 500;
             }
-
-            if (ENVIRONMENT === 'production') {
-                $message = lang('Api.server_error');
-            } else {
-                $message = $exception->getMessage();
-                if ($message === '') {
-                    $message = lang('Api.server_error');
-                }
-                $meta = [
-                    'exception' => get_class($exception),
-                    'file'      => $exception->getFile(),
-                    'line'      => $exception->getLine(),
-                ];
-            }
-
-            // Log unexpected server errors (500)
-            if ($statusCode >= 500) {
-                log_message('error', '[{status}] {message} in {file}:{line}', [
-                    'status'  => $statusCode,
-                    'message' => $exception->getMessage(),
-                    'file'    => $exception->getFile(),
-                    'line'    => $exception->getLine(),
-                ]);
-            }
+            // Never leak raw exception text to users; known classes of cause get a specific message.
+            $code    = ErrorCode::fromStatus($statusCode);
+            $message = lang($code->messageKey());
         }
 
-        $requestId = $request->getHeaderLine('X-Request-Id');
-        if ($requestId === '') {
-            $requestId = bin2hex(random_bytes(16));
+        if (ENVIRONMENT !== 'production' && !($exception instanceof ApiException)) {
+            $meta = [
+                'exception' => get_class($exception),
+                'detail'    => $exception->getMessage(),
+                'file'      => $exception->getFile(),
+                'line'      => $exception->getLine(),
+            ];
         }
 
-        $response->setHeader('X-Request-Id', $requestId);
+        // Log the full exception with the request id (server errors as error, client errors as info).
+        {
+            $level = $statusCode >= 500 ? 'error' : 'info';
+            log_message($level, '[{request_id}] [{status}] {class}: {message} in {file}:{line}' . ($statusCode >= 500 ? "\n{trace}" : ''), [
+                'request_id' => $requestId,
+                'status'     => $statusCode,
+                'class'      => get_class($exception),
+                'message'    => $exception->getMessage(),
+                'file'       => $exception->getFile(),
+                'line'       => $exception->getLine(),
+                'trace'      => $exception->getTraceAsString(),
+            ]);
+        }
+
         $response->setHeader('Content-Type', 'application/json; charset=UTF-8');
         $response->setStatusCode($statusCode);
 
-        $payload = ApiResponse::format(
-            success: false,
-            message: $message,
-            data: null,
-            errors: $errors,
-            meta: $meta
-        );
+        $response->setHeader('X-Request-Id', $requestId);
+        $payload = ErrorBody::build($code ?? ErrorCode::fromStatus($statusCode), $message, $errors, $requestId, $meta);
 
         $response->setJSON($payload);
 
