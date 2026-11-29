@@ -55,6 +55,12 @@ jobs:
           composer validate --no-check-publish
           find app tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
 
+      - name: Plain-PHP logic checks (state machine, pricing, promotions, staff feed)
+        run: |
+          php tests/order_logic_check.php
+          php tests/promotions_check.php
+          php tests/staff_activity_check.php
+
       - name: Prepare writable dirs
         run: |
           mkdir -p writable/database writable/uploads writable/cache writable/logs writable/session
