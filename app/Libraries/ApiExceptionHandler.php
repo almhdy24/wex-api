@@ -32,7 +32,7 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
         }
 
         try {
-            $this->respond($exception, $request, $response, $statusCode);
+            $this->render($exception, $request, $response, $statusCode)->send();
         } catch (Throwable $fault) {
             $this->fallback($response);
         }
@@ -42,13 +42,17 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
         }
     }
 
-    private function respond(Throwable $exception, RequestInterface $request, ResponseInterface $response, int $statusCode): void
+    /**
+     * Single error-formatting path (also used by BaseApiController::_remap): clamps status,
+     * masks 5xx, logs, and returns the unsent response.
+     */
+    public function render(Throwable $exception, RequestInterface $request, ResponseInterface $response, int $statusCode): ResponseInterface
     {
         $errors    = null;
         $meta      = null;
         $requestId = RequestId::current();
         $code      = null;
-        $isDebug   = in_array(ENVIRONMENT, ['development', 'testing'], true);
+        $isDebug   = in_array(RuntimeEnv::name(), ['development', 'testing'], true);
         $drift     = SchemaDrift::missingColumn($exception);
 
         if ($exception instanceof ApiException) {
@@ -69,7 +73,7 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
         } elseif ($drift !== null) {
             $statusCode = 500;
             // Only admin/staff learn the cause; shoppers get the generic server error.
-            $role = service('request')->auth_user->role ?? null;
+            $role = ($request->auth_user ?? service('request')->auth_user ?? null)?->role ?? null;
             if (in_array($role, ['admin', 'staff'], true)) {
                 $code    = ErrorCode::SchemaOutdated;
                 $message = lang('Api.schema_outdated_admin');
@@ -113,8 +117,7 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
         $response->setHeader('Content-Type', 'application/json; charset=UTF-8');
         $response->setJSON(ErrorBody::build($code ?? ErrorCode::fromStatus($statusCode), $message, $errors, $requestId, $meta));
 
-        ResponseDecorator::decorate($request, $response);
-        $response->send();
+        return ResponseDecorator::decorate($request, $response);
     }
 
     /** Last resort when building the normal body failed: static JSON that still carries the request id. */

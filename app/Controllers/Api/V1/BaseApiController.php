@@ -25,19 +25,11 @@ abstract class BaseApiController extends BaseController
         try {
             return $this->{$method}(...$params);
         } catch (ApiException $e) {
-            if ($e instanceof \App\Exceptions\TooManyRequestsException) {
-                $this->response->setHeader('Retry-After', (string) $e->getRetryAfter());
-            }
-
-            return \App\Libraries\ErrorResponder::make(
-                $this->response,
-                $e->getStatusCode(),
-                $e->getMessage(),
-                $e->getErrors(),
-                $e->getErrorCode(),
-            );
+            // One formatting path: same clamp, 5xx masking, logging and body as the global handler.
+            return (new \App\Libraries\ApiExceptionHandler())->render($e, $this->request, $this->response, $e->getStatusCode());
         }
     }
+
     protected function respondSuccess(
         mixed $data = null,
         string $message = '',
