@@ -30,7 +30,12 @@ final class PriceService
 
     public function __construct(private ?SettingModel $settings = null)
     {
-        $this->settings ??= new SettingModel();
+    }
+
+    /** Lazy: the pure maths (finalSdg/round) must work without the framework or a database. */
+    private function settings(): SettingModel
+    {
+        return $this->settings ??= new SettingModel();
     }
 
     /** Pure rounding to the nearest step; half rounds up; a positive amount never becomes zero. */
@@ -78,14 +83,14 @@ final class PriceService
 
     private function readRate(): int
     {
-        $row = $this->settings->where('key', 'exchange_rate_sdg')->first();
+        $row = $this->settings()->where('key', 'exchange_rate_sdg')->first();
 
         return $row ? (int) $row->value : (new Wex())->defaultExchangeRateSdg;
     }
 
     private function readStep(): int
     {
-        $row = $this->settings->where('key', self::SETTING_STEP)->first();
+        $row = $this->settings()->where('key', self::SETTING_STEP)->first();
 
         return $row !== null && (int) $row->value >= self::MIN_STEP ? self::clampStep((int) $row->value) : self::DEFAULT_STEP;
     }

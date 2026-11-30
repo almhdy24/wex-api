@@ -18,7 +18,7 @@ class PricingService
     protected SettingModel $settingModel;
     protected ExchangeRateModel $rateModel;
 
-    protected PriceService $price;
+    protected ?PriceService $price = null;
     protected ?int $cachedRate = null;
     protected ?string $cachedRateUpdatedAt = null;
     protected ?int $cachedRoundingStep = null;
@@ -43,7 +43,7 @@ class PricingService
             return $this->cachedRate;
         }
 
-        $this->cachedRate = $this->price->rate();
+        $this->cachedRate = $this->price()->rate();
 
         return $this->cachedRate;
     }
@@ -90,7 +90,7 @@ class PricingService
             return $this->cachedRoundingStep;
         }
 
-        $this->cachedRoundingStep = $this->price->step();
+        $this->cachedRoundingStep = $this->price()->step();
 
         return $this->cachedRoundingStep;
     }
@@ -115,7 +115,7 @@ class PricingService
      */
     public function convertAedToSdg(int $priceAed, ?int $rateSdg = null, ?int $roundingStep = null): int
     {
-        return $this->price->finalSdg($priceAed, $rateSdg ?? $this->getCurrentRateSdg(), $roundingStep ?? $this->getRoundingStepSdg());
+        return $this->price()->finalSdg($priceAed, $rateSdg ?? $this->getCurrentRateSdg(), $roundingStep ?? $this->getRoundingStepSdg());
     }
 
     /**
@@ -128,7 +128,8 @@ class PricingService
 
     public function price(): PriceService
     {
-        return $this->price;
+        // lazy: callers that skip the constructor (plain-PHP characterization tests) still get a working service
+        return $this->price ??= new PriceService($this->settingModel ?? null);
     }
 
     /**
