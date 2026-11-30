@@ -416,4 +416,36 @@ final class CatalogApiTest extends CIUnitTestCase
         $this->assertGreaterThanOrEqual(1, \App\Services\CatalogService::purgeSuggestionCache(3600));
         $this->assertFileDoesNotExist($f);
     }
+
+    public function testPriceTiesAndDeactivatedCursorRowStayStable(): void
+    {
+        $db = \Config\Database::connect();
+        $db->table('products')->whereIn('id', $this->lap)->update(['price_aed' => 1000]); // 8 rows tied on price
+        $all = $this->ids($this->get2('/api/v1/products?sort=price_asc&per_page=50'));
+        $walk = [];
+        $cursor = null;
+        $first = true;
+        do {
+            $r = $this->get2('/api/v1/products?sort=price_asc&limit=3' . ($cursor ? '&cursor=' . rawurlencode($cursor) : ''));
+            $this->assertSame(200, $r['status']);
+            $walk = array_merge($walk, $this->ids($r));
+            if ($first) {
+                // the row the cursor points at disappears from the shop between two pages
+                $db->table('products')->where('id', end($walk))->update(['is_active' => 0]);
+                $first = false;
+            }
+            $cursor = $r['body']['meta']['next_cursor'];
+        } while ($cursor !== null && count($walk) < 60);
+        $this->assertSame(count($walk), count(array_unique($walk)), 'no repeats');
+        $rest = array_values(array_diff($all, [$walk[2]]));
+        $this->assertSame($rest, array_values(array_diff($walk, [$walk[2]])), 'tied prices page in a stable id order and nothing else is skipped');
+    }
+
+    public function testCatalogRoutesAreThrottled(): void
+    {
+        foreach (['api/v1/search/suggestions', 'api/v1/products/facets', 'api/v1/products/compare'] as $uri) {
+            $opts = service('routes')->getRoutesOptions($uri);
+            $this->assertStringContainsString('throttle', json_encode($opts), "{$uri} must be throttled");
+        }
+    }
 }

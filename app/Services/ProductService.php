@@ -100,7 +100,7 @@ class ProductService
 
         if ($cursor !== null) {
             $dec = \App\Libraries\CatalogCursor::decode($cursor, $sort, $filters);
-            $last = $dec ? $this->productModel->withDeleted()->select('id, created_at, price_aed, is_featured')->find($dec['id']) : null;
+            $last = $dec ? (new ProductModel())->withDeleted()->select('id, created_at, price_aed, is_featured')->find($dec['id']) : null;
             if (!$last) {
                 throw new ValidationFailedException(['cursor' => lang('Catalog.q_bad_cursor')]);
             }
