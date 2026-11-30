@@ -20,6 +20,9 @@ class MailService
     protected string $fromName;
     protected EmailOutboxModel $outbox;
 
+    /** True while a mail that carries a one-time code is being sent (log driver then redacts it in production). */
+    protected bool $codeMail = false;
+
     public function __construct(?EmailOutboxModel $outbox = null)
     {
         $this->driver    = env('MAIL_DRIVER', 'log');
@@ -31,8 +34,9 @@ class MailService
     /**
      * Sends an email immediately or writes it to writable/logs/emails/ depending on MAIL_DRIVER.
      */
-    public function send(string $to, string $subject, string $htmlBody, ?string $altText = null, bool $sensitive = false): bool
+    public function send(string $to, string $subject, string $htmlBody, ?string $altText = null): bool
     {
+        $sensitive = $this->codeMail;
         if ($this->driver === 'log') {
             // A mail carrying a one-time code is never written to disk in production.
             if ($sensitive && \App\Libraries\RuntimeEnv::name() === 'production') {
@@ -62,7 +66,7 @@ class MailService
 
         $alt = "رمز الدخول الخاص بك إلى ويكس تكنولوجي هو: {$code}\nينتهي الرمز خلال 10 دقائق.\nإذا لم تطلب هذا الرمز يمكنك تجاهل هذه الرسالة.";
 
-        return $this->send($toEmail, $subject, $html, $alt, true);
+        return $this->sendCodeMail($toEmail, $subject, $html, $alt);
     }
 
     /** Re-authentication / confirmation code for account deletion (code only in the body). */
@@ -71,7 +75,17 @@ class MailService
         $html = view('emails/account_deletion_otp', ['code' => $code]);
         $alt  = "رمز تأكيد حذف حسابك في ويكس تكنولوجي هو: {$code}\nينتهي الرمز خلال 10 دقائق.\nإذا لم تطلب حذف الحساب فتجاهل هذه الرسالة ولن يتغير شيء.";
 
-        return $this->send($toEmail, lang('Account.otp_subject'), $html, $alt, true);
+        return $this->sendCodeMail($toEmail, lang('Account.otp_subject'), $html, $alt);
+    }
+
+    protected function sendCodeMail(string $to, string $subject, string $html, string $alt): bool
+    {
+        $this->codeMail = true;
+        try {
+            return $this->send($to, $subject, $html, $alt);
+        } finally {
+            $this->codeMail = false;
+        }
     }
 
     /**
