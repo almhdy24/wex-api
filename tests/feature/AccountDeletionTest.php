@@ -48,10 +48,9 @@ final class AccountDeletionTest extends CIUnitTestCase
 
         $this->withHeaders(['Authorization' => 'Bearer ' . $token])->delete('api/v1/me')->assertStatus(200);
 
-        $deleted = $users->withDeleted()->find($id);
-        $this->assertNotSame($email, $deleted->email);
-        $this->assertNull($deleted->phone);
-        $this->assertNull($deleted->google_id);
+        // Phase 1.5: DELETE /me runs the purge routine; a user without orders leaves no row at all
+        // (a user with orders keeps a PII-free tombstone, see AccountPurgeTest).
+        $this->assertNull($users->withDeleted()->find($id));
         $this->assertSame(0, (int) $db->table('push_subscriptions')->where('user_id', $id)->where('is_active', 1)->countAllResults());
 
         // Re-register with the same email via OTP.

@@ -45,6 +45,18 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->delete('/', 'MeController::delete');
     });
 
+    // Account deletion and data rights. Public pair = web /delete-account for users who cannot open the app.
+    $routes->group('account', static function (RouteCollection $routes) {
+        $routes->post('deletion-request', 'AccountController::publicRequest', ['filter' => 'throttle:5,3600,acct_del_req']);
+        $routes->post('deletion-request/confirm', 'AccountController::publicConfirm', ['filter' => 'throttle:10,600,acct_del_confirm']);
+        $routes->group('', ['filter' => 'auth'], static function (RouteCollection $routes) {
+            $routes->post('deletion-code', 'AccountController::deletionCode', ['filter' => 'throttle:5,3600,acct_del_code']);
+            $routes->delete('request-deletion', 'AccountController::requestDeletion', ['filter' => 'throttle:10,600,acct_del']);
+            $routes->post('cancel-deletion', 'AccountController::cancelDeletion', ['filter' => 'throttle:10,600,acct_cancel']);
+            $routes->get('export', 'AccountController::export', ['filter' => 'throttle:5,3600,acct_export']);
+        });
+    });
+
     // Customer Orders & Payment Proofs (Authenticated)
     $routes->group('orders', ['filter' => 'auth'], static function (RouteCollection $routes) {
         $routes->get('/', 'OrderController::index');

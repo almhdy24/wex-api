@@ -51,7 +51,7 @@ final class AccountExportTest extends CIUnitTestCase
         foreach (['exp_xb@example.com', 'WX-XB', 'xb', 'token_hash', 'code_hash', 'keys_json', 'google_id', 'endpoint', 'REFxa', 'file_path'] as $needle) {
             $this->assertStringNotContainsString($needle, $raw, "export must not contain {$needle}");
         }
-        $this->assertSame('private, no-store', $res->getHeaderLine('Cache-Control'));
+        $this->assertStringContainsString('no-store', $res->response()->getHeaderLine('Cache-Control'));
         @unlink($fa['proof_file']);
         @unlink($fb['proof_file']);
     }

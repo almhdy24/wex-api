@@ -96,6 +96,7 @@ class AuthService
                 'updated_at'    => $now,
             ]);
             $user = $this->userModel->find($user->id);
+            (new AccountDeletionService())->cancelOnLogin($user);
         }
 
         return $this->buildAuthResponse($user, $userAgent, $ip);
@@ -186,6 +187,7 @@ class AuthService
                 'updated_at'        => $now,
             ]);
             $user = $this->userModel->find($user->id);
+            (new AccountDeletionService())->cancelOnLogin($user);
         }
 
         return $this->buildAuthResponse($user, $userAgent, $ip);
@@ -260,6 +262,7 @@ class AuthService
             'email_notifications' => (bool) $user->email_notifications,
             'is_active'           => (bool) $user->is_active,
             'created_at'          => $user->created_at ? gmdate('Y-m-d\TH:i:s\Z', strtotime($user->created_at)) : null,
+            'deletion_scheduled_at' => AccountDeletionService::iso($user->deletion_scheduled_at ?? null),
         ];
     }
 }

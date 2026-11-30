@@ -68,7 +68,7 @@ final class AccountDeletionRequestTest extends CIUnitTestCase
         $res = $this->api('DELETE', 'api/v1/account/request-deletion', $t, []);
         $res->assertStatus(422);
         $err = $this->json($res)['error'];
-        $this->assertSame('validation_failed', $err['code']);
+        $this->assertSame('VALIDATION_FAILED', $err['code']);
         $this->assertArrayHasKey('code', $err['fields']);
         $this->assertNull($this->row((int) $u->id)['deletion_requested_at']);
     }
