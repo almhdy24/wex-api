@@ -448,4 +448,18 @@ final class CatalogApiTest extends CIUnitTestCase
             $this->assertStringContainsString('throttle', json_encode($opts), "{$uri} must be throttled");
         }
     }
+
+    public function testOldClientParamsAndTypeValidation(): void
+    {
+        $this->assertSame(422, $this->get2('/api/v1/products?type=bogus')['status']);
+        $this->assertArrayHasKey('type', $this->get2('/api/v1/products?type=bogus')['body']['error']['fields']);
+        $this->assertSame(200, $this->get2('/api/v1/products?type=all')['status'], 'legacy "all" means no filter');
+        $this->assertSame(200, $this->get2('/api/v1/products?type=laptop')['status']);
+        $this->assertSame(200, $this->get2('/api/v1/products?type=' . $this->chargerKey)['status']);
+        $s = $this->get2('/api/v1/products?search=Dell&per_page=50');
+        $this->assertNotEmpty($s['body']['data'], 'the web header sends `search`');
+        $numeric = $this->get2('/api/v1/products?category=1&spec[ram_gb]=16&per_page=50');
+        $this->assertSame(200, $numeric['status'], 'numeric category resolves for spec validation');
+        $this->assertCount(3, $numeric['body']['data']);
+    }
 }

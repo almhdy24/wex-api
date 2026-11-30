@@ -29,6 +29,17 @@ class ProductFilterRequest extends CatalogRequest
                 $out[$k] = trim($v);
             }
         }
+        // `search` is what the web header sends; accept it as an alias of q
+        if (!isset($out['q']) && is_string($query['search'] ?? null) && trim($query['search']) !== '') {
+            $out['q'] = trim($query['search']);
+        }
+        if (isset($out['type']) && $out['type'] === 'all') {
+            unset($out['type']);
+        }
+        if (isset($out['type']) && !$this->knownType($out['type'])) {
+            $this->errors['type'] = lang('Catalog.q_type_unknown');
+            unset($out['type']);
+        }
         $spec = $query['spec'] ?? null;
         if ($spec !== null && !is_array($spec)) {
             $this->errors['spec'] = lang('Catalog.q_spec_value');
@@ -38,6 +49,15 @@ class ProductFilterRequest extends CatalogRequest
             $out['spec'] = $this->specFilters($spec, $out);
         }
         return $out;
+    }
+
+    private function knownType(string $type): bool
+    {
+        if (in_array($type, \Config\Wex::PRODUCT_TYPES, true)) {
+            return true;
+        }
+
+        return in_array(SpecSchemaService::resolveSubtype($type), (new SpecSchemaService())->subtypeValues(), true);
     }
 
     /** @return array<string,array{values?:list<string>,min?:?float,max?:?float}> */
@@ -50,7 +70,12 @@ class ProductFilterRequest extends CatalogRequest
         $svc = new SpecSchemaService();
         $typeKey = isset($base['type']) && !in_array($base['type'], \Config\Wex::PRODUCT_TYPES, true) ? $base['type'] : null;
         $cat = $base['category'] ?? null;
-        $cat = is_string($cat) && !ctype_digit($cat) ? $cat : null;
+        if (is_string($cat) && ctype_digit($cat)) {
+            // a numeric category id is resolved so the category-scoped schema still validates spec[]
+            $row = (new \App\Models\CategoryModel())->find((int) $cat);
+            $cat = $row ? (string) $row->slug : null;
+        }
+        $cat = is_string($cat) ? $cat : null;
         $fields = [];
         foreach ($svc->filterableFields($cat, $typeKey) as $f) {
             $fields[$f['key']] = $f;
