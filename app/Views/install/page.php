@@ -15,7 +15,7 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
   h1 { font-size: 22px; margin: 0 0 4px; }
   h2 { font-size: 17px; margin: 24px 0 8px; }
   .card { background: #fff; border: 1px solid #E1E5EC; border-radius: 14px; padding: 16px; margin-top: 16px; }
-  .muted { color: #4B5B85; font-size: 14px; }
+  .muted { color: #55627A; font-size: 14px; }
   .err { background: #FDECEC; border: 1px solid #F5B5B5; color: #8A1C1C; border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
   .warn { background: #FFF8EB; border: 2px solid #D97706; border-radius: 12px; padding: 14px; margin-top: 16px; font-weight: 700; }
   .ok { color: #15803D; font-weight: 700; } .no { color: #B91C1C; font-weight: 700; } .opt { color: #B45309; font-weight: 700; }

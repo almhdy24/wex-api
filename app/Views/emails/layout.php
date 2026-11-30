@@ -21,7 +21,7 @@
             background-color: #FFFFFF;
             border-radius: 8px;
             overflow: hidden;
-            box-shadow: 0 2px 8px rgba(6, 26, 85, 0.08);
+            box-shadow: 0 2px 8px rgba(10, 26, 51, 0.08);
         }
         .header {
             background-color: #0A1A33;
