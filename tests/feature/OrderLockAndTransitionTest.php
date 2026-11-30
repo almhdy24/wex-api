@@ -125,6 +125,24 @@ final class OrderLockAndTransitionTest extends CIUnitTestCase
         $this->assertSame(10, $this->stock());
     }
 
+    /** R-05 */
+    public function testReviewLeftUnansweredPastTheSlaIsCancelledAndStockReleased(): void
+    {
+        $no = $this->place(2);
+        $db = \Config\Database::connect();
+        $this->setStatus($no, 'payment_review');
+        $db->table('orders')->where('order_number', $no)->update(['updated_at' => gmdate('Y-m-d H:i:s', time() - 100 * 3600)]);
+        $this->assertSame(8, $this->stock());
+        $this->assertGreaterThanOrEqual(1, (new \App\Services\OrderService())->expireStaleReviews());
+        $this->assertSame('cancelled', $db->table('orders')->where('order_number', $no)->get()->getRow()->status);
+        $this->assertSame(10, $this->stock());
+
+        $fresh = $this->place(1);
+        $this->setStatus($fresh, 'payment_review');
+        (new \App\Services\OrderService())->expireStaleReviews();
+        $this->assertSame('payment_review', $db->table('orders')->where('order_number', $fresh)->get()->getRow()->status, 'inside the SLA: untouched');
+    }
+
     public function testExpiredLockCannotBeExtendedOrRevived(): void
     {
         $no = $this->place(2);

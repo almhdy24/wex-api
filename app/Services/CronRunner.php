@@ -22,6 +22,7 @@ class CronRunner
     {
         $this->tasks = $tasks ?? [
             'orders:expire'    => static fn () => (new OrderService())->expireOverdueOrders(),
+            'orders:review-timeout' => static fn () => (new OrderService())->expireStaleReviews(),
             'push:work'        => static fn () => (new PushService())->processOutbox(50),
             'push:reminders'   => static fn () => trim((string) command('push:reminders')),
             'alerts:sweep'     => static fn () => (new AlertService())->sweep(200),

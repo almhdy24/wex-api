@@ -549,6 +549,28 @@ class OrderService
     }
 
     /**
+     * R-05: a payment_review order nobody reviewed within `review_sla_hours` (default 72) is cancelled so its
+     * stock is not held forever (pending proofs are closed, stock and coupon use released).
+     */
+    public function expireStaleReviews(int $limit = 50): int
+    {
+        $hours = max(1, (int) $this->settingService->get('review_sla_hours', 72));
+        $cut   = gmdate('Y-m-d H:i:s', time() - $hours * 3600);
+        $rows  = $this->orders->where('status', Wex::ORDER_STATUS_PAYMENT_REVIEW)->where('updated_at <', $cut)->orderBy('id', 'ASC')->findAll($limit);
+        $n = 0;
+        foreach ($rows as $o) {
+            try {
+                $this->updateOrderStatus((string) $o->order_number, Wex::ORDER_STATUS_CANCELLED, 0, 'إلغاء تلقائي: لم تتم مراجعة إشعار التحويل خلال المهلة', ['cancelled_reason' => 'review_timeout']);
+                $n++;
+            } catch (\Throwable $e) {
+                log_message('warning', 'review timeout cancel failed for order {id}', ['id' => $o->id]);
+            }
+        }
+
+        return $n;
+    }
+
+    /**
      * Customer cancels an order. Allowed only while status is pending_payment.
      *
      * @throws NotFoundException|ForbiddenException|ConflictException
