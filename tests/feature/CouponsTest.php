@@ -36,7 +36,7 @@ final class CouponsTest extends CIUnitTestCase
         \Tests\Support\Concerns\OpenOrders::close();
         $s = new SettingService();
         $s->set('exchange_rate_sdg', '3000');
-        $s->set('rounding_step_sdg', '100');
+        $s->set('price_rounding_step', '100');
         $s->set('app_discount_percent', '3');
         $db = \Config\Database::connect();
         $db->table('products')->where('id', 1)->update(['price_aed' => 1234, 'stock_quantity' => 50, 'is_active' => 1]);
@@ -87,11 +87,11 @@ final class CouponsTest extends CIUnitTestCase
         $r->assertStatus(201);
         $o = $this->json($r)['data'];
         $this->assertSame(3702000, $o['subtotal_sdg']);
-        $this->assertSame(111060, $o['discount_sdg']);    // app discount unchanged
-        $this->assertSame(359094, $o['coupon_discount_sdg']);
+        $this->assertSame(111100, $o['discount_sdg']);    // app discount unchanged
+        $this->assertSame(359100, $o['coupon_discount_sdg']);
         $this->assertSame('T-PCT', $o['coupon_code']);
-        $this->assertSame(3231900, $o['total_sdg']);
-        $this->assertSame(3231900, $o['bank_details']['amount_sdg']);
+        $this->assertSame(3231800, $o['total_sdg']);
+        $this->assertSame(3231800, $o['bank_details']['amount_sdg']);
     }
 
     public function testFixedCouponAndNeverZeroesTheOrder(): void
@@ -99,7 +99,7 @@ final class CouponsTest extends CIUnitTestCase
         $this->coupon('T-FIX', ['type' => 'fixed', 'value' => 50000]);
         $o = $this->json($this->place($this->a, 'T-FIX'))['data'];
         $this->assertSame(50000, $o['coupon_discount_sdg']);
-        $this->assertSame(3541000, $o['total_sdg']);
+        $this->assertSame(3540900, $o['total_sdg']);
         $this->assertSame(1, CouponType::Fixed->discount(999999, 2)); // base 2 -> at most 1 off
         $this->assertSame(0, CouponType::Fixed->discount(10, 1));
     }
@@ -109,12 +109,12 @@ final class CouponsTest extends CIUnitTestCase
         $this->coupon('T-Q');
         $q = $this->json($this->api('POST', '/api/v1/cart/quote', null, ['items' => [['product_id' => 1, 'quantity' => 1]], 'coupon_code' => 'T-Q']))['data'];
         $this->assertTrue($q['coupon']['valid']);
-        $this->assertSame(359094, $q['coupon_discount_sdg']);
-        $this->assertSame(3231900, $q['total_sdg']);
+        $this->assertSame(359100, $q['coupon_discount_sdg']);
+        $this->assertSame(3231800, $q['total_sdg']);
         $bad = $this->json($this->api('POST', '/api/v1/cart/quote', null, ['items' => [['product_id' => 1, 'quantity' => 1]], 'coupon_code' => 'T-NOPE']))['data'];
         $this->assertFalse($bad['coupon']['valid']);
         $this->assertSame(0, $bad['coupon_discount_sdg']);
-        $this->assertSame(3591000, $bad['total_sdg']);   // same as a no-coupon quote
+        $this->assertSame(3590900, $bad['total_sdg']);   // same as a no-coupon quote
         $this->assertStringNotContainsStringIgnoringCase('aed', json_encode($q));
     }
 
@@ -191,7 +191,7 @@ final class CouponsTest extends CIUnitTestCase
         $id = $this->coupon('T-RB', ['max_uses' => 1]);
         $db = \Config\Database::connect();
         $db->transBegin();
-        (new CouponService())->redeem('T-RB', $this->aId, 3702000, 3590940);
+        (new CouponService())->redeem('T-RB', $this->aId, 3702000, 3591000);
         $this->assertSame(1, $this->used($id));
         $db->transRollback();
         $this->assertSame(0, $this->used($id));

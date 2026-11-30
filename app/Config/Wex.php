@@ -102,7 +102,7 @@ class Wex extends BaseConfig
     public int $defaultExchangeRateSdg = 650;
     public int $defaultLockHours = 4;
     public int $defaultAppDiscountPercent = 3;
-    public int $defaultRoundingStepSdg = 100;
+    public int $defaultRoundingStepSdg = 5000;
     public int $defaultLowStockThreshold = 2;
 
     // Sudan 18 States (in Arabic)

@@ -15,7 +15,7 @@ class SettingsSeeder extends Seeder
             ['key' => 'prices_updated_at',      'value' => $now],
             ['key' => 'lock_hours',              'value' => '4'],
             ['key' => 'app_discount_percent',    'value' => '3'],
-            ['key' => 'rounding_step_sdg',       'value' => '100'],
+            ['key' => 'price_rounding_step',     'value' => '5000'],
             ['key' => 'low_stock_threshold',     'value' => '2'],
             ['key' => 'shop_name',               'value' => 'Wex Technology (ويكس تكنولوجي)'],
             ['key' => 'shop_address',            'value' => ''],

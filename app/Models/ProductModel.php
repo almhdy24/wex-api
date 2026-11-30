@@ -32,6 +32,8 @@ class ProductModel extends Model
         'is_draft',
         'warranty_text',
         'condition_grade',
+        'condition_notes',
+        'final_price_sdg',
         'warranty_days',
         'included_items',
         'private_notes',

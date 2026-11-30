@@ -55,6 +55,8 @@ class AppConfigService
             'store_hours'           => isset($map['store_hours']) && $map['store_hours'] !== '' ? (json_decode((string) $map['store_hours'], true) ?: null) : null,
             'whatsapp_number'       => preg_replace('/\D+/', '', (string) ($map['shop_whatsapp'] ?? '')) ?? '',
             'price_lock_hours'      => isset($map['lock_hours']) ? max(1, (int) $map['lock_hours']) : 4,
+            'store_address'         => trim((string) ($map['shop_address'] ?? '')),
+            'trust_points'          => TrustPointsService::active($map),
             'feature_flags'         => $this->flags($map['feature_flags'] ?? null),
             'store_url'             => $this->storeUrl($map['store_url'] ?? null),
             'policy_urls'           => $this->policyUrls($map),

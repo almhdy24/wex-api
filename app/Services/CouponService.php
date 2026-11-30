@@ -86,7 +86,7 @@ class CouponService
 
             return ['valid' => false, 'code' => $code ?? trim($rawCode), 'discount_sdg' => 0, 'reason' => $shown->value, 'message' => $this->message($shown, $reveal ? $c : null)];
         }
-        $d = CouponType::from((string) $c['type'])->discount((int) $c['value'], $baseSdg);
+        $d = $this->onGrid(CouponType::from((string) $c['type'])->discount((int) $c['value'], $baseSdg), $baseSdg);
 
         return ['valid' => true, 'code' => $code, 'type' => (string) $c['type'], 'discount_sdg' => $d, 'message' => null];
     }
@@ -114,7 +114,7 @@ class CouponService
         if ($bad !== null) {
             $this->reject($bad, $c); // the caller's rollback gives the claimed use back
         }
-        $d = CouponType::from((string) $c['type'])->discount((int) $c['value'], $baseSdg);
+        $d = $this->onGrid(CouponType::from((string) $c['type'])->discount((int) $c['value'], $baseSdg), $baseSdg);
         if ($d <= 0) {
             $this->reject(CouponRejection::MinTotal, $c);
         }
@@ -269,5 +269,17 @@ class CouponService
             'ends_at' => $c['ends_at'] ? gmdate('Y-m-d\TH:i:s\Z', strtotime($c['ends_at'] . ' UTC')) : null,
             'active' => (bool) $c['active'],
         ];
+    }
+
+    /** Coupon discount on the price grid (nearest step) so the order total adds up; never takes the base to zero. */
+    private function onGrid(int $discount, int $baseSdg): int
+    {
+        $step = (new PriceService())->step();
+        $d    = PriceService::roundGrid($discount, $step);
+        if ($d >= $baseSdg) {
+            $d = max(0, $baseSdg - $step);
+        }
+
+        return $d;
     }
 }

@@ -28,6 +28,7 @@ class CronRunner
         'push:work'             => 50,
         'alerts:sweep'          => 100,
         'search:reindex'        => 40,
+        'prices:recompute'      => 200,
         'images:backfill'       => 10,
         'accounts:purge'        => 10,
         'mail:send'             => 20,
@@ -42,6 +43,11 @@ class CronRunner
             'push:reminders'   => static fn () => trim((string) command('push:reminders')),
             'alerts:sweep'     => static fn () => (new AlertService())->sweep(self::CAPS['alerts:sweep']),
             'search:reindex'   => static fn () => (new ProductService())->reindexPending(self::CAPS['search:reindex']),
+            'prices:recompute' => static function (float $deadline): int {
+                $r = (new PriceRecomputeService())->recompute(self::CAPS['prices:recompute'], $deadline);
+
+                return $r['more'] ? self::CAPS['prices:recompute'] : $r['updated'];
+            },
             'images:backfill'  => static fn () => (new ImageBackfillService())->run(self::CAPS['images:backfill']),
             'cache:suggestions' => static fn () => CatalogService::purgeSuggestionCache(3600),
             'accounts:purge'   => static fn () => (new AccountPurgeService())->purgeDue(10),

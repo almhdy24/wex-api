@@ -20,7 +20,7 @@ class ProductionSeeder extends Seeder
             'orders_enabled'       => '0',
             'lock_hours'           => '4',
             'app_discount_percent' => '3',
-            'rounding_step_sdg'    => '100',
+            'price_rounding_step'  => '5000',
             'low_stock_threshold'  => '2',
             'shop_name'            => 'ويكس تكنولوجي',
             'push_enabled'         => '1',

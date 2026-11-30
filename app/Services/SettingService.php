@@ -50,6 +50,8 @@ class SettingService
         'lock_hours',
         'app_discount_percent',
         'rounding_step_sdg',
+        'price_rounding_step',
+        'trust_points',
         'low_stock_threshold',
         'payment_general_notes',
         'orders_enabled',
@@ -148,7 +150,7 @@ class SettingService
 
         foreach ($rows as $row) {
             $val = $row->value;
-            if (in_array($row->key, ['exchange_rate_sdg', 'lock_hours', 'app_discount_percent', 'rounding_step_sdg', 'low_stock_threshold'], true)) {
+            if (in_array($row->key, ['exchange_rate_sdg', 'lock_hours', 'app_discount_percent', 'rounding_step_sdg', 'price_rounding_step', 'low_stock_threshold'], true)) {
                 $val = (int) $val;
             }
             if ($row->key === 'reviewer_account') {
@@ -172,6 +174,12 @@ class SettingService
         foreach (\App\Validation\Store\OpsSettingsRequest::DEFAULTS as $k => $d) {
             $result[$k] = (int) ($result[$k] ?? $d) ?: $d;
         }
+
+        $result['price_rounding_step'] = (int) ($result['price_rounding_step'] ?? 0) ?: PriceService::DEFAULT_STEP;
+        // Admin form data: the effective trust points (defaults until saved), tokens left in place so they can be edited.
+        $stored = $result['trust_points'] ?? null;
+        $decoded = is_string($stored) ? json_decode($stored, true) : null;
+        $result['trust_points'] = is_array($decoded) ? $decoded : TrustPointsService::DEFAULTS;
 
         return $result;
     }
@@ -318,6 +326,11 @@ class SettingService
                 }
                 continue;
             }
+            if ($key === 'trust_points') {
+                [$json, $err] = \App\Validation\Store\TrustPointsRequest::check($value, array_map(static fn (array $d): array => ['title' => $d['title'], 'sub' => $d['sub']], TrustPointsService::DEFAULTS));
+                $err !== null ? $errors[$key] = $err : $updates[$key] = (string) $json;
+                continue;
+            }
             if ($key === 'reviewer_account') {
                 [$json, $err] = \App\Validation\Store\ReviewerAccountRequest::check($value, $this->get('reviewer_account'));
                 $err !== null ? $errors[$key] = $err : $updates[$key] = $json;
@@ -353,12 +366,13 @@ class SettingService
                 } else {
                     $updates[$key] = (string) $val;
                 }
-            } elseif ($key === 'rounding_step_sdg') {
-                $val = (int) $value;
-                if ($val < 1 || $val > 1000) {
-                    $errors['rounding_step_sdg'] = 'خطوة التقريب يجب أن تكون بين 1 و 1000 ج.س.';
+            } elseif ($key === 'price_rounding_step' || $key === 'rounding_step_sdg') {
+                // rounding_step_sdg is the retired name: it writes the one setting the price path reads.
+                $val = is_bool($value) ? 0 : (filter_var($value, FILTER_VALIDATE_INT) === false ? 0 : (int) $value);
+                if ($val < PriceService::MIN_STEP || $val > PriceService::MAX_STEP) {
+                    $errors[$key] = lang('Store.price_step_range', [(string) PriceService::MIN_STEP, (string) PriceService::MAX_STEP]);
                 } else {
-                    $updates[$key] = (string) $val;
+                    $updates[PriceService::SETTING_STEP] = (string) $val;
                 }
             } elseif ($key === 'low_stock_threshold') {
                 $val = (int) $value;
@@ -420,6 +434,14 @@ class SettingService
                     'updated_at' => $now,
                 ]);
             }
+        }
+
+        // A new rounding step changes every final price: stored values go stale, cron/CLI refills them in chunks.
+        if (array_key_exists(PriceService::SETTING_STEP, $updates) && (string) ($oldValues[PriceService::SETTING_STEP] ?? '') !== $updates[PriceService::SETTING_STEP]) {
+            $recompute = new PriceRecomputeService();
+            $recompute->markStale();
+            $recompute->recompute(200, microtime(true) + 2.0);
+            $this->touchPricesUpdatedAt();
         }
 
         // Record audit log
@@ -502,6 +524,11 @@ class SettingService
 
         // Touch prices_updated_at
         $this->touchPricesUpdatedAt();
+
+        // Stored final prices follow the rate: mark stale, refill a first chunk now, cron finishes the rest.
+        $recompute = new PriceRecomputeService();
+        $recompute->markStale();
+        $recompute->recompute(200, microtime(true) + 2.0);
 
         return [
             'rate_sdg'   => $rateSdg,

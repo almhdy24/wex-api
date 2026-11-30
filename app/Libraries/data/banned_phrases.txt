@@ -1,0 +1,30 @@
+# Banned phrases for customer-facing marketing text (MSA, plain and factual).
+# One term per line; lines starting with # are comments. Matching ignores tashkeel/tatweel and letter variants (alef, ya, ta marbuta).
+# Canonical copy: wex-web/docs/copy/banned_phrases.txt. Runtime copy: wex-api app/Libraries/data/banned_phrases.txt (docs/ is not shipped in the package).
+# Single words match whole words; multi-word terms match as phrases.
+أجهزة بأسعار واضحة
+أفضل الأسعار
+أسعار منافسة
+جودة عالية
+جودة مضمونة
+أصلية 100%
+تجربة تسوق
+عالم من
+اكتشف
+استمتع
+تسوق الآن
+لا تفوّت
+عروض لا تُقاوم
+مميز
+# dialect words (colloquial Sudanese/Egyptian/Levantine): use MSA
+عايز
+عاوز
+شنو
+هسه
+زي
+دا
+دي
+كدا
+شوية
+بتاع
+ياخي

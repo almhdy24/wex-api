@@ -46,6 +46,8 @@ class AdminProductPresenter
             'price_aed'         => $priceAed,
             'compare_at_price'  => isset($arr['compare_at_price']) ? (int) $arr['compare_at_price'] : null,
             'price_sdg'         => $priceSdg,
+            'final_price_sdg'   => $priceSdg,
+            'price_rounding_step' => $pricing->getRoundingStepSdg(),
             'rate_sdg'          => $rate,
             'specs'             => is_string($arr['specs'] ?? null)
                 ? json_decode($arr['specs'], true)
@@ -57,6 +59,7 @@ class AdminProductPresenter
             'specs_legacy'      => is_string($arr['specs_legacy'] ?? null) ? json_decode($arr['specs_legacy'], true) : null,
             'status'            => !empty($arr['is_draft']) ? 'draft' : (!empty($arr['is_active']) ? 'published' : 'archived'),
             'condition_grade'   => $arr['condition_grade'] ?? null,
+            'condition_notes'   => $arr['condition_notes'] ?? null,
             'warranty_days'     => isset($arr['warranty_days']) ? (int) $arr['warranty_days'] : null,
             'included_items'    => is_string($arr['included_items'] ?? null) ? (json_decode($arr['included_items'], true) ?: []) : ($arr['included_items'] ?? []),
             'sku'               => $arr['sku'] ?? null,

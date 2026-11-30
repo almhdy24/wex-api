@@ -23,10 +23,9 @@ final class PricingServiceTest extends CIUnitTestCase
         // 500 with step 100 stays 500
         $this->assertSame(500, $this->pricing->roundSdg(500, 100));
 
-        // 501 with step 100 rounds up to 600
-        $this->assertSame(600, $this->pricing->roundSdg(501, 100));
-
-        // 599 with step 100 rounds up to 600
+        // Round C: nearest step, half rounds up (legacy rounded up: 501 -> 600)
+        $this->assertSame(500, $this->pricing->roundSdg(501, 100));
+        $this->assertSame(600, $this->pricing->roundSdg(550, 100));
         $this->assertSame(600, $this->pricing->roundSdg(599, 100));
 
         // 0 stays 0

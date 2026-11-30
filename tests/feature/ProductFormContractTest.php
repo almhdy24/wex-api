@@ -158,7 +158,8 @@ final class ProductFormContractTest extends CIUnitTestCase
         $res->assertStatus(200);
         $q = json_decode($res->getJSON(), true)['data'];
         $this->assertSame($list[0]['price_sdg'] * 2, $q['subtotal_sdg']);
-        $this->assertSame($q['subtotal_sdg'] - $q['discount_sdg'] + $q['delivery_fee_sdg'] <= $q['total_sdg'], true);
+        // Round C: the total is rounded to the NEAREST price_rounding_step (legacy rounded up), so it is within half a step.
+        $this->assertLessThanOrEqual(\App\Services\PriceService::DEFAULT_STEP / 2, abs($q['subtotal_sdg'] - $q['discount_sdg'] + $q['delivery_fee_sdg'] - $q['total_sdg']));
         $this->assertTrue($q['items'][0]['available']);
         $bad = $this->withHeaders(['Content-Type' => 'application/json'])->withBody(json_encode(['items' => []]))->post('/api/v1/cart/quote');
         $bad->assertStatus(422);

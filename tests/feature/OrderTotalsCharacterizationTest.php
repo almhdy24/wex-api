@@ -39,7 +39,7 @@ final class OrderTotalsCharacterizationTest extends CIUnitTestCase
         \Tests\Support\Concerns\OpenOrders::close();
         $s = new SettingService();
         $s->set('exchange_rate_sdg', '3000');
-        $s->set('rounding_step_sdg', '100');
+        $s->set('price_rounding_step', '100');
         $s->set('app_discount_percent', '3');
         $db = \Config\Database::connect();
         $db->table('products')->where('id', 1)->update(['price_aed' => 1234, 'stock_quantity' => 20, 'is_active' => 1]);
@@ -60,10 +60,10 @@ final class OrderTotalsCharacterizationTest extends CIUnitTestCase
 
     public function testPickupTotalsAreExact(): void
     {
-        // unit 1234*3000=3,702,000 ; x2 = 7,404,000 ; discount floor(3%)=222,120 ; total 7,181,880 -> ceil step 100 = 7,181,900
+        // unit 1234*3000=3,702,000 ; x2 = 7,404,000 ; after-discount 7,404,000 x 97% = 7,181,880 -> grid 7,181,900 ; discount = difference = 222,100 ; total 7,181,900 (Round C: discount follows the grid)
         $o = $this->order(['order_type' => 'pickup', 'contact_phone' => '0912345678', 'items' => [['product_id' => 1, 'quantity' => 2]]]);
         $this->assertSame(7404000, $o['subtotal_sdg']);
-        $this->assertSame(222120, $o['discount_sdg']);
+        $this->assertSame(222100, $o['discount_sdg']);
         $this->assertSame(0, $o['delivery_fee_sdg']);
         $this->assertSame(7181900, $o['total_sdg']);
         $this->assertArrayNotHasKey('subtotal_aed', $o);
@@ -72,11 +72,11 @@ final class OrderTotalsCharacterizationTest extends CIUnitTestCase
 
     public function testDeliveryAndRoundingAreExact(): void
     {
-        // 37*3000=111,000 ; discount floor(3,330)=3,330 ; 107,670 + fee 5,000 = 112,670 -> 112,700
+        // 37*3000=111,000 ; after-discount 107,670 -> grid 107,700 ; discount 3,300 ; + fee 5,000 = 112,700
         $o = $this->order(['order_type' => 'delivery', 'shipping_zone_id' => 1, 'delivery_address' => 'الخرطوم، شارع الستين',
             'contact_phone' => '0912345678', 'items' => [['product_id' => 9, 'quantity' => 1]]]);
         $this->assertSame(111000, $o['subtotal_sdg']);
-        $this->assertSame(3330, $o['discount_sdg']);
+        $this->assertSame(3300, $o['discount_sdg']);
         $this->assertSame(5000, $o['delivery_fee_sdg']);
         $this->assertSame(112700, $o['total_sdg']);
     }

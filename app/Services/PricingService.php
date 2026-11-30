@@ -18,6 +18,7 @@ class PricingService
     protected SettingModel $settingModel;
     protected ExchangeRateModel $rateModel;
 
+    protected PriceService $price;
     protected ?int $cachedRate = null;
     protected ?string $cachedRateUpdatedAt = null;
     protected ?int $cachedRoundingStep = null;
@@ -25,8 +26,10 @@ class PricingService
 
     public function __construct(
         ?SettingModel $settingModel = null,
-        ?ExchangeRateModel $rateModel = null
+        ?ExchangeRateModel $rateModel = null,
+        ?PriceService $price = null
     ) {
+        $this->price        = $price ?? new PriceService($settingModel);
         $this->settingModel = $settingModel ?? new SettingModel();
         $this->rateModel    = $rateModel ?? new ExchangeRateModel();
     }
@@ -40,8 +43,7 @@ class PricingService
             return $this->cachedRate;
         }
 
-        $row = $this->settingModel->where('key', 'exchange_rate_sdg')->first();
-        $this->cachedRate = $row ? (int) $row->value : (new Wex())->defaultExchangeRateSdg;
+        $this->cachedRate = $this->price->rate();
 
         return $this->cachedRate;
     }
@@ -80,7 +82,7 @@ class PricingService
     }
 
     /**
-     * Retrieves the rounding step in whole SDG (default 100 SDG).
+     * Retrieves the rounding step in whole SDG (setting price_rounding_step, default 5000).
      */
     public function getRoundingStepSdg(): int
     {
@@ -88,8 +90,7 @@ class PricingService
             return $this->cachedRoundingStep;
         }
 
-        $row = $this->settingModel->where('key', 'rounding_step_sdg')->first();
-        $this->cachedRoundingStep = $row ? max(1, (int) $row->value) : (new Wex())->defaultRoundingStepSdg;
+        $this->cachedRoundingStep = $this->price->step();
 
         return $this->cachedRoundingStep;
     }
@@ -110,28 +111,24 @@ class PricingService
     }
 
     /**
-     * Converts whole AED dirhams to whole SDG at a specific rate with rounding applied.
+     * Converts a reference price to whole SDG. Thin wrapper over PriceService::finalSdg (the one price path).
      */
     public function convertAedToSdg(int $priceAed, ?int $rateSdg = null, ?int $roundingStep = null): int
     {
-        $rate     = $rateSdg ?? $this->getCurrentRateSdg();
-        $step     = $roundingStep ?? $this->getRoundingStepSdg();
-        $rawSdg   = $priceAed * $rate;
-
-        return $this->roundSdg($rawSdg, $step);
+        return $this->price->finalSdg($priceAed, $rateSdg ?? $this->getCurrentRateSdg(), $roundingStep ?? $this->getRoundingStepSdg());
     }
 
     /**
-     * Rounds an SDG amount up to the nearest configured step (e.g. 100 SDG).
+     * Rounds an SDG amount to the NEAREST configured step (half rounds up), same rule as PriceService::round.
      */
     public function roundSdg(int $amountSdg, ?int $step = null): int
     {
-        $roundingStep = $step ?? $this->getRoundingStepSdg();
-        if ($roundingStep <= 1) {
-            return $amountSdg;
-        }
+        return PriceService::round($amountSdg, $step ?? $this->getRoundingStepSdg());
+    }
 
-        return (int) (ceil($amountSdg / $roundingStep) * $roundingStep);
+    public function price(): PriceService
+    {
+        return $this->price;
     }
 
     /**
@@ -188,23 +185,24 @@ class PricingService
             $subtotalSdg    = $this->roundSdg($rawSubtotalSdg, $step);
         }
 
-        // 2. Discount in SDG
+        // 2. App discount: the amount AFTER the discount is rounded to the price grid and the discount is the
+        //    difference, so subtotal - discount stays on the grid and the breakdown always adds up exactly.
         $discountSdg = 0;
-        if ($discountPercent > 0) {
-            $rawDiscount = ($subtotalSdg * $discountPercent) / 100;
-            $discountSdg = (int) floor($rawDiscount);
+        if ($discountPercent > 0 && $subtotalSdg > 0) {
+            $after       = min($subtotalSdg, PriceService::roundGrid(intdiv($subtotalSdg * (100 - min(100, $discountPercent)), 100), $step));
+            $discountSdg = $subtotalSdg - $after;
         }
 
         // 3. Subtotal after discount
         $afterDiscount = max(0, $subtotalSdg - $discountSdg);
 
-        // 3b. Coupon (already computed from this same $afterDiscount by CouponType::discount; never exceeds it)
+        // 3b. Coupon (already computed from this same $afterDiscount by CouponService, on the grid; never exceeds it)
         $couponDiscountSdg = max(0, min($couponDiscountSdg, $afterDiscount));
         $afterDiscount    -= $couponDiscountSdg;
 
-        // 4. Grand Total with delivery fee, rounded to nearest step
-        $rawTotal = $afterDiscount + max(0, $deliveryFeeSdg);
-        $totalSdg = $this->roundSdg($rawTotal, $step);
+        // 4. Grand total = what the breakdown shows. No further rounding: every part is on the grid except an
+        //    admin-set delivery fee, which is added as entered.
+        $totalSdg = $afterDiscount + max(0, $deliveryFeeSdg);
 
         return [
             'subtotal_aed'     => $subtotalAed,

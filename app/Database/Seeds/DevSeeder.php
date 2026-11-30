@@ -513,7 +513,7 @@ class DevSeeder extends Seeder
 
         $rateSdg = 650;
         $discountPercent = 3;
-        $step = 100;
+        $step = \App\Services\PriceService::DEFAULT_STEP;
 
         foreach ($ordersToSeed as $oData) {
             $existing = $this->db->table('orders')->where('order_number', $oData['order_number'])->get()->getRow();
@@ -532,7 +532,7 @@ class DevSeeder extends Seeder
                 $unitAed = (int) $p['price_aed'];
                 $lineAed = $unitAed * $qty;
                 $rawUnitSdg = $unitAed * $rateSdg;
-                $unitSdg = (int) (ceil($rawUnitSdg / $step) * $step);
+                $unitSdg = \App\Services\PriceService::round($rawUnitSdg, $step);
                 $lineSdg = $unitSdg * $qty;
 
                 $subtotalAed += $lineAed;
@@ -549,7 +549,7 @@ class DevSeeder extends Seeder
             }
 
             $rawSubtotalSdg = $subtotalAed * $rateSdg;
-            $subtotalSdg = (int) (ceil($rawSubtotalSdg / $step) * $step);
+            $subtotalSdg = \App\Services\PriceService::round($rawSubtotalSdg, $step);
             $rawDiscount = ($subtotalSdg * $discountPercent) / 100;
             $discountSdg = (int) floor($rawDiscount);
             $afterDiscount = max(0, $subtotalSdg - $discountSdg);
@@ -561,7 +561,7 @@ class DevSeeder extends Seeder
             }
 
             $rawTotal = $afterDiscount + $deliveryFeeSdg;
-            $totalSdg = (int) (ceil($rawTotal / $step) * $step);
+            $totalSdg = \App\Services\PriceService::round($rawTotal, $step);
 
             // Insert order
             $this->db->table('orders')->insert([

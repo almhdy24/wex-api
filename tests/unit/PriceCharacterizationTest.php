@@ -8,30 +8,30 @@ use App\Services\PricingService;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
- * Round C 5.1: characterization of the price maths BEFORE the single price path (PriceService::finalSdg)
- * replaced round-up with round-to-nearest. These numbers describe the legacy behaviour (ceil to step);
- * the rewritten expectations live in PriceServiceTest. Kept so the change is a visible, reviewed diff.
+ * Round C 5.1: characterization of the price maths. Committed first with the LEGACY numbers (round UP to the step,
+ * commit 57c289a); after PriceService::finalSdg became the one path (round to the NEAREST step) the only changed
+ * expectations are the ones marked "legacy was" below: that diff is the reviewed behaviour change.
  *
  * @internal
  */
 final class PriceCharacterizationTest extends CIUnitTestCase
 {
     /** @return array<string,array{int,int,int,int}> */
-    public static function legacyCases(): array
+    public static function cases(): array
     {
-        // aed, rate, step, expected legacy sdg (ceil)
+        // aed, rate, step, expected sdg
         return [
             'exact multiple'        => [1234, 3000, 100, 3702000],
             'small aed'             => [37, 3000, 100, 111000],
-            'ceil at step 100'      => [1, 650, 100, 700],
+            'half rounds up'        => [1, 650, 100, 700],
             'step 5000 exact'       => [1000, 650, 5000, 650000],
-            'step 5000 rounds up'   => [1234, 3012, 5000, 3720000],
-            'step 5000 tiny price'  => [1, 650, 5000, 5000],
+            'step 5000 nearest'     => [1234, 3012, 5000, 3715000],   // legacy was 3720000 (ceil)
+            'step 5000 tiny price'  => [1, 650, 5000, 5000],          // never zero: one step
         ];
     }
 
-    /** @dataProvider legacyCases */
-    public function testLegacyConvert(int $aed, int $rate, int $step, int $expected): void
+    /** @dataProvider cases */
+    public function testConvert(int $aed, int $rate, int $step, int $expected): void
     {
         $this->assertSame($expected, (new PricingService())->convertAedToSdg($aed, $rate, $step));
     }

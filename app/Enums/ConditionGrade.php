@@ -21,6 +21,16 @@ enum ConditionGrade: string
         return array_map(static fn (self $c): string => $c->value, self::cases());
     }
 
+    public function label(): string
+    {
+        return lang('Catalog.grade_' . $this->value . '_label');
+    }
+
+    public function explain(): string
+    {
+        return lang('Catalog.grade_' . $this->value . '_explain');
+    }
+
     /** @return array<int,array{value:string,label:string,explain:string}> */
     public static function describe(): array
     {
@@ -28,8 +38,8 @@ enum ConditionGrade: string
         foreach (self::cases() as $c) {
             $out[] = [
                 'value'   => $c->value,
-                'label'   => lang('Catalog.grade_' . $c->value . '_label'),
-                'explain' => lang('Catalog.grade_' . $c->value . '_explain'),
+                'label'   => $c->label(),
+                'explain' => $c->explain(),
             ];
         }
         return $out;

@@ -316,6 +316,9 @@ class ProductService
             'stock_status'      => $product->getStockStatus($lowThreshold),
             'warranty_text'     => $product->warranty_text,
             'condition_grade'   => $product->condition_grade ?? null,
+            'condition_grade_label'   => ConditionGrade::tryFrom((string) ($product->condition_grade ?? ''))?->label(),
+            'condition_grade_explain' => ConditionGrade::tryFrom((string) ($product->condition_grade ?? ''))?->explain(),
+            'condition_notes'   => ($n = trim((string) ($product->condition_notes ?? ''))) !== '' ? $n : null,
             'warranty_days'     => isset($product->warranty_days) ? (int) $product->warranty_days : null,
             'included_items'    => is_string($product->included_items ?? null) ? (json_decode($product->included_items, true) ?: []) : [],
             'specs'             => $this->publicSpecs($product),
@@ -604,6 +607,7 @@ class ProductService
             'is_draft'          => $isDraft ? 1 : 0,
             'warranty_text'     => $data['warranty_text'] ?? null,
             'condition_grade'   => !empty($data['condition_grade']) ? (string) $data['condition_grade'] : null,
+            'condition_notes'   => isset($data['condition_notes']) && trim((string) $data['condition_notes']) !== '' ? trim((string) $data['condition_notes']) : null,
             'warranty_days'     => isset($data['warranty_days']) && $data['warranty_days'] !== '' ? (int) $data['warranty_days'] : null,
             'included_items'    => $this->includedItemsForStorage($data),
             'private_notes'     => isset($data['private_notes']) && $data['private_notes'] !== '' ? (string) $data['private_notes'] : null,
@@ -617,6 +621,7 @@ class ProductService
         ]);
 
         $this->settingService->touchPricesUpdatedAt();
+        (new PriceRecomputeService())->store((int) $id, (int) ($data['price_aed'] ?? 0));
         $this->refreshSearchText((int) $id);
 
         return $this->productModel->find($id);
@@ -654,7 +659,7 @@ class ProductService
             'type', 'category_id', 'brand_id', 'short_description', 'description',
             'condition', 'price_aed', 'warranty_text', 'stock_quantity',
             'is_active', 'is_featured', 'subcategory', 'is_draft', 'needs_review', 'compare_at_price',
-            'condition_grade', 'warranty_days', 'private_notes', 'serial_number', 'sku',
+            'condition_grade', 'condition_notes', 'warranty_days', 'private_notes', 'serial_number', 'sku',
         ];
 
         $intKeys  = ['category_id', 'price_aed', 'stock_quantity'];
@@ -672,7 +677,7 @@ class ProductService
                     $value = !empty($value) ? (int) $value : null;
                 } elseif ($key === 'warranty_days') {
                     $value = $value === null || $value === '' ? null : (int) $value;
-                } elseif (in_array($key, ['condition_grade', 'private_notes', 'serial_number', 'sku'], true)) {
+                } elseif (in_array($key, ['condition_grade', 'condition_notes', 'private_notes', 'serial_number', 'sku'], true)) {
                     $value = $value === null || trim((string) $value) === '' ? null : trim((string) $value);
                 }
                 $updateFields[$key] = $value;
@@ -719,6 +724,7 @@ class ProductService
 
             if (array_key_exists('price_aed', $updateFields)) {
                 $this->settingService->touchPricesUpdatedAt();
+                (new PriceRecomputeService())->store($id, (int) $updateFields['price_aed']);
             }
             $this->refreshSearchText($id);
             $product = $this->productModel->find($id);
@@ -915,6 +921,13 @@ class ProductService
         }
         if (isset($data['included_items']) && (!is_array($data['included_items']) || count($data['included_items']) > 30 || array_filter($data['included_items'], static fn ($i) => !is_string($i) || mb_strlen($i) > 60) !== [])) {
             $errors['included_items'] = 'قائمة المرفقات غير صالحة';
+        }
+        if (isset($data['condition_notes'])) {
+            if (!is_string($data['condition_notes']) || mb_strlen(trim($data['condition_notes'])) > 300) {
+                $errors['condition_notes'] = 'ملاحظات الحالة طويلة جدًا (300 حرف كحد أقصى)';
+            } elseif (($m = \App\Libraries\BannedPhrases::check($data['condition_notes'])) !== null) {
+                $errors['condition_notes'] = $m;
+            }
         }
         foreach (['sku' => 60, 'serial_number' => 80, 'private_notes' => 5000] as $k => $max) {
             if (isset($data[$k]) && (!is_string($data[$k]) || mb_strlen($data[$k]) > $max)) {
