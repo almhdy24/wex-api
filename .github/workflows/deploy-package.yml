@@ -186,9 +186,6 @@ jobs:
             /tmp/site/$CORE/.env
           # Production mail path, sandboxed: the real resend_api code posts to a local fake (no log driver in production).
           echo 'RESEND_API_URL = http://127.0.0.1:8025/emails' >> /tmp/site/$CORE/.env
-          rm -f /tmp/resend-capture.jsonl
-          nohup python3 scripts/ci/fake-resend.py 8025 /tmp/resend-capture.jsonl >/tmp/fake-resend.log 2>&1 &
-          sleep 1
           chmod -R 777 /tmp/site/$CORE/writable /tmp/site/uploads
           chmod 666 /tmp/site/$CORE/.env
           mkdir -p /tmp/img && cat > /tmp/img/Dockerfile <<'DOCKER'
@@ -235,7 +232,16 @@ jobs:
 
       - name: Smoke test (security, caching, first-run setup, journeys, permissions, maintenance)
         working-directory: wex-api
-        run: scripts/smoke-deploy.sh https://127.0.0.1 wex "$CORE"
+        run: |
+          rm -f /tmp/resend-capture.jsonl
+          python3 scripts/ci/fake-resend.py 8025 /tmp/resend-capture.jsonl > /tmp/fake-resend.log 2>&1 &
+          FAKE=$!
+          sleep 1
+          kill -0 "$FAKE" || { echo "fake Resend failed to start:"; cat /tmp/fake-resend.log; exit 1; }
+          rc=0
+          scripts/smoke-deploy.sh https://127.0.0.1 wex "$CORE" || rc=$?
+          kill "$FAKE" 2>/dev/null || true
+          exit $rc
 
       - name: Upgrade path (upgrade zip over the live site keeps .env, uploads and data)
         run: |
