@@ -31,9 +31,15 @@ class MailService
     /**
      * Sends an email immediately or writes it to writable/logs/emails/ depending on MAIL_DRIVER.
      */
-    public function send(string $to, string $subject, string $htmlBody, ?string $altText = null): bool
+    public function send(string $to, string $subject, string $htmlBody, ?string $altText = null, bool $sensitive = false): bool
     {
         if ($this->driver === 'log') {
+            // A mail carrying a one-time code is never written to disk in production.
+            if ($sensitive && \App\Libraries\RuntimeEnv::name() === 'production') {
+                $htmlBody = '[محتوى محجوب: رسالة تحتوي رمز تحقق]';
+                $altText  = $htmlBody;
+            }
+
             return $this->writeToLog($to, $subject, $htmlBody, $altText);
         }
 
@@ -45,7 +51,8 @@ class MailService
      */
     public function sendOtp(string $toEmail, string $code): bool
     {
-        $subject = 'رمز التحقق من ويكس تكنولوجي: ' . $code;
+        // Never put the code in the subject: subjects land in logs, notifications and lock screens.
+        $subject = 'رمز التحقق من ويكس تكنولوجي';
 
         $html = view('emails/otp', [
             'code'      => $code,
@@ -55,7 +62,16 @@ class MailService
 
         $alt = "رمز الدخول الخاص بك إلى ويكس تكنولوجي هو: {$code}\nينتهي الرمز خلال 10 دقائق.\nإذا لم تطلب هذا الرمز يمكنك تجاهل هذه الرسالة.";
 
-        return $this->send($toEmail, $subject, $html, $alt);
+        return $this->send($toEmail, $subject, $html, $alt, true);
+    }
+
+    /** Re-authentication / confirmation code for account deletion (code only in the body). */
+    public function sendDeletionOtp(string $toEmail, string $code): bool
+    {
+        $html = view('emails/account_deletion_otp', ['code' => $code]);
+        $alt  = "رمز تأكيد حذف حسابك في ويكس تكنولوجي هو: {$code}\nينتهي الرمز خلال 10 دقائق.\nإذا لم تطلب حذف الحساب فتجاهل هذه الرسالة ولن يتغير شيء.";
+
+        return $this->send($toEmail, lang('Account.otp_subject'), $html, $alt, true);
     }
 
     /**
