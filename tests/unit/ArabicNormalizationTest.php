@@ -31,7 +31,7 @@ final class ArabicNormalizationTest extends CIUnitTestCase
         ];
     }
 
-    /** @dataProvider corpus */
+    #[\PHPUnit\Framework\Attributes\DataProvider('corpus')]
     public function testCorpus(string $in, string $out): void
     {
         $this->assertSame($out, ArabicSearch::normalize($in));
@@ -41,6 +41,7 @@ final class ArabicNormalizationTest extends CIUnitTestCase
     {
         $index = ArabicSearch::index('Dell Latitude ٧٤٢٠', 'ذاكرة 16 جيجا');
         foreach (['ديل', 'دِيل', 'dell', 'لاتيتيود', 'ذاكره', 'ذاكرة', '7420'] as $q) {
+            $this->assertNotEmpty(ArabicSearch::tokens($q), "'{$q}' must produce tokens (no vacuous pass)");
             foreach (ArabicSearch::tokens($q) as $tok) {
                 $this->assertStringContainsString(' ' . $tok, $index, "query '{$q}' token '{$tok}'");
             }
