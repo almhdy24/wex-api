@@ -128,4 +128,13 @@ final class CatalogFreshnessTest extends CIUnitTestCase
         $this->assertLessThanOrEqual(5, count($f['range']['buckets']));
         $this->assertGreaterThanOrEqual(2, array_sum(array_column($f['range']['buckets'], 'count')));
     }
+
+    public function testIndexFailureDoesNotTurnASuccessfulSaveInto500(): void
+    {
+        $db = \Config\Database::connect();
+        $db->query('DROP TABLE spec_index'); // rolled back with the test transaction
+        $r = $this->adminPatch("/api/v1/admin/products/{$this->pid}", ['short_description' => 'تحديث بسيط']);
+        $r->assertStatus(200);
+        $this->assertNull($db->table('products')->select('search_text')->where('id', $this->pid)->get()->getRow()->search_text, 'row stays marked for the cron repair');
+    }
 }

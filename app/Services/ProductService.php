@@ -820,7 +820,17 @@ class ProductService
     /** Recomputes products.search_text and the spec filter index of one product. */
     public function refreshSearchText(int $productId): void
     {
-        (new CatalogIndexService())->reindexProducts([$productId]);
+        try {
+            (new CatalogIndexService())->reindexProducts([$productId]);
+        } catch (\Throwable $e) {
+            // The save already succeeded: never turn it into a 500. Leave the row marked (search_text NULL)
+            // so the cron task `search:reindex` repairs it; until then search falls back to the name.
+            log_message('error', 'catalog reindex failed for product {id}: {msg}', ['id' => $productId, 'msg' => $e->getMessage()]);
+            try {
+                $this->productModel->builder()->where('id', $productId)->update(['search_text' => null]);
+            } catch (\Throwable) {
+            }
+        }
     }
 
     /**
