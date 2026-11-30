@@ -147,6 +147,27 @@ final class CouponsTest extends CIUnitTestCase
         $this->assertSame(0, \Config\Database::connect()->table('coupon_redemptions')->where('user_id', $this->aId)->countAllResults());
     }
 
+    /** R-11: the reason for a refusal is not an oracle for code guessing. */
+    public function testRefusalsAreIndistinguishable(): void
+    {
+        $this->coupon('T-OLD2', ['ends_at' => gmdate('Y-m-d H:i:s', time() - 60)]);
+        $this->coupon('T-OFF2', ['active' => 0]);
+        $items = [['product_id' => 1, 'quantity' => 1]];
+        $msgs = [];
+        foreach (['T-OLD2', 'T-OFF2', 'T-GHOST'] as $code) {
+            $r = $this->api('POST', '/api/v1/cart/quote', null, ['items' => $items, 'coupon_code' => $code]);
+            $q = $this->json($r)['data']['coupon'];
+            $this->assertFalse($q['valid']);
+            $msgs[] = [$q['reason'], $q['message']];
+        }
+        $this->assertSame($msgs[0], $msgs[1]);
+        $this->assertSame($msgs[0], $msgs[2]);
+        // anonymous visitors never learn a minimum total either
+        $this->coupon('T-MIN2', ['min_total' => 9000000]);
+        $anon = $this->json($this->api('POST', '/api/v1/cart/quote', null, ['items' => $items, 'coupon_code' => 'T-MIN2']))['data']['coupon'];
+        $this->assertSame($msgs[0], [$anon['reason'], $anon['message']]);
+    }
+
     public function testMaxUsesIsEnforcedAcrossUsers(): void
     {
         $id = $this->coupon('T-MAX', ['max_uses' => 1]);

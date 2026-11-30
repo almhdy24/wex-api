@@ -79,7 +79,12 @@ class CouponService
         $c = $code !== null ? $this->coupons->findByCode($code) : null;
         $bad = $c === null ? CouponRejection::NotFound : $this->check($c, $userId, $subtotalSdg);
         if ($bad !== null) {
-            return ['valid' => false, 'code' => $code ?? trim($rawCode), 'discount_sdg' => 0, 'reason' => $bad->value, 'message' => $this->message($bad, $c)];
+            // R-11: unknown / inactive / expired / exhausted / used look identical (no oracle for code guessing).
+            // The minimum total is only revealed to a signed-in customer, and only for a coupon that is otherwise usable.
+            $reveal = $bad === CouponRejection::MinTotal && $userId !== null;
+            $shown  = $reveal ? $bad : CouponRejection::NotFound;
+
+            return ['valid' => false, 'code' => $code ?? trim($rawCode), 'discount_sdg' => 0, 'reason' => $shown->value, 'message' => $this->message($shown, $reveal ? $c : null)];
         }
         $d = CouponType::from((string) $c['type'])->discount((int) $c['value'], $baseSdg);
 
@@ -137,14 +142,17 @@ class CouponService
 
     private function reject(CouponRejection $r, ?array $c): never
     {
-        throw new ValidationFailedException(['coupon_code' => $this->message($r, $c)]);
+        $reveal = $r === CouponRejection::MinTotal;
+        throw new ValidationFailedException(['coupon_code' => $this->message($reveal ? $r : CouponRejection::NotFound, $reveal ? $c : null)]);
     }
 
     private function message(CouponRejection $r, ?array $c): string
     {
-        return $r === CouponRejection::MinTotal && $c !== null
-            ? lang($r->messageKey(), [number_format((int) $c['min_total'])])
-            : lang($r->messageKey());
+        if ($r === CouponRejection::MinTotal && $c !== null) {
+            return lang($r->messageKey(), [number_format((int) $c['min_total'])]);
+        }
+
+        return lang('Store.coupon_invalid'); // one generic text for every other reason
     }
 
     // ---- admin ------------------------------------------------------------------------------------------------
