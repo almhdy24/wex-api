@@ -153,6 +153,8 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         // Operational Dashboard (Admin & Staff)
         $routes->get('dashboard', 'Admin\DashboardController::index');
         $routes->get('activity', 'Admin\ActivityController::feed');
+        $routes->get('alerts', 'Admin\AlertAdminController::index');
+        $routes->get('customers', 'Admin\CustomerAdminController::index');
 
         // Orders & Payment Reviews (Staff & Admin)
         $routes->get('orders', 'Admin\OrderAdminController::index');
