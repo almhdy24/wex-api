@@ -10,7 +10,7 @@ use CodeIgniter\CLI\CLI;
 
 /**
  * Sends one test email through App\Libraries\Mailer using the active MAIL_TRANSPORT (resend_api or smtp).
- * Usage: php spark mail:test you@example.com
+ * Usage: php spark mail:test <recipient-email>
  */
 final class MailTest extends BaseCommand
 {
@@ -24,7 +24,7 @@ final class MailTest extends BaseCommand
     {
         $to = trim((string) ($params[0] ?? ''));
         if ($to === '' || filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
-            CLI::error('Usage: php spark mail:test you@example.com');
+            CLI::error('Usage: php spark mail:test <recipient-email>');
 
             return EXIT_USER_INPUT;
         }
