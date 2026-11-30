@@ -20,6 +20,7 @@ class AddUserNameSearchAndProofIndex extends Migration
 
     public function up()
     {
+        $this->db->resetDataCache(); // column/index lists may be cached from before another migration in this run
         if ($this->db->tableExists('users') && !$this->db->fieldExists('name_search', 'users')) {
             $this->forge->addColumn('users', [
                 'name_search' => ['type' => 'VARCHAR', 'constraint' => 200, 'null' => true],
@@ -40,13 +41,16 @@ class AddUserNameSearchAndProofIndex extends Migration
 
     public function down()
     {
+        $this->db->resetDataCache();
         if ($this->db->tableExists('payment_proofs') && array_key_exists(self::INDEX, $this->db->getIndexData('payment_proofs'))) {
             $this->db->DBDriver === 'SQLite3'
                 ? $this->db->query('DROP INDEX IF EXISTS ' . self::INDEX)
                 : $this->db->query('DROP INDEX ' . self::INDEX . ' ON ' . $this->db->prefixTable('payment_proofs'));
         }
         if ($this->db->tableExists('users') && $this->db->fieldExists('name_search', 'users')) {
-            $this->forge->dropColumn('users', 'name_search');
+            // plain DDL: CI's SQLite dropColumn rebuild silently keeps the column; MySQL and SQLite >= 3.35 both support this
+            $this->db->query('ALTER TABLE ' . $this->db->prefixTable('users') . ' DROP COLUMN name_search');
+            $this->db->resetDataCache();
         }
     }
 }
