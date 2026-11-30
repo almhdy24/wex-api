@@ -31,12 +31,29 @@ final class CatalogApiTest extends CIUnitTestCase
     /** @var list<int> laptop ids used by the fixtures */
     private array $lap = [];
     private string $chargerKey = '';
+    /** @var list<array<string,mixed>> */
+    private array $snapshot = [];
+
+    /** The testing DB file persists between runs: put back everything the fixtures changed. */
+    protected function tearDown(): void
+    {
+        $db = \Config\Database::connect();
+        $db->table('products')->like('slug', 'cursor-new-', 'after')->delete();
+        foreach ($this->snapshot as $row) {
+            $id = $row['id'];
+            unset($row['id']);
+            $db->table('products')->where('id', $id)->update($row);
+        }
+        (new CatalogIndexService())->rebuildAll(100);
+        parent::tearDown();
+    }
 
     protected function setUp(): void
     {
         parent::setUp();
         $db = \Config\Database::connect();
         SpecSchemaService::flush();
+        $this->snapshot = $db->table('products')->select('id, spec_data, subcategory, serial_number, private_notes, created_at, deleted_at, is_active')->get()->getResultArray();
         // the testing DB file persists between runs: restore what other tests soft-delete
         $db->table('products')->set(['deleted_at' => null])->update();
         $this->lap = array_map('intval', array_column($db->table('products')->select('id')->where('type', 'laptop')->where('is_active', 1)->orderBy('id')->get(8)->getResultArray(), 'id'));
