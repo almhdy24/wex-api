@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Database\Seeds\DatabaseSeeder;
+use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\DatabaseTestTrait;
+use CodeIgniter\Test\FeatureTestTrait;
+use Tests\Support\Concerns\StoreFixtures;
+
+/** Customer note sanitising, pickup/delivery rules and Idempotency-Key replay. @internal */
+final class OrderNotesIdempotencyTest extends CIUnitTestCase
+{
+    use DatabaseTestTrait;
+    use FeatureTestTrait;
+    use StoreFixtures;
+
+    protected $namespace   = 'App';
+    protected $migrateOnce = true;
+    protected $refresh     = false;
+    protected $seed        = DatabaseSeeder::class;
+
+    private string $a = '';
+    private string $b = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->a = $this->tokenFor($this->makeUser('on_a@example.com'));
+        $this->b = $this->tokenFor($this->makeUser('on_b@example.com'));
+        \Config\Database::connect()->table('products')->where('id', 1)->update(['stock_quantity' => 50, 'is_active' => 1]);
+    }
+
+    private function body(array $over = []): array
+    {
+        return $over + ['order_type' => 'pickup', 'contact_phone' => '0912345678', 'items' => [['product_id' => 1, 'quantity' => 1]]];
+    }
+
+    private function stock(): int
+    {
+        return (int) \Config\Database::connect()->table('products')->where('id', 1)->get()->getRow()->stock_quantity;
+    }
+
+    public function testNoteIsSanitisedAndCapped(): void
+    {
+        $note = "<script>alert(1)</script>مرحباً\x00  بكم\n\n\n\nشكراً" . str_repeat('ا', 700);
+        $r = $this->api('POST', '/api/v1/orders', $this->a, $this->body(['customer_notes' => $note]));
+        $r->assertStatus(201);
+        $n = $this->json($r)['data']['customer_note'];
+        $this->assertStringNotContainsString('<', $n);
+        $this->assertStringNotContainsString("\x00", $n);
+        $this->assertStringNotContainsString("\n\n\n", $n);
+        $this->assertLessThanOrEqual(500, mb_strlen($n));
+    }
+
+    public function testEmptyOrNonStringNoteBecomesNull(): void
+    {
+        $r = $this->api('POST', '/api/v1/orders', $this->a, $this->body(['customer_notes' => '   ']));
+        $this->assertNull($this->json($r)['data']['customer_note']);
+        $r = $this->api('POST', '/api/v1/orders', $this->a, $this->body(['customer_notes' => ['x']]));
+        $r->assertStatus(201);
+        $this->assertNull($this->json($r)['data']['customer_note']);
+    }
+
+    public function testDeliveryNeedsActiveZoneAndAddress(): void
+    {
+        $r = $this->api('POST', '/api/v1/orders', $this->a, $this->body(['order_type' => 'delivery']));
+        $r->assertStatus(422);
+        $this->assertArrayHasKey('shipping_zone_id', $this->json($r)['error']['fields']);
+        $r = $this->api('POST', '/api/v1/orders', $this->a, $this->body(['order_type' => 'delivery', 'shipping_zone_id' => 1]));
+        $r->assertStatus(422);
+        $this->assertArrayHasKey('delivery_address', $this->json($r)['error']['fields']);
+        $r = $this->api('POST', '/api/v1/orders', $this->a, $this->body(['order_type' => 'other']));
+        $r->assertStatus(422);
+    }
+
+    public function testReplayReturnsOriginalAndReservesStockOnce(): void
+    {
+        $key = 'idem-' . bin2hex(random_bytes(8));
+        $before = $this->stock();
+        $r1 = $this->api('POST', '/api/v1/orders', $this->a, $this->body(), ['Idempotency-Key' => $key]);
+        $r2 = $this->api('POST', '/api/v1/orders', $this->a, $this->body(), ['Idempotency-Key' => $key]);
+        $r1->assertStatus(201);
+        $this->assertSame($this->json($r1)['data']['order_number'], $this->json($r2)['data']['order_number']);
+        $this->assertSame($before - 1, $this->stock());
+    }
+
+    public function testSameKeyForAnotherUserIsAnotherOrder(): void
+    {
+        $key = 'idem-' . bin2hex(random_bytes(8));
+        $o1 = $this->json($this->api('POST', '/api/v1/orders', $this->a, $this->body(), ['Idempotency-Key' => $key]))['data']['order_number'];
+        $o2 = $this->json($this->api('POST', '/api/v1/orders', $this->b, $this->body(), ['Idempotency-Key' => $key]))['data']['order_number'];
+        $this->assertNotSame($o1, $o2);
+    }
+
+    public function testBadKeyIsRejected(): void
+    {
+        $r = $this->api('POST', '/api/v1/orders', $this->a, $this->body(), ['Idempotency-Key' => 'short']);
+        $r->assertStatus(422);
+        $this->assertArrayHasKey('idempotency_key', $this->json($r)['error']['fields']);
+    }
+
+    public function testUniqueIndexBlocksConcurrentDuplicate(): void
+    {
+        $key = 'idem-' . bin2hex(random_bytes(8));
+        $this->api('POST', '/api/v1/orders', $this->a, $this->body(), ['Idempotency-Key' => $key])->assertStatus(201);
+        $db = \Config\Database::connect();
+        $row = (array) $db->table('orders')->where('idempotency_key', $key)->get()->getRow();
+        unset($row['id']);
+        $row['order_number'] = 'WEX-DUP-' . random_int(1000, 9999);
+        $db->transBegin();
+        $threw = false;
+        try {
+            $db->table('orders')->insert($row);
+        } catch (\Throwable) {
+            $threw = true;
+        }
+        $db->transRollback();
+        $this->assertTrue($threw, "unique (user_id, idempotency_key) must reject a duplicate");
+    }
+}
