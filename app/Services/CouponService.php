@@ -192,7 +192,7 @@ class CouponService
             }
             throw $e;
         }
-        (new AuditLogService())->log($actorId, 'coupon_create', 'coupon', $id, ['code' => $v['code']]);
+        (new AuditLogService())->log($actorId, 'coupon_create', 'coupon', $id, ['coupon' => $v['code']]);
 
         return $this->get($id);
     }
@@ -240,7 +240,7 @@ class CouponService
             throw new ConflictException(lang('Store.coupon_has_history'));
         }
         $this->coupons->delete($id);
-        (new AuditLogService())->log($actorId, 'coupon_delete', 'coupon', $id, ['code' => $c['code']]);
+        (new AuditLogService())->log($actorId, 'coupon_delete', 'coupon', $id, ['coupon' => $c['code']]);
     }
 
     /** @param array<string,mixed> $v */

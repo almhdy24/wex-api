@@ -35,7 +35,7 @@ class AuditLogService
             'action'     => $action,
             'entity'     => $entity,
             'entity_id'  => $entityId,
-            'details'    => $details,
+            'details'    => \App\Libraries\AuditRedactor::redact($details), // never store secrets or raw bank numbers
             'ip'         => $ip,
             'created_at' => date('Y-m-d H:i:s'),
         ]);
