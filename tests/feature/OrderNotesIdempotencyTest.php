@@ -113,7 +113,7 @@ final class OrderNotesIdempotencyTest extends CIUnitTestCase
         $db->transBegin();
         $threw = false;
         try {
-            $db->table('orders')->insert($row);
+            $threw = $db->table('orders')->insert($row) === false;
         } catch (\Throwable) {
             $threw = true;
         }
