@@ -530,13 +530,14 @@ class OrderService
      *
      * @return int Count of newly expired orders
      */
-    public function expireOverdueOrders(): int
+    public function expireOverdueOrders(int $limit = 100): int
     {
         $nowStr = gmdate('Y-m-d H:i:s');
         $overdueOrders = $this->orders
             ->where('status', Wex::ORDER_STATUS_PENDING_PAYMENT)
             ->where('lock_expires_at <', $nowStr)
-            ->findAll();
+            ->orderBy('id', 'ASC')
+            ->findAll(max(1, $limit));
 
         $count = 0;
         foreach ($overdueOrders as $order) {

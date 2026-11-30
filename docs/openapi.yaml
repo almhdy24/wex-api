@@ -5057,6 +5057,25 @@ paths:
         '403': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/hosting/status:
+    get:
+      operationId: adminHosting_status
+      summary: "Hosting budget: disk (80% warn, 90% blocks uploads), email, cron tick, queues, media"
+      tags: [admin-hosting]
+      description: "Roles: admin. data: disk{used_mb,budget_mb,percent,state ok|warning|blocked}, email{...}, cron{last_tick_at,stale,last_duration_s,budget_s,resume,skipped,task_seconds}, queues{email_pending,push_pending,reindex_pending,images_pending}, media."
+      x-routes-line: 306
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
   /api/v1/admin/media:
     get:
       operationId: adminMedia_index

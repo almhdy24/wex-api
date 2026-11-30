@@ -54,6 +54,11 @@ class SetupStatusService
             $add('cron_stale', 'المهام الدورية (cron) متوقفة: حذف الحسابات المجدول وتنظيف البيانات لا يعملان', false, '/admin/settings');
         }
 
+        $disk = (new HostingBudgetService())->disk();
+        if ($disk['percent'] >= HostingBudgetService::WARN_PERCENT) {
+            $add('disk_warning', lang('Hosting.disk_warning') . ' (' . $disk['percent'] . '%)', false, '/admin/hosting');
+        }
+
         $requiredMissing = array_filter($missing, static fn ($m) => $m['required']);
 
         return ['complete' => $requiredMissing === [], 'missing' => $missing];

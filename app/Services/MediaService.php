@@ -76,6 +76,8 @@ class MediaService
                 if ($isNew) {
                     $this->audit->log($userId, 'media_uploaded', 'media', (int) $row['id'], ['bytes' => (int) $row['bytes']], $ip);
                 }
+            } catch (\App\Exceptions\DiskBudgetExceededException $e) {
+                throw $e; // storage is full: stop the batch
             } catch (ApiException $e) {
                 if ($e->getStatusCode() === 507 || $e->getStatusCode() === 413) {
                     throw $e; // budget or size limit: stop the whole batch
@@ -114,7 +116,9 @@ class MediaService
             throw new ValidationFailedException(['files' => $m], $m);
         }
 
+        HostingBudgetService::assertCanStore();
         $stored = $this->images->storeProductImage($file, 'media');
+        HostingBudgetService::noteWritten((int) ($stored['bytes'] ?? 0));
         $row = [
             'kind'          => 'image',
             'original_path' => $stored['path'],

@@ -253,6 +253,7 @@ class PromotionService
         if ($file->getSize() > PromotionRules::MAX_IMAGE_BYTES) {
             throw new ValidationFailedException(['image' => 'حجم الصورة يجب ألا يزيد عن 600 كيلوبايت']);
         }
+        HostingBudgetService::assertCanStore();
         $stored = (new ImageService())->storePromoImage($file);
         $this->model->update($id, ['image_path' => $stored, 'media_id' => null, 'updated_at' => $this->now()]);
 

@@ -80,7 +80,9 @@ class ProductImageAdminController extends BaseApiController
                 continue;
             }
 
+            \App\Services\HostingBudgetService::assertCanStore();
             $stored = $this->imageService->storeProductImage($file);
+            \App\Services\HostingBudgetService::noteWritten((int) ($stored['bytes'] ?? 0));
 
             $isPrimary = !$hasPrimary ? 1 : 0;
             if ($isPrimary) {

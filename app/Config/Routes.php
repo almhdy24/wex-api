@@ -303,6 +303,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->get('settings', 'Admin\SettingAdminController::index', ['filter' => 'role:admin']);
         $routes->patch('settings', 'Admin\SettingAdminController::update', ['filter' => 'role:admin']);
         $routes->get('setup-status', 'Admin\SettingAdminController::setupStatus', ['filter' => 'role:admin']);
+        $routes->get('hosting/status', 'Admin\HostingAdminController::status', ['filter' => 'role:admin']);
         $routes->get('email/status', 'Admin\EmailAdminController::status', ['filter' => 'role:admin']);
         $routes->post('email/test', 'Admin\EmailAdminController::test', ['filter' => 'role:admin']);
 

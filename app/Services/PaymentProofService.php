@@ -119,6 +119,7 @@ class PaymentProofService
         $db = Database::connect();
 
         try {
+            HostingBudgetService::assertCanStore();
             $relativePath = $this->imageService->savePaymentProof($uploadedFile);
 
             $db->resetTransStatus(); // a rollback earlier in this process leaves the strict-mode flag false
