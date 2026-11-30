@@ -2,7 +2,12 @@
 
 namespace App\Controllers\Api\V1;
 
+use App\Libraries\HttpCache;
 use App\Presenters\PublicProductPresenter;
+use App\Services\CatalogService;
+use App\Validation\Catalog\CompareRequest;
+use App\Validation\Catalog\ProductFilterRequest;
+use App\Validation\Catalog\ProductListRequest;
 use App\Services\ProductService;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -15,45 +20,74 @@ use CodeIgniter\HTTP\ResponseInterface;
 class ProductController extends BaseApiController
 {
     protected ProductService $productService;
+    protected CatalogService $catalog;
 
     public function __construct(?ProductService $productService = null)
     {
         $this->productService = $productService ?? new ProductService();
+        $this->catalog = new CatalogService($this->productService);
     }
 
     /**
      * GET /api/v1/products
      *
-     * Whitelists query filters and sorting params.
+     * Filters: type, category, brand, condition, min/max_price_sdg, featured, in_stock, deal, q,
+     * spec[key]=v. Sort: newest|price_asc|price_desc|featured.
+     * Paging: legacy page/per_page, or cursor mode (`cursor` and/or `limit`, max 50).
      */
     public function index(): ResponseInterface
     {
-        [$page, $perPage] = $this->getPaginationParams();
+        $req = ProductListRequest::validated($this->request->getGet());
 
-        $allowedFilterKeys = [
-            'type', 'category', 'brand', 'condition',
-            'min_price_sdg', 'max_price_sdg',
-            'featured', 'in_stock', 'deal', 'q', 'sort',
-        ];
-
-        $filters = [];
-        foreach ($allowedFilterKeys as $key) {
-            $val = $this->request->getGet($key);
-            if ($val !== null && $val !== '') {
-                $filters[$key] = $val;
+        if ($req['cursor_mode']) {
+            $r = $this->productService->listPublicProductsCursor($req, $req['cursor'], $req['limit'] ?? 20);
+            $meta = ['limit' => $req['limit'] ?? 20, 'next_cursor' => $r['next_cursor'], 'has_more' => $r['has_more']];
+            if ($r['total'] !== null) {
+                $meta['total'] = $r['total'];
             }
+            $res = $this->respondSuccess(PublicProductPresenter::presentCollection($r['items']), 'قائمة الأجهزة والمنتجات', 200, $meta);
+
+            return HttpCache::apply($this->request, $res, 60);
         }
 
-        $result = $this->productService->listPublicProducts($filters, $page, $perPage);
-        $presentedItems = PublicProductPresenter::presentCollection($result['items']);
-
-        return $this->respondPaginated(
-            items: $presentedItems,
+        [$page, $perPage] = $this->getPaginationParams();
+        $result = $this->productService->listPublicProducts($req, $page, $perPage);
+        $res = $this->respondPaginated(
+            items: PublicProductPresenter::presentCollection($result['items']),
             page: $page,
             perPage: $perPage,
             total: $result['total'],
             message: 'قائمة الأجهزة والمنتجات'
         );
+
+        return HttpCache::apply($this->request, $res, 60);
+    }
+
+    /** GET /api/v1/products/facets?category=&type=&spec[ram]=16 ... */
+    public function facets(): ResponseInterface
+    {
+        $req = ProductFilterRequest::validated($this->request->getGet());
+        $res = $this->respondSuccess($this->catalog->facets($req), 'فلاتر المنتجات');
+
+        return HttpCache::apply($this->request, $res, 60);
+    }
+
+    /** GET /api/v1/products/compare?ids=1,2,3 */
+    public function compare(): ResponseInterface
+    {
+        $req = CompareRequest::validated($this->request->getGet());
+        $res = $this->respondSuccess($this->catalog->compare($req['ids']), 'مقارنة المنتجات');
+
+        return HttpCache::apply($this->request, $res, 60);
+    }
+
+    /** GET /api/v1/products/{slug}/related?limit= */
+    public function related(string $slug): ResponseInterface
+    {
+        $limit = (int) $this->request->getGet('limit');
+        $res = $this->respondSuccess($this->catalog->related($slug, $limit > 0 ? $limit : 8), 'منتجات مشابهة');
+
+        return HttpCache::apply($this->request, $res, 120);
     }
 
     /**

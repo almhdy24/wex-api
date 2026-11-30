@@ -55,7 +55,7 @@ class CorsFilter implements FilterInterface
             $response->setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
             $response->setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Request-Id, Accept, Accept-Language, X-Requested-With, Idempotency-Key');
             $response->setHeader('Access-Control-Expose-Headers', 'Retry-After, X-Request-Id, Date');
-            $response->setHeader('Vary', 'Origin');
+            $response->hasHeader('Vary') ? $response->appendHeader('Vary', 'Origin') : $response->setHeader('Vary', 'Origin');
         }
 
         return $response;

@@ -88,6 +88,10 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('promotions', 'PromotionController::index');
     $routes->post('promotions/(:num)/events', 'PromotionController::event/$1', ['filter' => 'throttle:60,60,promo_event']);
     $routes->get('products', 'ProductController::index');
+    $routes->get('products/facets', 'ProductController::facets', ['filter' => 'throttle:120,60,catalog_facets']);
+    $routes->get('products/compare', 'ProductController::compare', ['filter' => 'throttle:120,60,catalog_compare']);
+    $routes->get('products/(:segment)/related', 'ProductController::related/$1');
+    $routes->get('search/suggestions', 'SearchController::suggestions', ['filter' => 'throttle:60,60,search_suggest']);
     $routes->get('products/(:segment)', 'ProductController::show/$1');
     $routes->get('shipping-zones', 'ShippingZoneController::index');
 

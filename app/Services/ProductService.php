@@ -116,7 +116,7 @@ class ProductService
     }
 
     /** @param list<Product> $products */
-    protected function formatList(array $products): array
+    public function formatList(array $products): array
     {
         $rateSdg       = $this->pricingService->getCurrentRateSdg();
         $rateUpdatedAt = $this->pricingService->getRateUpdatedAt();
