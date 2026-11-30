@@ -57,10 +57,13 @@ class SpecCatalogService
 
     public function updateType(int $id, array $d): array
     {
-        $this->type($id);
+        $cur = $this->type($id);
         if ($d !== []) {
             $this->types->update($id, $d);
             SpecSchemaService::flush();
+            if (array_key_exists('is_active', $d) || array_key_exists('label_ar', $d)) {
+                $this->reindexCategory((int) $cur['category_id']);
+            }
         }
         return $this->type($id);
     }
@@ -172,7 +175,7 @@ class SpecCatalogService
         }
         if ($d !== []) {
             $this->fields->update($id, $d);
-            if (array_key_exists('is_private', $d) || array_key_exists('is_active', $d) || array_key_exists('label_ar', $d)) {
+            if (array_key_exists('is_private', $d) || array_key_exists('is_active', $d) || array_key_exists('label_ar', $d) || array_key_exists('searchable', $d) || array_key_exists('filterable', $d) || array_key_exists('visible_when', $d)) {
                 // public specs / search text are derived from the schema: reindex the category
                 $this->reindexCategory((int) $cur['category_id']);
             }
@@ -222,8 +225,7 @@ class SpecCatalogService
     public function reindexCategory(int $categoryId): void
     {
         SpecSchemaService::flush();
-        $this->products()->builder()->where('category_id', $categoryId)->update(['search_text' => null]);
-        (new ProductService())->reindexPending(self::REINDEX_INLINE);
+        (new CatalogIndexService())->invalidate(['category_id' => $categoryId], true, self::REINDEX_INLINE);
     }
 
     public function deleteField(int $id): void

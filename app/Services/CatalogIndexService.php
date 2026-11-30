@@ -104,4 +104,31 @@ class CatalogIndexService
 
         return $total;
     }
+
+    /**
+     * Marks products stale after a taxonomy/schema change: search_text is cleared (the catalog search then
+     * only matches the product name, so no outdated or newly private text stays searchable) and, when the
+     * schema changed, their spec_index rows are dropped. The first $inline products are rebuilt now, the
+     * rest by the cron task `search:reindex`.
+     *
+     * @param array<string,mixed> $where products column => value
+     */
+    public function invalidate(array $where, bool $dropSpecIndex, int $inline = 40): void
+    {
+        $this->products->builder()->where($where)->update(['search_text' => null]);
+        if ($dropSpecIndex) {
+            $this->index->builder()->whereIn('product_id', static function ($b) use ($where) {
+                return $b->select('id')->from('products')->where($where);
+            })->delete();
+        }
+        $this->reindexPending($inline);
+    }
+
+    /** Rebuilds up to $limit products whose search_text was cleared (NULL). */
+    public function reindexPending(int $limit = 100): int
+    {
+        $rows = $this->products->withDeleted()->select('id')->where('search_text', null)->limit($limit)->findAll();
+
+        return $this->reindexProducts(array_map(static fn ($r) => (int) $r->id, $rows));
+    }
 }

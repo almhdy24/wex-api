@@ -110,6 +110,9 @@ class BrandAdminController extends BaseApiController
         if (!empty($updateFields)) {
             $updateFields['updated_at'] = gmdate('Y-m-d H:i:s');
             $this->brandModel->update($id, $updateFields);
+            if (isset($updateFields['name'])) {
+                (new \App\Services\CatalogIndexService())->invalidate(['brand_id' => $id], false);
+            }
             \App\Libraries\AdminAudit::log($this->request, $this->currentUser(), 'brand_updated', 'brand', $id, ['changes' => $updateFields]);
             $brand = $this->brandModel->find($id);
         }

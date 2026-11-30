@@ -112,6 +112,9 @@ class CategoryAdminController extends BaseApiController
         if (!empty($updateFields)) {
             $updateFields['updated_at'] = gmdate('Y-m-d H:i:s');
             $this->categoryModel->update($id, $updateFields);
+            if (isset($updateFields['name_ar']) || isset($updateFields['name_en'])) {
+                (new \App\Services\CatalogIndexService())->invalidate(['category_id' => $id], false);
+            }
             \App\Libraries\AdminAudit::log($this->request, $this->currentUser(), 'category_updated', 'category', $id, ['changes' => $updateFields]);
             $category = $this->categoryModel->find($id);
         }

@@ -814,9 +814,7 @@ class ProductService
     /** Rebuilds search_text and spec_index for up to $limit products whose index was cleared (NULL). */
     public function reindexPending(int $limit = 100): int
     {
-        $rows = $this->productModel->withDeleted()->select('id')->where('search_text', null)->limit($limit)->findAll();
-
-        return (new CatalogIndexService())->reindexProducts(array_map(static fn ($r) => (int) $r->id, $rows));
+        return (new CatalogIndexService())->reindexPending($limit);
     }
 
     /** Recomputes products.search_text and the spec filter index of one product. */
