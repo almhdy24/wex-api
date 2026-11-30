@@ -68,6 +68,9 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->delete('(:num)', 'AlertController::delete/$1');
     });
 
+    // Coupons (Authenticated, rate limited: stops code guessing)
+    $routes->post('coupons/validate', 'CouponController::check', ['filter' => ['auth', 'throttle:20,60,coupon_validate']]);
+
     // In-App Notifications (Authenticated)
     $routes->group('notifications', ['filter' => 'auth'], static function (RouteCollection $routes) {
         $routes->get('/', 'NotificationController::index');
@@ -201,6 +204,13 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->patch('pages/(:num)', 'Admin\PageAdminController::update/$1');
         $routes->delete('pages/(:num)', 'Admin\PageAdminController::delete/$1');
         $routes->patch('pages/(:num)/toggle', 'Admin\PageAdminController::toggle/$1');
+
+        // Coupons (Admin only)
+        $routes->get('coupons', 'Admin\CouponAdminController::index', ['filter' => 'role:admin']);
+        $routes->post('coupons', 'Admin\CouponAdminController::create', ['filter' => 'role:admin']);
+        $routes->get('coupons/(:num)', 'Admin\CouponAdminController::show/$1', ['filter' => 'role:admin']);
+        $routes->patch('coupons/(:num)', 'Admin\CouponAdminController::update/$1', ['filter' => 'role:admin']);
+        $routes->delete('coupons/(:num)', 'Admin\CouponAdminController::delete/$1', ['filter' => 'role:admin']);
 
         // Promotions (Admin only)
         $routes->get('promotions', 'Admin\PromotionAdminController::index', ['filter' => 'role:admin']);

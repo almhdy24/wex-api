@@ -34,6 +34,9 @@ class OrderModel extends Model
         'cancelled_reason',
         'ticker_hidden',
         'idempotency_key',
+        'coupon_id',
+        'coupon_code',
+        'coupon_discount_sdg',
     ];
 
     protected $useTimestamps = true;

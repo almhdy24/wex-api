@@ -29,6 +29,9 @@ use Config\Wex;
  */
 class OrderService
 {
+    /** Customer order note cap (characters), after sanitising. */
+    public const NOTE_MAX = 500;
+
     protected OrderModel $orders;
     protected OrderItemModel $orderItems;
     protected OrderEventModel $orderEvents;
@@ -40,6 +43,7 @@ class OrderService
     protected SettingService $settingService;
     protected NotificationService $notificationService;
     protected PaymentAccountService $paymentAccountService;
+    protected CouponService $couponService;
 
     public function __construct(
         ?OrderModel $orders = null,
@@ -52,7 +56,8 @@ class OrderService
         ?PricingService $pricingService = null,
         ?SettingService $settingService = null,
         ?NotificationService $notificationService = null,
-        ?PaymentAccountService $paymentAccountService = null
+        ?PaymentAccountService $paymentAccountService = null,
+        ?CouponService $couponService = null
     ) {
         $this->orders                = $orders ?? new OrderModel();
         $this->orderItems            = $orderItems ?? new OrderItemModel();
@@ -65,6 +70,7 @@ class OrderService
         $this->settingService        = $settingService ?? new SettingService();
         $this->notificationService   = $notificationService ?? new NotificationService();
         $this->paymentAccountService = $paymentAccountService ?? new PaymentAccountService();
+        $this->couponService         = $couponService ?? new CouponService();
     }
 
     /**
@@ -139,7 +145,12 @@ class OrderService
             $deliveryFeeSdg = (int) $shippingZone->fee_sdg;
         }
 
-        $customerNote = isset($data['customer_notes']) ? mb_substr(trim((string) $data['customer_notes']), 0, 500) : null;
+        $couponCode = isset($data['coupon_code']) && is_string($data['coupon_code']) && trim($data['coupon_code']) !== ''
+            ? $data['coupon_code'] : null;
+
+        $customerNote = isset($data['customer_notes']) && is_scalar($data['customer_notes'])
+            ? (\App\Validation\Store\StoreRequest::cleanText((string) $data['customer_notes'], self::NOTE_MAX, true) ?: null)
+            : null;
 
         // Consolidate duplicate products if any
         $consolidatedItems = [];
@@ -250,6 +261,21 @@ class OrderService
                 subtotalSdg: $subtotalSdg
             );
 
+            // Coupon: claims a use under the coupon row lock inside THIS transaction (rolled back with the order).
+            $coupon = null;
+            if ($couponCode !== null) {
+                $coupon = $this->couponService->redeem($couponCode, $userId, $totals['subtotal_sdg'], $totals['subtotal_sdg'] - $totals['discount_sdg']);
+                $totals = $this->pricingService->calculateOrderTotals(
+                    subtotalAed: $subtotalAed,
+                    rateSdg: $rateSdg,
+                    discountPercent: $discountPercent,
+                    deliveryFeeSdg: $deliveryFeeSdg,
+                    roundingStep: $roundingStep,
+                    subtotalSdg: $subtotalSdg,
+                    couponDiscountSdg: $coupon['discount_sdg']
+                );
+            }
+
             // Compute price lock expiry time
             $lockHours = (int) $this->settingService->get('lock_hours', 4);
             $nowTime = time();
@@ -275,6 +301,9 @@ class OrderService
                 'discount_sdg'                  => $totals['discount_sdg'],
                 'delivery_fee_sdg'              => $totals['delivery_fee_sdg'],
                 'total_sdg'                     => $totals['total_sdg'],
+                'coupon_id'                     => $coupon['coupon_id'] ?? null,
+                'coupon_code'                   => $coupon['code'] ?? null,
+                'coupon_discount_sdg'           => $totals['coupon_discount_sdg'],
                 'lock_expires_at'               => $lockExpiresAt,
                 'idempotency_key'               => $idempotencyKey,
                 'created_at'                    => gmdate('Y-m-d H:i:s', $nowTime),
@@ -282,6 +311,9 @@ class OrderService
             ]);
 
             $orderId = $this->orders->insert($order);
+            if ($coupon !== null) {
+                $this->couponService->recordRedemption($coupon['coupon_id'], $userId, (int) $orderId, $totals['coupon_discount_sdg']);
+            }
 
             // Insert Order Items
             foreach ($orderItemsToInsert as $itemData) {
@@ -768,6 +800,8 @@ class OrderService
             'subtotal_aed'                  => (int) $order->subtotal_aed,
             'subtotal_sdg'                  => (int) $order->subtotal_sdg,
             'discount_sdg'                  => (int) $order->discount_sdg,
+            'coupon_code'                   => $order->coupon_code ?? null,
+            'coupon_discount_sdg'           => (int) ($order->coupon_discount_sdg ?? 0),
             'delivery_fee_sdg'              => (int) $order->delivery_fee_sdg,
             'total_sdg'                     => (int) $order->total_sdg,
             'lock_expires_at'               => gmdate('Y-m-d\TH:i:s\Z', $expiresAt),
@@ -1402,6 +1436,9 @@ class OrderService
      */
     protected function restoreStockForOrder(int $orderId): void
     {
+        // A cancelled/expired order gives its coupon use back (once; idempotent).
+        $this->couponService->releaseForOrder($orderId);
+
         $items = $this->orderItems->where('order_id', $orderId)->findAll();
         $db = Database::connect();
         $now = gmdate('Y-m-d H:i:s');

@@ -27,7 +27,7 @@ class CartQuoteService
      * @param array<int,array{product_id:int,quantity:int}> $items
      * @return array<string,mixed>
      */
-    public function quote(array $items, string $deliveryType = 'pickup', ?int $zoneId = null): array
+    public function quote(array $items, string $deliveryType = 'pickup', ?int $zoneId = null, ?string $couponCode = null, ?int $userId = null): array
     {
         $consolidated = [];
         foreach ($items as $i) {
@@ -77,11 +77,21 @@ class CartQuoteService
         }
         $t = $this->pricing->calculateOrderTotals($subAed, $rate, $pct, $fee, $step, $subSdg);
 
+        $coupon = null;
+        if ($couponCode !== null && trim($couponCode) !== '') {
+            $coupon = (new CouponService())->preview($couponCode, $userId, $t['subtotal_sdg'], $t['subtotal_sdg'] - $t['discount_sdg']);
+            if ($coupon['valid']) {
+                $t = $this->pricing->calculateOrderTotals($subAed, $rate, $pct, $fee, $step, $subSdg, $coupon['discount_sdg']);
+            }
+        }
+
         return [
             'items'            => $lines,
             'subtotal_sdg'     => $t['subtotal_sdg'],
             'discount_percent' => $pct,
             'discount_sdg'     => $t['discount_sdg'],
+            'coupon'           => $coupon,
+            'coupon_discount_sdg' => $t['coupon_discount_sdg'],
             'delivery_fee_sdg' => $t['delivery_fee_sdg'],
             'total_sdg'        => $t['total_sdg'],
         ];

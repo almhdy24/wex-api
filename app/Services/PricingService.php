@@ -177,7 +177,8 @@ class PricingService
         int $discountPercent,
         int $deliveryFeeSdg,
         ?int $roundingStep = null,
-        ?int $subtotalSdg = null
+        ?int $subtotalSdg = null,
+        int $couponDiscountSdg = 0
     ): array {
         $step = $roundingStep ?? $this->getRoundingStepSdg();
 
@@ -197,6 +198,10 @@ class PricingService
         // 3. Subtotal after discount
         $afterDiscount = max(0, $subtotalSdg - $discountSdg);
 
+        // 3b. Coupon (already computed from this same $afterDiscount by CouponType::discount; never exceeds it)
+        $couponDiscountSdg = max(0, min($couponDiscountSdg, $afterDiscount));
+        $afterDiscount    -= $couponDiscountSdg;
+
         // 4. Grand Total with delivery fee, rounded to nearest step
         $rawTotal = $afterDiscount + max(0, $deliveryFeeSdg);
         $totalSdg = $this->roundSdg($rawTotal, $step);
@@ -205,6 +210,7 @@ class PricingService
             'subtotal_aed'     => $subtotalAed,
             'subtotal_sdg'     => $subtotalSdg,
             'discount_sdg'     => $discountSdg,
+            'coupon_discount_sdg' => $couponDiscountSdg,
             'delivery_fee_sdg' => max(0, $deliveryFeeSdg),
             'total_sdg'        => $totalSdg,
         ];

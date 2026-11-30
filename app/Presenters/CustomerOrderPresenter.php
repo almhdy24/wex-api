@@ -102,6 +102,8 @@ class CustomerOrderPresenter
             'app_discount_percent_snapshot' => (int) ($arr['app_discount_percent_snapshot'] ?? 0),
             'subtotal_sdg'                  => (int) ($arr['subtotal_sdg'] ?? 0),
             'discount_sdg'                  => (int) ($arr['discount_sdg'] ?? 0),
+            'coupon_code'                   => $arr['coupon_code'] ?? null,
+            'coupon_discount_sdg'           => (int) ($arr['coupon_discount_sdg'] ?? 0),
             'delivery_fee_sdg'              => (int) ($arr['delivery_fee_sdg'] ?? 0),
             'shipping_fee_sdg'              => (int) ($arr['delivery_fee_sdg'] ?? 0),
             'total_sdg'                     => (int) ($arr['total_sdg'] ?? 0),
