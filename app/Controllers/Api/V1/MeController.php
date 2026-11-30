@@ -171,15 +171,4 @@ class MeController extends BaseApiController
             'تم إلغاء ربط حساب Google بنجاح'
         );
     }
-
-    /**
-     * DELETE /api/v1/me (legacy, kept for the web until it moves to /account/request-deletion).
-     * Runs the same purge routine as the scheduled job, immediately.
-     */
-    public function delete(): ResponseInterface
-    {
-        (new \App\Services\AccountPurgeService())->purgeUser((int) $this->getCurrentUser()->id);
-
-        return $this->respondSuccess(null, lang('Api.account_deleted'));
-    }
 }

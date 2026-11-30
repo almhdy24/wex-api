@@ -42,7 +42,8 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->patch('preferences', 'MeController::updatePreferences');
         $routes->post('link-google', 'MeController::linkGoogle');
         $routes->post('unlink-google', 'MeController::unlinkGoogle');
-        $routes->delete('/', 'MeController::delete');
+        // Legacy path now delegates to the re-auth + grace-period flow (SEC-02); body needs {code} or {id_token}.
+        $routes->delete('/', 'AccountController::requestDeletion', ['filter' => 'throttle:10,600,acct_del']);
     });
 
     // Account deletion and data rights. Public pair = web /delete-account for users who cannot open the app.

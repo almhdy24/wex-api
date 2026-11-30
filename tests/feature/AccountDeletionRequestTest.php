@@ -235,18 +235,24 @@ final class AccountDeletionRequestTest extends CIUnitTestCase
         $this->assertSame(0, \Config\Database::connect()->table('otp_codes')->where('email', 'delete:del_staff2@example.com')->countAllResults());
     }
 
-    public function testLegacyDeleteMePurgesTheSameWay(): void
+    /** SEC-02: DELETE /me no longer purges on an access token alone. */
+    public function testLegacyDeleteMeRequiresReauthAndOnlySchedules(): void
     {
         [$u, $t] = $this->fresh('leg');
         $f = $this->seedFootprint($u, 'leg');
-        $this->api('DELETE', 'api/v1/me', $t)->assertStatus(200);
+        $this->api('DELETE', 'api/v1/me', $t)->assertStatus(422);
         foreach ($this->footprintCounts($f) as $table => $n) {
-            $this->assertSame(0, $n, $table);
+            $this->assertGreaterThan(0, $n, "$table must survive an un-reauthenticated DELETE /me");
         }
-        $this->assertFileDoesNotExist($f['proof_file']);
         $row = $this->row((int) $u->id);
-        $this->assertSame(0, (int) $row['is_active']);
-        $this->assertNotNull($row['purged_at']);
+        $this->assertNull($row['purged_at']);
+        $this->assertSame(1, (int) $row['is_active']);
+    }
+
+    public function testStaffCannotUseLegacyDeleteMe(): void
+    {
+        $admin = $this->makeUser('del_admin_legacy@example.com', 'admin');
+        $this->api('DELETE', 'api/v1/me', $this->tokenFor($admin), ['code' => '123456'])->assertStatus(403);
     }
 
     /** @return array{0:array,1:string} */
