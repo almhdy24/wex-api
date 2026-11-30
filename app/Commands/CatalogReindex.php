@@ -18,6 +18,12 @@ class CatalogReindex extends BaseCommand
 
     public function run(array $params)
     {
+        // one run at a time (cron overlap / double invocation); the lock is released when the process exits
+        $lock = fopen(WRITEPATH . 'cache/catalog-reindex.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            CLI::write('another run is in progress, skipping');
+            return;
+        }
         SpecSchemaService::flush();
         $n = (new CatalogIndexService())->rebuildAll(200);
         CLI::write("products reindexed: {$n}");

@@ -22,6 +22,12 @@ class ImagesVariants extends BaseCommand
 
     public function run(array $params)
     {
+        // one run at a time (cron overlap / double invocation); the lock is released when the process exits
+        $lock = fopen(WRITEPATH . 'cache/images-variants.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            CLI::write('another run is in progress, skipping');
+            return;
+        }
         $force = array_key_exists('force', $params) || CLI::getOption('force') !== null;
         $model = new ProductImageModel();
         $svc   = new ImageService();
