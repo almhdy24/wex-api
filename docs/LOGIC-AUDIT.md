@@ -56,13 +56,14 @@ Proof: `tests/unit/OrderStateMachineTest.php` (all 64 from/to pairs against the 
 
 Error contract `ErrorContractTest`, `tests/error_contract_check.php`; spec validation `SpecValidatorTest`, `SpecEngineTest`; search normaliser `ArabicNormalizationTest`, `ArabicSearchTest`; deletion/purge `AccountDeletionRequestTest`, `AccountDeletionTest`, `AccountPurgeTest`, `AccountExportTest`; reviewer account `ReviewerAccountTest`; N+1 guards `QueryCountTest`; uploads `UploadSafetyTest`, `ImageUploadHardeningTest`; CORS/cookie CSRF/throttles `SecurityHardeningTest`.
 
-## 7. Logic gaps found (not fixed here; need an owner decision or a larger change)
+## 7. Logic gaps (status after the Phase 1 review round)
 
-- G1 (medium): `PATCH /admin/orders/{no}/status` can move `payment_review -> confirmed` (and cancel) without going through proof review: the proof row stays `pending`, no `payment_approved` event or payment email. The review endpoint is the intended path. Fix idea: make PATCH refuse `confirmed` while a pending proof exists, or approve the proof as part of it.
-- G2 (low): `confirmed -> completed` is allowed directly (skips `ready_for_pickup`/`out_for_delivery`); fine for walk-in sales, but the customer gets no "ready" notification.
-- G3 (medium): `payment_review` orders never expire by themselves (only `pending_payment` does); stock stays reserved until staff act. `reset-orphan` only handles reviews without a pending proof. Consider a reminder to staff or an upper bound.
-- G4 (low): idempotency replay returns the original order even if the replayed body differs (no payload hash comparison).
-- G5 (low): customers cannot cancel once a proof is uploaded (`payment_review`); only staff can. Product decision.
-- G6 (low): no refund state or ledger: cancelling a `confirmed` order restores stock but money movement is outside the system.
-- G7 (low, convention): order statuses are `Config\Wex` string constants, not a PHP 8.1 backed enum (other domains already use enums). The transition table above is test-locked, so converting later is mechanical.
-- G8 (info): product price is read before the atomic stock UPDATE without `FOR UPDATE`; a price edit racing a checkout gets the old or new price, always snapshotted consistently on the order.
+- G1 FIXED (R-04): the status PATCH refuses `payment_review -> confirmed` unless an approved proof exists; cancelling closes pending proofs. Proof: `OrderLockAndTransitionTest::testPatchCannotConfirmWithoutApprovedProofAndCancelClosesPendingProof`.
+- G2 (low, open): `confirmed -> completed` is allowed directly (walk-in sales); the customer gets no "ready" notification.
+- G3 FIXED (R-05): `payment_review` orders unanswered for `review_sla_hours` (default 72) are cancelled by cron task `orders:review-timeout` (stock, coupon released, proof closed); one account can hold at most `max_open_orders` (default 10) unpaid orders. Proof: `OrderLockAndTransitionTest::testReviewLeftUnansweredPastTheSlaIsCancelledAndStockReleased`, `OrderNotesIdempotencyTest::testOpenUnpaidOrdersAreCapped`.
+- G4 FIXED (R-06): the request body is fingerprinted (`orders.idempotency_hash`); the same key with another body returns 409 `IDEMPOTENCY_KEY_REUSED`; replays carry `Idempotent-Replayed: true`; `/reorder` accepts the header too. Proof: `OrderNotesIdempotencyTest::testReplayAddsHeaderAndDifferentBodyIsRejected`.
+- G5 (low, open): customers cannot cancel once a proof is uploaded (`payment_review`); product decision.
+- G6 (low, open): no refund state or ledger.
+- G7 (low, open): order statuses are `Config\Wex` string constants, not a PHP 8.1 enum; the table above is test-locked.
+- G8 (info): product price is read before the atomic stock UPDATE without `FOR UPDATE`; always snapshotted consistently on the order.
+- G9 FIXED (R-03): account purge defers while an order is confirmed/ready/out for delivery, cancels unpaid orders through OrderService first, and retention only reduces completed/cancelled/expired orders. Proof: `AccountPurgeTest::testPurgeIsDeferredWhileAnOrderIsBeingFulfilled`, `testUnpaidOrdersAreCancelledWithStockRestored`, `testReduceOnlyTouchesFinishedOrders`.

@@ -327,6 +327,10 @@ class AuthController extends BaseApiController
      */
     protected function shouldReturnRefreshToken(): bool
     {
+        // SEC-12: a browser always sends Origin; script-readable refresh tokens are never handed to it.
+        if ($this->request->getHeaderLine('Origin') !== '') {
+            return false;
+        }
         $clientHeader = $this->request->getHeaderLine('X-Client');
         if (strcasecmp($clientHeader, 'native') === 0) {
             return true;

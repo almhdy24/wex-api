@@ -509,11 +509,22 @@ paths:
         '500': {$ref: '#/components/responses/Error'}
     delete:
       operationId: me_delete
-      summary: "Runs the same purge routine as the scheduled job, immediately"
+      summary: "Request account deletion (alias of DELETE /account/request-deletion)"
       tags: [me]
-      x-routes-line: 45
+      description: "Re-authentication required: body {code} (from POST /account/deletion-code) or {id_token}. Schedules deletion after the grace period; staff accounts are refused (403). Rate limit: 10 requests per 600 s per client (bucket acct_del). No longer purges immediately."
+      x-routes-line: 46
+      x-rate-limit: "10,600,acct_del"
       security:
         - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code: {type: string}
+                id_token: {type: string}
       responses:
         '200':
           description: Success envelope
