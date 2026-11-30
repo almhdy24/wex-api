@@ -280,3 +280,6 @@ JWT_REFRESH_MAX_LIFETIME_DAYS = 180
 REFRESH_REUSE_GRACE_SECONDS = 30
 ```
 
+
+## Audit log redaction backfill (phase 1.12)
+New audit entries are redacted at write time and every read of GET /admin/audit-logs redacts again, so nothing sensitive is shown. Rows written earlier may still hold secrets (reviewer code hash, raw bank account numbers) in the database. After deploying, run once: `php spark audit:redact` (chunks of 200, stops after 15 s; if it prints "not finished", run it again with the printed `--from-id=N`). It is idempotent and only rewrites rows that change. Also run `php spark migrate` for `admin_idempotency_keys` (additive; down() drops it).

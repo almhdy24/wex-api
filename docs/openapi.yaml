@@ -2126,7 +2126,7 @@ paths:
       operationId: adminDashboard_index
       summary: "Summarizes orders by status, pending receipt reviews, today's revenue,"
       tags: [admin-dashboard]
-      description: "Roles: admin,staff."
+      description: "Roles: admin,staff. The exchange_rate object is present for admin only; it is omitted for staff."
       x-routes-line: 153
       security:
         - bearerAuth: []
@@ -2142,6 +2142,36 @@ paths:
         '400': {$ref: '#/components/responses/Error'}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/exports/log:
+    post:
+      operationId: adminExportAdmin_log
+      summary: "Audit a CSV export (orders_exported / products_exported)"
+      tags: [admin-audit-logs]
+      description: "Roles: admin,staff. Throttled 10/60s. Stores entity, row_count and an allowlisted filter summary; free-text filters (q) are stored as search=true only. No PII."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entity, row_count]
+              properties:
+                entity: {type: string, enum: [orders, products]}
+                row_count: {type: integer, minimum: 0, maximum: 100000}
+                filters: {type: object, additionalProperties: true, description: "Allowlisted keys: status, delivery_type, date_from, date_to, has_coupon, sla_hours, type, category, brand, is_active, stock; q recorded as search=true"}
+      responses:
+        '201':
+          description: Success envelope (data: action, entity, row_count, filters)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
   /api/v1/admin/activity:
@@ -5344,15 +5374,18 @@ paths:
       operationId: adminPushAdmin_broadcast
       summary: "Broadcast (push)"
       tags: [admin-push]
-      description: "Roles: admin,staff + admin."
+      description: "Admin only. Throttled 20/60s. Idempotency-Key header (8-64 chars [A-Za-z0-9_-], valid 24h): same key + same body replays the first result with Idempotent-Replayed: true; same key + different body is 409 IDEMPOTENCY_KEY_REUSED; same key still running is 409 CONFLICT. ?dry_run=1 validates and returns recipient counts without sending or using the key."
       x-routes-line: 300
       security:
         - bearerAuth: []
+      parameters:
+        - {name: dry_run, in: query, schema: {type: integer, enum: [0, 1]}, description: "1 = preview: data {dry_run, segment, targeted_users, push_reachable_users}"}
+        - {name: Idempotency-Key, in: header, schema: {type: string, minLength: 8, maxLength: 64}}
       requestBody:
         required: false
         content:
           application/json:
-            schema: {type: object, additionalProperties: true}
+            schema: {type: object, required: [title, body], properties: {title: {type: string, maxLength: 120}, body: {type: string, maxLength: 500}, link: {type: string}, segment: {type: string, enum: [all, customers, with-open-orders]}, scheduled_at: {type: string}}}
       responses:
         '200':
           description: Success envelope
@@ -5363,6 +5396,7 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
@@ -5740,13 +5774,20 @@ paths:
       operationId: adminAuditAdmin_index
       summary: "List audit logs with pagination and optional filters"
       tags: [admin-audit-logs]
-      description: "Roles: admin,staff + admin."
+      description: "Admin only. details is redacted on every read: keys matching secret|code|token|password|key|hash are masked, reviewer_account keeps enabled+email, bank account numbers show the last 4 digits. Cursor mode when cursor or limit is sent (meta.next_cursor, has_more); else page/per_page."
       x-routes-line: 326
       security:
         - bearerAuth: []
       parameters:
         - {name: page, in: query, schema: {type: integer}}
         - {name: per_page, in: query, schema: {type: integer}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {name: cursor, in: query, schema: {type: string}}
+        - {name: action, in: query, schema: {type: string}, description: "Comma list (max 10); trailing * = prefix, e.g. media_*,coupon_create"}
+        - {name: entity, in: query, schema: {type: string}}
+        - {name: user_id, in: query, schema: {type: integer}}
+        - {name: date_from, in: query, schema: {type: string, format: date}, description: "Khartoum day, inclusive"}
+        - {name: date_to, in: query, schema: {type: string, format: date}, description: "Khartoum day, inclusive"}
       responses:
         '200':
           description: Success envelope
@@ -5756,6 +5797,7 @@ paths:
         '400': {$ref: '#/components/responses/Error'}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
   /:
