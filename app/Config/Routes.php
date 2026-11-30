@@ -13,6 +13,7 @@ $routes->match(['GET', 'POST'], 'api/install', '\App\Controllers\InstallControll
 $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static function (RouteCollection $routes) {
     // Health check
     $routes->get('ping', 'PingController::index');
+    $routes->get('app-config', 'AppConfigController::index', ['filter' => 'throttle:120,60,app_config']);
 
     // Shared-hosting internals (404 unless CRON_TOKEN / INSTALL_TOKEN are configured)
     $routes->match(['get', 'post'], 'internal/cron', 'InternalController::cron', ['filter' => 'throttle:12,60,cron']);

@@ -24,7 +24,7 @@ class SettingService
     /**
      * Allowed settings keys that can be updated via the admin settings API.
      */
-    public const BOOLEAN_KEYS = ['orders_enabled', 'ticker_enabled', 'push_enabled'];
+    public const BOOLEAN_KEYS = ['orders_enabled', 'ticker_enabled', 'push_enabled', 'maintenance_enabled'];
 
     /**
      * Reads a stored boolean setting. Missing -> $default. '' counts as off: it is what a
@@ -68,6 +68,15 @@ class SettingService
         'returns_note',
         'extra_delivery_note',
         'push_enabled',
+        'maintenance_enabled',
+        'min_supported_version',
+        'latest_version',
+        'maintenance_message_ar',
+        'store_hours',
+        'feature_flags',
+        'policy_url_privacy',
+        'policy_url_terms',
+        'policy_url_returns',
     ];
 
     public function __construct(
@@ -223,9 +232,30 @@ class SettingService
         $errors = [];
         $updates = [];
 
+        // App-config keys have their own validation class (versions, hours JSON, feature flags, policy URLs).
+        [$appClean, $appErrors] = \App\Validation\Store\AppConfigSettingsRequest::check($data);
+        $errors = $appErrors;
+        if (isset($appClean['min_supported_version']) xor isset($appClean['latest_version'])) {
+            $cur = [
+                'min_supported_version' => (string) $this->get('min_supported_version', '1.0.0'),
+                'latest_version'        => (string) $this->get('latest_version', '1.0.0'),
+            ];
+            $min = $appClean['min_supported_version'] ?? $cur['min_supported_version'];
+            $lat = $appClean['latest_version'] ?? $cur['latest_version'];
+            if (version_compare($min, $lat, '>')) {
+                $errors[isset($appClean['min_supported_version']) ? 'min_supported_version' : 'latest_version'] = lang('Store.cfg_version_order');
+            }
+        }
+
         foreach ($data as $key => $value) {
             if (!in_array($key, self::ALLOWED_SETTING_KEYS, true)) {
                 continue; // Ignore keys outside whitelist
+            }
+            if (in_array($key, \App\Validation\Store\AppConfigSettingsRequest::KEYS, true)) {
+                if (isset($appClean[$key])) {
+                    $updates[$key] = $appClean[$key];
+                }
+                continue;
             }
 
             // Numeric bounds checks
