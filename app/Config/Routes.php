@@ -30,7 +30,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         if (ENVIRONMENT !== 'production') {
             $routes->post('testing-login', 'AuthController::testingLogin');
         }
-        $routes->post('refresh', 'AuthController::refresh');
+        $routes->post('refresh', 'AuthController::refresh', ['filter' => 'throttle:60,60,token_refresh']);
         $routes->post('logout', 'AuthController::logout');
         $routes->post('logout-all', 'AuthController::logoutAll', ['filter' => 'auth']);
     });

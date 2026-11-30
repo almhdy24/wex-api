@@ -100,6 +100,7 @@ final class SecurityHardeningTest extends CIUnitTestCase
             'google auth'       => ['post', 'api/v1/auth/google'],
             'otp request'       => ['post', 'api/v1/auth/email/request'],
             'otp verify'        => ['post', 'api/v1/auth/email/verify'],
+            'token refresh'     => ['post', 'api/v1/auth/refresh'],
             'order create'      => ['post', 'api/v1/orders'],
             'order cancel'      => ['post', 'api/v1/orders/([^/]+)/cancel'],
             'proof upload'      => ['post', 'api/v1/orders/([^/]+)/payment-proof'],
