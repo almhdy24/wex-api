@@ -54,6 +54,13 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->get('(:segment)/payment-proof/(:num)/image', 'PaymentProofController::streamImage/$1/$2');
     });
 
+    // Wishlist (Authenticated)
+    $routes->group('wishlist', ['filter' => ['auth', 'throttle:120,60,wishlist']], static function (RouteCollection $routes) {
+        $routes->get('/', 'WishlistController::index');
+        $routes->post('/', 'WishlistController::add');
+        $routes->delete('(:num)', 'WishlistController::remove/$1');
+    });
+
     // In-App Notifications (Authenticated)
     $routes->group('notifications', ['filter' => 'auth'], static function (RouteCollection $routes) {
         $routes->get('/', 'NotificationController::index');
