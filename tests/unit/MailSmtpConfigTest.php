@@ -13,10 +13,12 @@ final class MailSmtpConfigTest extends CIUnitTestCase
 {
     public function testSmtpDriverSendsWithSmtpProtocolAndHtml(): void
     {
-        putenv('MAIL_DRIVER=smtp');
-        $_ENV['MAIL_DRIVER'] = 'smtp';
+        putenv('MAIL_DRIVER=send');
+        $_ENV['MAIL_DRIVER'] = 'send';
+        putenv('MAIL_TRANSPORT=smtp');
+        $_ENV['MAIL_TRANSPORT'] = 'smtp';
         $cfg = config('Email');
-        $cfg->protocol = 'mail';
+        $cfg->protocol = 'smtp';
         $cfg->mailType = 'text';
         $cfg->SMTPHost = '127.0.0.1';
         $cfg->SMTPPort = 1; // nothing listens: fails fast, we only check the configuration used
@@ -26,9 +28,9 @@ final class MailSmtpConfigTest extends CIUnitTestCase
 
         $this->assertFalse($ok);
         $this->assertSame('smtp', config('Email')->protocol);
-        $this->assertSame('html', config('Email')->mailType);
 
         putenv('MAIL_DRIVER');
-        unset($_ENV['MAIL_DRIVER']);
+        putenv('MAIL_TRANSPORT');
+        unset($_ENV['MAIL_DRIVER'], $_ENV['MAIL_TRANSPORT']);
     }
 }

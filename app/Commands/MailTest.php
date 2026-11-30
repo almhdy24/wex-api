@@ -9,14 +9,14 @@ use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 
 /**
- * Sends one test email through App\Libraries\Mailer using the email.* settings in .env.
+ * Sends one test email through App\Libraries\Mailer using the active MAIL_TRANSPORT (resend_api or smtp).
  * Usage: php spark mail:test you@example.com
  */
 final class MailTest extends BaseCommand
 {
     protected $group       = 'Emails';
     protected $name        = 'mail:test';
-    protected $description = 'Sends a test email through the configured SMTP (Resend) settings.';
+    protected $description = 'Sends a test email through the active mail transport (MAIL_TRANSPORT).';
     protected $usage       = 'mail:test <recipient-email>';
     protected $arguments   = ['recipient-email' => 'The address that receives the test message.'];
 
@@ -29,19 +29,23 @@ final class MailTest extends BaseCommand
             return EXIT_USER_INPUT;
         }
 
-        $config = config('Email');
-        CLI::write(sprintf(
-            'Transport: %s %s:%d (%s) | From: %s',
-            $config->protocol,
-            $config->SMTPHost,
-            $config->SMTPPort,
-            $config->SMTPCrypto,
-            Mailer::from() ?: '(MAIL_FROM not set)'
-        ), 'yellow');
-        if ($config->protocol === 'smtp' && ($config->SMTPPass === '' || str_contains($config->SMTPPass, 'RESEND_API_KEY_HERE'))) {
-            CLI::error('email.SMTPPass is empty or still the placeholder. Put the Resend API key in .env.');
+        $transport = Mailer::transport();
+        $from      = Mailer::from();
+        if ($transport === 'resend_api') {
+            CLI::write('Transport: Resend HTTP API (' . Mailer::RESEND_URL . ') | From: ' . ($from ?: '(MAIL_FROM not set)'), 'yellow');
+            if (trim((string) env('RESEND_API_KEY', '')) === '' || str_contains((string) env('RESEND_API_KEY', ''), 'RESEND_API_KEY_HERE')) {
+                CLI::error('RESEND_API_KEY is empty or still the placeholder. Put the Resend API key in .env.');
 
-            return EXIT_ERROR;
+                return EXIT_ERROR;
+            }
+        } else {
+            $config = config('Email');
+            CLI::write(sprintf('Transport: SMTP %s:%d (%s) | From: %s', $config->SMTPHost, $config->SMTPPort, $config->SMTPCrypto, $from ?: '(MAIL_FROM not set)'), 'yellow');
+            if ($config->protocol === 'smtp' && ($config->SMTPPass === '' || str_contains($config->SMTPPass, 'RESEND_API_KEY_HERE'))) {
+                CLI::error('email.SMTPPass is empty or still the placeholder.');
+
+                return EXIT_ERROR;
+            }
         }
 
         $html = view('emails/layout', [

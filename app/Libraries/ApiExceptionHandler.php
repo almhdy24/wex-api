@@ -60,7 +60,7 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
             $errors     = $exception->getErrors();
             $code       = $exception->getErrorCode();
             $message    = $exception->getMessage();
-            if ($statusCode >= 500 && !$isDebug) {
+            if ($statusCode >= 500 && !$isDebug && $code !== ErrorCode::MailUnavailable) {
                 $message = lang(ErrorCode::fromStatus($statusCode)->messageKey());
             }
 

@@ -118,7 +118,11 @@ class AuthService
         }
 
         $code = $this->otpService->generate($email, $ip);
-        $this->mailService->sendOtp($email, $code);
+        if (!$this->mailService->sendOtp($email, $code)) {
+            // Never pretend success: nobody can sign in without the code. Free the slot so a retry is not blocked.
+            $this->otpService->discardLatest($email);
+            throw new \App\Exceptions\MailUnavailableException();
+        }
     }
 
     /**

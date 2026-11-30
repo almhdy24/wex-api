@@ -94,6 +94,19 @@ class OtpService
     }
 
     /**
+     * Removes the newest unused code of an email (used when the code could not be delivered, so the
+     * user can retry at once instead of waiting out the cooldown and burning the hourly allowance).
+     */
+    public function discardLatest(string $email): void
+    {
+        $email = strtolower(trim($email));
+        $row   = $this->otpModel->where('email', $email)->where('consumed_at IS NULL')->orderBy('id', 'DESC')->first();
+        if ($row) {
+            $this->otpModel->delete($row->id);
+        }
+    }
+
+    /**
      * Cooldown / hourly caps are skipped only for automated tests and loopback development.
      */
     protected function isRateLimitExempt(?string $ip): bool

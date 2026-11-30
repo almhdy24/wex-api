@@ -7,12 +7,36 @@ namespace App\Libraries;
 use Throwable;
 
 /**
- * The one place that sends mail over the wire (Resend SMTP by default, configured through email.* in .env).
- * Never throws: returns true/false and keeps a message-body-free reason for the last failure.
+ * The one place that sends mail over the wire. MAIL_TRANSPORT picks the path:
+ *   resend_api  Resend HTTPS API (port 443). The production default on shared hosts that block SMTP ports.
+ *   smtp        CodeIgniter Email with the email.* settings in .env (local/dev, or a host that allows SMTP).
+ * When MAIL_TRANSPORT is unset: resend_api if RESEND_API_KEY is set, otherwise smtp.
+ * Never throws. Never logs the API key, the message body or the recipient.
  */
 final class Mailer
 {
+    public const RESEND_URL = 'https://api.resend.com/emails';
+
     private static string $lastError = '';
+
+    /** @var null|callable(array,array):array{status:int,body:string} test seam replacing only the HTTP call */
+    private static $httpOverride = null;
+
+    public static function useHttpOverride(?callable $fn): void
+    {
+        self::$httpOverride = $fn;
+    }
+
+    /** 'resend_api' or 'smtp'. */
+    public static function transport(): string
+    {
+        $t = strtolower(trim((string) env('MAIL_TRANSPORT', '')));
+        if ($t === 'resend_api' || $t === 'smtp') {
+            return $t;
+        }
+
+        return trim((string) env('RESEND_API_KEY', '')) !== '' ? 'resend_api' : 'smtp';
+    }
 
     /** MAIL_FROM, else MAIL_FROM_EMAIL, else noreply@<site host>, else ''. */
     public static function from(): string
@@ -32,7 +56,7 @@ final class Mailer
         return $host === '' ? '' : 'unsubscribe@' . $host;
     }
 
-    /** Failure reason of the last send() (no subject, body or recipient), '' after a success. */
+    /** Failure reason of the last send() (no subject, body, recipient or key), '' after a success. */
     public static function lastError(): string
     {
         return self::$lastError;
@@ -49,49 +73,114 @@ final class Mailer
 
             return false;
         }
-
-        $config = config('Email');
+        $name = $fromName !== null && $fromName !== '' ? $fromName : (string) env('MAIL_FROM_NAME', 'Wex Technology');
 
         try {
-            $email = service('email', $config, false);
-            $email->setMailType('html');
-            $email->setFrom($from, $fromName !== null && $fromName !== '' ? $fromName : (string) env('MAIL_FROM_NAME', 'Wex Technology'));
-            $email->setTo($to);
-            $email->setSubject($subject);
-            $email->setMessage($html);
-            if ($altText !== null && $altText !== '') {
-                $email->setAltMessage($altText);
-            }
-
-            if ($email->send(false)) {
-                return true;
-            }
-
-            self::$lastError = self::reason($email);
+            $ok = self::transport() === 'resend_api'
+                ? self::sendViaResendApi($from, $name, $to, $subject, $html, $altText)
+                : self::sendViaSmtp($from, $name, $to, $subject, $html, $altText);
         } catch (Throwable $e) {
             self::$lastError = 'mailer exception: ' . get_class($e);
+            $ok              = false;
         }
 
-        log_message('error', 'Mail send failed (protocol={protocol}, host={host}): {reason}', [
-            'protocol' => (string) $config->protocol,
-            'host'     => (string) $config->SMTPHost,
-            'reason'   => self::$lastError,
-        ]);
+        if (!$ok) {
+            log_message('error', 'Mail send failed (transport={transport}): {reason}', [
+                'transport' => self::transport(),
+                'reason'    => self::$lastError,
+            ]);
+        }
+
+        return $ok;
+    }
+
+    private static function sendViaResendApi(string $from, string $name, string $to, string $subject, string $html, ?string $alt): bool
+    {
+        $key = trim((string) env('RESEND_API_KEY', ''));
+        if ($key === '') {
+            self::$lastError = 'RESEND_API_KEY is not set';
+
+            return false;
+        }
+
+        $payload = [
+            'from'    => str_contains($name, '"') || $name === '' ? $from : sprintf('%s <%s>', $name, $from),
+            'to'      => [$to],
+            'subject' => $subject,
+            'html'    => $html,
+        ];
+        if ($alt !== null && $alt !== '') {
+            $payload['text'] = $alt;
+        }
+        $headers = ['Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json'];
+
+        try {
+            if (self::$httpOverride !== null) {
+                $res = (self::$httpOverride)($payload, $headers);
+            } else {
+                $client   = service('curlrequest', ['timeout' => 10, 'connect_timeout' => 5, 'http_errors' => false]);
+                $response = $client->post(self::RESEND_URL, ['headers' => $headers, 'json' => $payload]);
+                $res      = ['status' => $response->getStatusCode(), 'body' => (string) $response->getBody()];
+            }
+        } catch (Throwable $e) {
+            // timeouts and DNS/TLS errors; the exception text can carry the URL, so only the class is kept
+            self::$lastError = 'resend request failed: ' . get_class($e);
+
+            return false;
+        }
+
+        $status = (int) ($res['status'] ?? 0);
+        if ($status >= 200 && $status < 300) {
+            return true;
+        }
+
+        self::$lastError = sprintf('resend http %d: %s', $status, self::apiErrorText((string) ($res['body'] ?? '')));
 
         return false;
     }
 
-    /**
-     * printDebugger() output limited to CI4's own status lines. The echoed message (subject and body,
-     * which can carry a one-time code) and the recipient never reach the logs.
-     */
-    private static function reason(\CodeIgniter\Email\Email $email): string
+    /** "name: message" from Resend's JSON error (or the trimmed raw text), redacted and capped. The key is never in it. */
+    private static function apiErrorText(string $raw): string
+    {
+        $data = json_decode($raw, true);
+        if (is_array($data) && (isset($data['message']) || isset($data['name']))) {
+            $text = trim(((string) ($data['name'] ?? '')) . ': ' . ((string) ($data['message'] ?? '')), ': ');
+        } else {
+            $text = trim((string) preg_replace('/\s+/', ' ', $raw));
+        }
+
+        return mb_substr(LogRedactor::redact($text), 0, 300);
+    }
+
+    private static function sendViaSmtp(string $from, string $name, string $to, string $subject, string $html, ?string $alt): bool
+    {
+        $config = config('Email');
+        $email  = service('email', $config, false);
+        $email->setMailType('html');
+        $email->setFrom($from, $name);
+        $email->setTo($to);
+        $email->setSubject($subject);
+        $email->setMessage($html);
+        if ($alt !== null && $alt !== '') {
+            $email->setAltMessage($alt);
+        }
+        if ($email->send(false)) {
+            return true;
+        }
+
+        self::$lastError = self::smtpReason($email);
+
+        return false;
+    }
+
+    /** printDebugger() limited to CI4's own status lines: the echoed subject/body (may carry an OTP) never leaves. */
+    private static function smtpReason(\CodeIgniter\Email\Email $email): string
     {
         $debug = strip_tags($email->printDebugger(['headers']));
         $lines = [];
         foreach (preg_split('/\R/', $debug) ?: [] as $line) {
             $line = trim($line);
-            if ($line !== '' && preg_match('/unable to|connect|smtp|refused|timed out|auth|tls|ssl|certificate|domain|verif/i', $line)) {
+            if ($line !== '' && preg_match('/unable to|connect|smtp|refused|timed out|auth|tls|ssl|certificate/i', $line)) {
                 $lines[] = $line;
             }
         }
