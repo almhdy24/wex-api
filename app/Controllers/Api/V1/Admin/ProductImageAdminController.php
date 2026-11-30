@@ -87,12 +87,18 @@ class ProductImageAdminController extends BaseApiController
                 'path'       => $stored['path'],
                 'thumb_path' => $stored['thumb_path'],
                 'card_path'  => $stored['card_path'] ?? null,
+                'variants'   => $stored['variants'] ?? null,
                 'sort_order' => ++$maxSort,
                 'is_primary' => $isPrimary,
                 'alt'        => $altText ? (string) $altText : null,
                 'created_at' => $now,
             ]);
 
+            $fxPost = $this->request->getPost('focal_x');
+            $fyPost = $this->request->getPost('focal_y');
+            if (is_numeric($fxPost) && is_numeric($fyPost) && $fxPost >= 0 && $fxPost <= 1 && $fyPost >= 0 && $fyPost <= 1) {
+                $this->imageService->applyFocalPoint($this->imageModel->find($imgId), (float) $fxPost, (float) $fyPost);
+            }
             $createdImages[] = $this->imageModel->find($imgId);
         }
 
@@ -169,6 +175,17 @@ class ProductImageAdminController extends BaseApiController
             $this->imageModel->update($imageId, ['sort_order' => (int) $body['sort_order']]);
         }
 
+        if (array_key_exists('focal_x', $body) || array_key_exists('focal_y', $body)) {
+            $fx = $body['focal_x'] ?? $image->focal_x;
+            $fy = $body['focal_y'] ?? $image->focal_y;
+            foreach (['focal_x' => $fx, 'focal_y' => $fy] as $k => $v) {
+                if ($v !== null && (!is_numeric($v) || $v < 0 || $v > 1)) {
+                    throw new ValidationFailedException([$k => 'القيمة بين 0 و 1']);
+                }
+            }
+            $this->imageService->applyFocalPoint($image, $fx === null ? null : (float) $fx, $fy === null ? null : (float) $fy);
+        }
+
         $updated = $this->imageModel->find($imageId);
 
         return $this->respondSuccess($updated, 'تم تحديث بيانات الصورة');
@@ -195,6 +212,11 @@ class ProductImageAdminController extends BaseApiController
         }
         if (!empty($image->card_path) && file_exists(FCPATH . $image->card_path)) {
             @unlink(FCPATH . $image->card_path);
+        }
+        foreach ((array) json_decode((string) ($image->variants ?? ''), true) as $v) {
+            if (is_string($v) && str_starts_with($v, 'uploads/products/') && !str_contains($v, '..') && file_exists(FCPATH . $v)) {
+                @unlink(FCPATH . $v);
+            }
         }
 
         $this->imageModel->delete($imageId);

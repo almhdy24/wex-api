@@ -41,6 +41,7 @@ class PublicProductPresenter
                 'path'       => (string) ($arr['image']['path'] ?? ''),
                 'thumb_path' => $arr['image']['thumb_path'] ?? null,
                 'card_path'  => $arr['image']['card_path'] ?? null,
+                'variants'   => $arr['image']['variants'] ?? null,
             ] : null,
         ];
     }
@@ -98,6 +99,8 @@ class PublicProductPresenter
                     'path'       => (string) ($img['path'] ?? ''),
                     'thumb_path' => $img['thumb_path'] ?? null,
                     'card_path'  => $img['card_path'] ?? null,
+                    'variants'   => $img['variants'] ?? null,
+                    'focal'      => $img['focal'] ?? null,
                     'is_primary' => (bool) ($img['is_primary'] ?? false),
                     'sort_order' => (int) ($img['sort_order'] ?? 0),
                 ];
@@ -116,6 +119,7 @@ class PublicProductPresenter
                         'path'       => (string) ($acc['image']['path'] ?? ''),
                         'thumb_path' => $acc['image']['thumb_path'] ?? null,
                         'card_path'  => $acc['image']['card_path'] ?? null,
+                        'variants'   => $acc['image']['variants'] ?? null,
                     ] : null,
                 ];
             }, $arr['accessories'] ?? []),

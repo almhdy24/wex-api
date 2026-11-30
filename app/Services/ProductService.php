@@ -290,6 +290,8 @@ class ProductService
             'path'       => $img->path,
             'thumb_path' => $img->thumb_path,
             'card_path'  => $img->card_path ?? null,
+            'variants'   => self::variantsOf($img),
+            'focal'      => $img->focal_x !== null && $img->focal_y !== null ? ['x' => (float) $img->focal_x, 'y' => (float) $img->focal_y] : null,
             'is_primary' => (bool) $img->is_primary,
             'sort_order' => (int) $img->sort_order,
         ], $images);
@@ -365,6 +367,14 @@ class ProductService
         return $out;
     }
 
+    /** Public WebP variants of an image row (w480/w960/w1600/card_webp) or null for rows not yet backfilled. */
+    public static function variantsOf(object $img): ?array
+    {
+        $v = json_decode((string) ($img->variants ?? ''), true);
+
+        return is_array($v) && $v !== [] ? $v : null;
+    }
+
     protected function formatProductListItem(Product $prod, int $rateSdg, string $rateUpdatedAt, int $lowThreshold, ?array $imagesByProduct = null): array
     {
         // Get primary or first image (preloaded for lists; single query otherwise)
@@ -391,6 +401,7 @@ class ProductService
                 'path'       => $primaryImage->path,
                 'thumb_path' => $primaryImage->thumb_path,
                 'card_path'  => $primaryImage->card_path ?? null,
+                'variants'   => self::variantsOf($primaryImage),
             ] : null,
         ];
     }
@@ -433,6 +444,7 @@ class ProductService
                     'path'       => $img->path,
                     'thumb_path' => $img->thumb_path,
                     'card_path'  => $img->card_path ?? null,
+                    'variants'   => self::variantsOf($img),
                 ] : null,
             ];
         }

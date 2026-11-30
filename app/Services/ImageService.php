@@ -42,7 +42,7 @@ class ImageService
      * - Generates a 400px thumbnail.
      * - Saves into public/uploads/products/.
      *
-     * @return array{path: string, thumb_path: string}
+     * @return array{path: string, thumb_path: string, card_path: string, variants: ?string}
      * @throws ValidationFailedException
      */
     public function storeProductImage(UploadedFile $file): array
@@ -73,11 +73,87 @@ class ImageService
         $cardName = $baseName . '_card.jpg';
         $this->makeCard($file->getTempName(), $uploadDir . '/' . $cardName);
 
+        $variants = $this->makeVariants($file->getTempName(), $uploadDir, $baseName);
+
         return [
             'path'       => 'uploads/products/' . $mainName,
             'thumb_path' => 'uploads/products/' . $thumbName,
             'card_path'  => 'uploads/products/' . $cardName,
+            'variants'   => $variants === [] ? null : json_encode($variants),
         ];
+    }
+
+    public const VARIANT_WIDTHS = [480, 960, 1600];
+
+    /**
+     * WebP width variants (never upscaled: widths above the source are skipped) plus a 640x480 WebP
+     * card crop around the focal point. Written next to the original as {base}_{w}.webp / {base}_card.webp.
+     * Returns relative paths keyed w480/w960/w1600/card_webp; [] when GD/WebP is unavailable.
+     *
+     * @return array<string,string>
+     */
+    public function makeVariants(string $sourcePath, string $dir, string $baseName, ?float $fx = null, ?float $fy = null): array
+    {
+        if (!extension_loaded('gd') || !function_exists('imagewebp')) {
+            return [];
+        }
+        $info = @getimagesize($sourcePath);
+        if (!$info || empty($info[0])) {
+            return [];
+        }
+        $rel = trim(str_replace(rtrim(FCPATH, '/'), '', rtrim($dir, '/')), '/');
+        $out = [];
+        foreach (self::VARIANT_WIDTHS as $w) {
+            if ($w > (int) $info[0] && $w !== self::VARIANT_WIDTHS[0]) {
+                continue;
+            }
+            $name = "{$baseName}_{$w}.webp";
+            try {
+                $this->reencodeAndResize($sourcePath, $dir . '/' . $name, $w, $w * 4, 'image', true);
+                $out['w' . $w] = $rel . '/' . $name;
+            } catch (\Throwable) {
+                // a failed variant is simply absent; clients fall back to the original
+            }
+        }
+        $card = "{$baseName}_card.webp";
+        if ($this->makeCard($sourcePath, $dir . '/' . $card, 640, 480, self::clamp01($fx), self::clamp01($fy))) {
+            $out['card_webp'] = $rel . '/' . $card;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Re-crops the 4:3 card (JPEG and WebP) of a stored image around a focal point (0..1) and saves the
+     * point. Works from the stored 1600px original, so repeated edits never degrade quality.
+     */
+    public function applyFocalPoint(object $image, ?float $fx, ?float $fy): bool
+    {
+        $src = FCPATH . ltrim((string) $image->path, '/');
+        $model = new \App\Models\ProductImageModel();
+        $upd = ['focal_x' => $fx, 'focal_y' => $fy];
+        if (is_file($src)) {
+            $base = pathinfo($src, PATHINFO_FILENAME);
+            $dir  = dirname($src);
+            $x = self::clamp01($fx);
+            $y = self::clamp01($fy);
+            if ($this->makeCard($src, $dir . '/' . $base . '_card.jpg', 640, 480, $x, $y)) {
+                $upd['card_path'] = 'uploads/products/' . $base . '_card.jpg';
+            }
+            $v = json_decode((string) ($image->variants ?? ''), true);
+            $v = is_array($v) ? $v : [];
+            if (function_exists('imagewebp') && $this->makeCard($src, $dir . '/' . $base . '_card.webp', 640, 480, $x, $y)) {
+                $v['card_webp'] = 'uploads/products/' . $base . '_card.webp';
+                $upd['variants'] = json_encode($v);
+            }
+        }
+
+        return (bool) $model->update((int) $image->id, $upd);
+    }
+
+    public static function clamp01(?float $v): float
+    {
+        return $v === null ? 0.5 : max(0.0, min(1.0, $v));
     }
 
     /**
@@ -130,7 +206,9 @@ class ImageService
         $dst = imagecreatetruecolor($w, $h);
         imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255)); // flatten transparency on white
         imagecopyresampled($dst, $src, 0, 0, $cx, $cy, $w, $h, $cw, $ch);
-        $ok = imagejpeg($dst, $targetPath, 82);
+        $ok = str_ends_with(strtolower($targetPath), '.webp') && function_exists('imagewebp')
+            ? imagewebp($dst, $targetPath, 80)
+            : imagejpeg($dst, $targetPath, 82);
         imagedestroy($src);
         imagedestroy($dst);
 
@@ -246,7 +324,7 @@ class ImageService
      * There is deliberately no "copy the original" fallback: a file GD cannot decode
      * is rejected, never stored as-is.
      */
-    protected function reencodeAndResize(string $sourcePath, string $targetPath, int $maxWidth, int $maxHeight, string $field = 'image'): void
+    protected function reencodeAndResize(string $sourcePath, string $targetPath, int $maxWidth, int $maxHeight, string $field = 'image', bool $forceWebp = false): void
     {
         $reject = static function (string $msg) use ($field): void {
             throw new ValidationFailedException([$field => $msg], $msg);
@@ -302,7 +380,7 @@ class ImageService
         imagecopyresampled($dstImg, $srcImg, 0, 0, 0, 0, $dstWidth, $dstHeight, $srcWidth, $srcHeight);
 
         // Save re-encoded target
-        $saved = match ($mime) {
+        $saved = $forceWebp ? (function_exists('imagewebp') ? @imagewebp($dstImg, $targetPath, 80) : false) : match ($mime) {
             'image/jpeg' => function_exists('imagejpeg') ? @imagejpeg($dstImg, $targetPath, 85) : false,
             'image/png'  => function_exists('imagepng') ? @imagepng($dstImg, $targetPath, 8) : false,
             'image/webp' => function_exists('imagewebp') ? @imagewebp($dstImg, $targetPath, 85) : (function_exists('imagejpeg') ? @imagejpeg($dstImg, $targetPath, 85) : false),
