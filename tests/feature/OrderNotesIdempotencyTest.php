@@ -30,7 +30,11 @@ final class OrderNotesIdempotencyTest extends CIUnitTestCase
         parent::setUp();
         $this->a = $this->tokenFor($this->makeUser('on_a@example.com'));
         $this->b = $this->tokenFor($this->makeUser('on_b@example.com'));
-        \Config\Database::connect()->table('products')->where('id', 1)->update(['stock_quantity' => 50, 'is_active' => 1]);
+        $db = \Config\Database::connect();
+        $db->table('products')->where('id', 1)->update(['stock_quantity' => 50, 'is_active' => 1]);
+        // isolation: earlier tests of this class leave unpaid orders that would hit the open-order cap
+        $db->table('orders')->whereIn('user_id', [(int) $this->makeUser('on_a@example.com')->id, (int) $this->makeUser('on_b@example.com')->id])
+            ->whereIn('status', ['pending_payment', 'payment_review'])->update(['status' => 'cancelled']);
     }
 
     private function body(array $over = []): array
@@ -85,6 +89,38 @@ final class OrderNotesIdempotencyTest extends CIUnitTestCase
         $r1->assertStatus(201);
         $this->assertSame($this->json($r1)['data']['order_number'], $this->json($r2)['data']['order_number']);
         $this->assertSame($before - 1, $this->stock());
+    }
+
+    /** R-06 */
+    public function testReplayAddsHeaderAndDifferentBodyIsRejected(): void
+    {
+        $key = 'idem-' . bin2hex(random_bytes(8));
+        \Config\Services::resetSingle('response');
+        $first = $this->api('POST', '/api/v1/orders', $this->a, $this->body(), ['Idempotency-Key' => $key]);
+        $first->assertStatus(201);
+        $this->assertSame('', $first->response()->getHeaderLine('Idempotent-Replayed'));
+        $again = $this->api('POST', '/api/v1/orders', $this->a, $this->body(), ['Idempotency-Key' => $key]);
+        $this->assertSame('true', $again->response()->getHeaderLine('Idempotent-Replayed'));
+
+        $before = $this->stock();
+        $other = $this->api('POST', '/api/v1/orders', $this->a, $this->body(['items' => [['product_id' => 1, 'quantity' => 3]]]), ['Idempotency-Key' => $key]);
+        $other->assertStatus(409);
+        $this->assertSame('IDEMPOTENCY_KEY_REUSED', $this->json($other)['error']['code']);
+        $this->assertSame($before, $this->stock());
+    }
+
+    /** R-05 */
+    public function testOpenUnpaidOrdersAreCapped(): void
+    {
+        (new \App\Services\SettingService())->set('max_open_orders', '1');
+        try {
+            \Config\Database::connect()->table('orders')->where('user_id', (int) $this->makeUser('on_a@example.com')->id)->whereIn('status', ['pending_payment', 'payment_review'])->update(['status' => 'cancelled']);
+            $this->api('POST', '/api/v1/orders', $this->a, $this->body())->assertStatus(201);
+            $r = $this->api('POST', '/api/v1/orders', $this->a, $this->body());
+            $r->assertStatus(409);
+        } finally {
+            (new \App\Services\SettingService())->set('max_open_orders', '10');
+        }
     }
 
     public function testSameKeyForAnotherUserIsAnotherOrder(): void

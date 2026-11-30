@@ -36,6 +36,7 @@ final class OrderTest extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Tests\Support\Concerns\OpenOrders::close();
 
         $tokenService = new TokenService();
         $userModel    = new UserModel();

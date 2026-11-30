@@ -90,7 +90,10 @@ class ProductAdminController extends BaseApiController
             return $this->respondError(lang('Api.product_not_found'), 404);
         }
 
-        return $this->respondSuccess(AdminProductPresenter::present($product), 'بيانات الجهاز');
+        $images = (new \App\Models\ProductImageModel())->where('product_id', $id)
+            ->orderBy('is_primary', 'DESC')->orderBy('sort_order', 'ASC')->orderBy('id', 'ASC')->findAll();
+
+        return $this->respondSuccess(AdminProductPresenter::presentDetail($product, $images), 'بيانات الجهاز');
     }
 
     /**

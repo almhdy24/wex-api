@@ -55,6 +55,13 @@ class AdminProductPresenter
                 ? (json_decode($arr['spec_data'], true) ?: new \stdClass())
                 : ($arr['spec_data'] ?? new \stdClass()),
             'specs_legacy'      => is_string($arr['specs_legacy'] ?? null) ? json_decode($arr['specs_legacy'], true) : null,
+            'status'            => !empty($arr['is_draft']) ? 'draft' : (!empty($arr['is_active']) ? 'published' : 'archived'),
+            'condition_grade'   => $arr['condition_grade'] ?? null,
+            'warranty_days'     => isset($arr['warranty_days']) ? (int) $arr['warranty_days'] : null,
+            'included_items'    => is_string($arr['included_items'] ?? null) ? (json_decode($arr['included_items'], true) ?: []) : ($arr['included_items'] ?? []),
+            'sku'               => $arr['sku'] ?? null,
+            'serial_number'     => $arr['serial_number'] ?? null,
+            'private_notes'     => $arr['private_notes'] ?? null,
             'needs_review'      => (bool) ($arr['needs_review'] ?? false),
             'is_draft'          => (bool) ($arr['is_draft'] ?? false),
             'warranty_text'     => $arr['warranty_text'] ?? null,
@@ -64,6 +71,35 @@ class AdminProductPresenter
             'created_at'        => isset($arr['created_at']) ? gmdate('Y-m-d\TH:i:s\Z', strtotime($arr['created_at'])) : null,
             'updated_at'        => isset($arr['updated_at']) ? gmdate('Y-m-d\TH:i:s\Z', strtotime($arr['updated_at'])) : null,
         ];
+    }
+
+    /**
+     * Detail view for the admin form: the list shape plus the full gallery (so existing products can be edited).
+     *
+     * @param list<object|array> $images product_images rows ordered for display
+     */
+    public static function presentDetail(array|Product $data, array $images, ?int $rateSdg = null): array
+    {
+        $out = self::present($data, $rateSdg);
+        $out['images'] = array_map(static function ($i): array {
+            $i = is_array($i) ? $i : (method_exists($i, 'toArray') ? $i->toArray() : (array) $i);
+            $variants = $i['variants'] ?? null;
+
+            return [
+                'id'         => (int) $i['id'],
+                'path'       => $i['path'] ?? null,
+                'thumb_path' => $i['thumb_path'] ?? null,
+                'card_path'  => $i['card_path'] ?? null,
+                'variants'   => is_string($variants) ? (json_decode($variants, true) ?: new \stdClass()) : ($variants ?: new \stdClass()),
+                'focal_x'    => isset($i['focal_x']) ? (float) $i['focal_x'] : null,
+                'focal_y'    => isset($i['focal_y']) ? (float) $i['focal_y'] : null,
+                'alt'        => $i['alt'] ?? null,
+                'is_primary' => (bool) ($i['is_primary'] ?? false),
+                'sort_order' => (int) ($i['sort_order'] ?? 0),
+            ];
+        }, $images);
+
+        return $out;
     }
 
     /**

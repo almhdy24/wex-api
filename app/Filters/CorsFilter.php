@@ -32,7 +32,7 @@ class CorsFilter implements FilterInterface
                 $response->setHeader('Access-Control-Allow-Credentials', 'true');
                 $response->setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
                 $response->setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Request-Id, Accept, Accept-Language, X-Requested-With, Idempotency-Key, If-None-Match');
-                $response->setHeader('Access-Control-Expose-Headers', 'Retry-After, X-Request-Id, Date, ETag');
+                $response->setHeader('Access-Control-Expose-Headers', 'Retry-After, X-Request-Id, Date, ETag, Idempotent-Replayed');
                 $response->setHeader('Access-Control-Max-Age', '86400');
                 $response->setHeader('Vary', 'Origin');
             }
@@ -54,7 +54,7 @@ class CorsFilter implements FilterInterface
             $response->setHeader('Access-Control-Allow-Credentials', 'true');
             $response->setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
             $response->setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Request-Id, Accept, Accept-Language, X-Requested-With, Idempotency-Key, If-None-Match');
-            $response->setHeader('Access-Control-Expose-Headers', 'Retry-After, X-Request-Id, Date, ETag');
+            $response->setHeader('Access-Control-Expose-Headers', 'Retry-After, X-Request-Id, Date, ETag, Idempotent-Replayed');
             $response->hasHeader('Vary') ? $response->appendHeader('Vary', 'Origin') : $response->setHeader('Vary', 'Origin');
         }
 

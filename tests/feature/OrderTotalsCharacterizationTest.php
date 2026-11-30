@@ -36,6 +36,7 @@ final class OrderTotalsCharacterizationTest extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Tests\Support\Concerns\OpenOrders::close();
         $s = new SettingService();
         $s->set('exchange_rate_sdg', '3000');
         $s->set('rounding_step_sdg', '100');

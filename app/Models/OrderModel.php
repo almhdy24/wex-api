@@ -34,6 +34,7 @@ class OrderModel extends Model
         'cancelled_reason',
         'ticker_hidden',
         'idempotency_key',
+        'idempotency_hash',
         'coupon_id',
         'coupon_code',
         'coupon_discount_sdg',

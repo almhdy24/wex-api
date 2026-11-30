@@ -172,6 +172,15 @@ class OrderService
             throw new ValidationFailedException('قائمة المنتجات في الطلب غير صالحة.');
         }
 
+        // Canonical fingerprint of the request: the same Idempotency-Key must always carry the same checkout.
+        $canon = $consolidatedItems;
+        ksort($canon);
+        $requestHash = hash('sha256', json_encode([
+            $canon, (string) ($data['order_type'] ?? ''), (int) ($data['shipping_zone_id'] ?? 0),
+            strtoupper(trim((string) ($data['coupon_code'] ?? ''))), trim((string) ($data['delivery_address'] ?? '')),
+            trim((string) ($data['contact_phone'] ?? '')),
+        ], JSON_UNESCAPED_UNICODE));
+
         // Idempotency: a replay of the same checkout returns the original order.
         $idempotencyKey = isset($data['idempotency_key']) ? trim((string) $data['idempotency_key']) : '';
         if ($idempotencyKey !== '') {
@@ -182,10 +191,22 @@ class OrderService
             }
             $existing = $this->findByIdempotencyKey($userId, $idempotencyKey);
             if ($existing) {
-                return $this->getOrder($existing->order_number, $userId);
+                if (!empty($existing->idempotency_hash) && !hash_equals((string) $existing->idempotency_hash, $requestHash)) {
+                    throw new \App\Exceptions\IdempotencyKeyReusedException();
+                }
+                $replayed = $this->getOrder($existing->order_number, $userId);
+                $replayed['idempotent_replayed'] = true;
+
+                return $replayed;
             }
         } else {
             $idempotencyKey = null;
+        }
+
+        // R-05: bound how much stock one account can hold with unpaid orders.
+        $maxOpen = max(1, (int) $this->settingService->get('max_open_orders', 10));
+        if ($this->orders->where('user_id', $userId)->whereIn('status', [Wex::ORDER_STATUS_PENDING_PAYMENT, Wex::ORDER_STATUS_PAYMENT_REVIEW])->countAllResults() >= $maxOpen) {
+            throw new ConflictException('لديك عدد كبير من الطلبات غير المكتملة. أكمل الدفع أو ألغِ بعضها أولاً.');
         }
 
         // DB Transaction for atomic stock reservation and order creation
@@ -306,6 +327,7 @@ class OrderService
                 'coupon_discount_sdg'           => $totals['coupon_discount_sdg'],
                 'lock_expires_at'               => $lockExpiresAt,
                 'idempotency_key'               => $idempotencyKey,
+                'idempotency_hash'              => $idempotencyKey !== null ? $requestHash : null,
                 'created_at'                    => gmdate('Y-m-d H:i:s', $nowTime),
                 'updated_at'                    => gmdate('Y-m-d H:i:s', $nowTime),
             ]);
@@ -592,7 +614,7 @@ class OrderService
      * Reorder from an expired or cancelled order.
      * Creates a fresh new order using current active exchange rate and stock.
      */
-    public function reorder(string $orderNumber, int $userId): array
+    public function reorder(string $orderNumber, int $userId, ?string $idempotencyKey = null): array
     {
         $oldOrder = $this->orders->where('order_number', $orderNumber)->first();
         if (!$oldOrder) {
@@ -624,6 +646,10 @@ class OrderService
             'customer_notes'   => $oldOrder->customer_note,
             'items'            => $itemsPayload,
         ];
+        if ($idempotencyKey !== null && $idempotencyKey !== '') {
+            // namespaced by the source order so one key cannot collide with a normal checkout
+            $payload['idempotency_key'] = $idempotencyKey;
+        }
 
         return $this->createOrder($userId, $payload);
     }

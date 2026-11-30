@@ -42,9 +42,12 @@ class OrderController extends BaseApiController
         }
 
         $orderData = $this->orderService->createOrder((int) $user->id, $payload);
+        $replayed  = !empty($orderData['idempotent_replayed']);
         $presented = CustomerOrderPresenter::present($orderData);
 
-        return $this->respondSuccess($presented, 'تم إنشاء الطلب بنجاح وتثبيت السعر', ResponseInterface::HTTP_CREATED);
+        $res = $this->respondSuccess($presented, 'تم إنشاء الطلب بنجاح وتثبيت السعر', ResponseInterface::HTTP_CREATED);
+
+        return $replayed ? $res->setHeader('Idempotent-Replayed', 'true') : $res;
     }
 
     /**
@@ -107,9 +110,13 @@ class OrderController extends BaseApiController
     public function reorder(string $orderNumber): ResponseInterface
     {
         $user = $this->currentUser();
-        $newOrder = $this->orderService->reorder($orderNumber, (int) $user->id);
+        $headerKey = trim($this->request->getHeaderLine('Idempotency-Key'));
+        $newOrder  = $this->orderService->reorder($orderNumber, (int) $user->id, $headerKey !== '' ? $headerKey : null);
+        $replayed  = !empty($newOrder['idempotent_replayed']);
         $presented = CustomerOrderPresenter::present($newOrder);
 
-        return $this->respondSuccess($presented, 'تم إنشاء طلب جديد من الطلب السابق', ResponseInterface::HTTP_CREATED);
+        $res = $this->respondSuccess($presented, 'تم إنشاء طلب جديد من الطلب السابق', ResponseInterface::HTTP_CREATED);
+
+        return $replayed ? $res->setHeader('Idempotent-Replayed', 'true') : $res;
     }
 }

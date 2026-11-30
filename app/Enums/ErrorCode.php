@@ -23,6 +23,7 @@ enum ErrorCode: string
     case AccountInactive  = 'ACCOUNT_INACTIVE';
     case MethodNotAllowed = 'METHOD_NOT_ALLOWED';
     case UnsupportedMedia = 'UNSUPPORTED_MEDIA_TYPE';
+    case IdempotencyKeyReused = 'IDEMPOTENCY_KEY_REUSED';
 
     public static function fromStatus(int $status): self
     {
@@ -58,6 +59,7 @@ enum ErrorCode: string
             self::AccountInactive  => 'Api.account_inactive',
             self::MethodNotAllowed => 'Api.method_not_allowed',
             self::UnsupportedMedia => 'Api.unsupported_media',
+            self::IdempotencyKeyReused => 'Api.idempotency_key_reused',
         };
     }
 }

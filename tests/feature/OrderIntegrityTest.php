@@ -41,6 +41,7 @@ final class OrderIntegrityTest extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Tests\Support\Concerns\OpenOrders::close();
         $tokens = new TokenService();
         $users  = new UserModel();
 
