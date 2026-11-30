@@ -27,6 +27,7 @@ class CronRunner
             'alerts:sweep'     => static fn () => (new AlertService())->sweep(200),
             'search:reindex'   => static fn () => (new ProductService())->reindexPending(100),
             'cache:suggestions' => static fn () => CatalogService::purgeSuggestionCache(3600),
+            'accounts:purge'   => static fn () => (new AccountPurgeService())->purgeDue(10),
             'mail:send'        => static fn () => (new MailService())->processOutbox(20),
             'integrity:check'  => static fn () => (new IntegrityService())->checkIntegrity()['total_violations'] ?? null,
         ];
