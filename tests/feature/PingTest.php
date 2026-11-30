@@ -35,7 +35,9 @@ final class PingTest extends CIUnitTestCase
 
         $body = json_decode($result->getJSON(), true);
         $this->assertFalse($body['success']);
-        $this->assertSame('الرابط المطلوب غير موجود', $body['message']);
+        $this->assertSame(lang('Api.route_not_found'), $body['message']);
+        $this->assertSame('NOT_FOUND', $body['error']['code']);
+        $this->assertNotSame('', $body['error']['request_id']);
     }
 
     // CORS-01: Date must be readable cross-origin (price-lock countdown server clock).

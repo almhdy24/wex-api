@@ -168,6 +168,15 @@ final class InternalEndpointsTest extends CIUnitTestCase
         $token = (new \App\Services\TokenService())->generateAccessToken($admin)['access_token'];
         $auth = ['Authorization' => 'Bearer ' . $token];
 
+        // Snapshot every setting this test touches and restore it afterwards (no fake data left behind).
+        $keys = ['shop_phone', 'shop_whatsapp', 'shop_address', 'working_hours', 'orders_enabled'];
+        $saved = [];
+        foreach ($keys as $k) {
+            $row = $db->table('settings')->where('key', $k)->get()->getRow();
+            $saved[$k] = $row ? $row->value : null;
+        }
+        $savedAccounts = array_column($db->table('payment_accounts')->select('id, is_active')->get()->getResultArray(), 'is_active', 'id');
+        try {
         $db->table('settings')->where('key', 'shop_phone')->update(['value' => '']);
         $db->table('settings')->where('key', 'shop_whatsapp')->update(['value' => '']);
         $db->table('payment_accounts')->update(['is_active' => 0]);
@@ -183,9 +192,25 @@ final class InternalEndpointsTest extends CIUnitTestCase
         $this->assertStringContainsString('أكمل إعداد المتجر', $res->getJSON());
 
         $db->table('settings')->where('key', 'shop_whatsapp')->update(['value' => '0911000000']);
+        // address and hours are REQUIRED setup items too
+        foreach (['shop_address' => 'عنوان اختبار', 'working_hours' => '9-5'] as $k => $v) {
+            $db->table('settings')->where('key', $k)->countAllResults() ? $db->table('settings')->where('key', $k)->update(['value' => $v]) : $db->table('settings')->insert(['key' => $k, 'value' => $v]);
+        }
         $db->table('payment_accounts')->update(['is_active' => 1]);
         $this->assertTrue((new \App\Services\SetupStatusService())->status()['complete']);
         $this->withHeaders($auth)->withBodyFormat('json')->patch('api/v1/admin/settings', ['orders_enabled' => true])->assertStatus(200);
+        } finally {
+            foreach ($saved as $k => $v) {
+                if ($v === null) {
+                    $db->table('settings')->where('key', $k)->delete();
+                } else {
+                    $db->table('settings')->where('key', $k)->update(['value' => $v]);
+                }
+            }
+            foreach ($savedAccounts as $id => $active) {
+                $db->table('payment_accounts')->where('id', $id)->update(['is_active' => $active]);
+            }
+        }
     }
 
     /** Browser installer: gated, reveals nothing before the token, never echoes secrets, self-locks. */

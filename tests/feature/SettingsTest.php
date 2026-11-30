@@ -262,6 +262,13 @@ final class SettingsTest extends CIUnitTestCase
 
         // Re-opening orders needs a complete setup (contact + active payment account).
         $db->table('settings')->where('key', 'shop_whatsapp')->update(['value' => '0911000000']);
+        // setup completeness also needs address + hours; set them for this test only and restore afterwards
+        $prev = [];
+        foreach (['shop_address' => 'عنوان اختبار', 'working_hours' => '9-5'] as $k => $v) {
+            $row = $db->table('settings')->where('key', $k)->get()->getRow();
+            $prev[$k] = $row ? $row->value : null;
+            $row ? $db->table('settings')->where('key', $k)->update(['value' => $v]) : $db->table('settings')->insert(['key' => $k, 'value' => $v]);
+        }
         if ($db->table('payment_accounts')->where('is_active', 1)->countAllResults() === 0) {
             $db->table('payment_accounts')->insert(['bank_name' => 'بنك', 'account_name' => 'المتجر', 'account_number' => '100', 'is_active' => 1, 'sort_order' => 1]);
         }
@@ -269,6 +276,9 @@ final class SettingsTest extends CIUnitTestCase
         $shop = json_decode($this->get('/api/v1/shop')->getJSON(), true)['data'];
         $this->assertTrue($shop['orders_enabled']);
         $this->assertFalse($shop['ticker_enabled']);
+        foreach ($prev as $k => $v) {
+            $v === null ? $db->table('settings')->where('key', $k)->delete() : $db->table('settings')->where('key', $k)->update(['value' => $v]);
+        }
     }
 
     public function testShopMapLinkRejectsJavascriptUrl(): void
