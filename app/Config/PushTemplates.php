@@ -17,6 +17,7 @@ class PushTemplates
         'order_cancelled'        => 'order_updates',
         'order_expired'          => 'order_updates',
         'price_lock_expiring'    => 'price_lock',
+        'price_lock_extended'    => 'price_lock',
         'payment_proof_uploaded' => 'payment_updates',
         'payment_approved'       => 'payment_updates',
         'payment_rejected'       => 'payment_updates',
@@ -37,6 +38,7 @@ class PushTemplates
         'order_ready_pickup',
         'order_out_delivery',
         'price_lock_expiring',
+        'price_lock_extended',
         'admin_new_order',
         'admin_receipt_uploaded',
         'admin_payment_reminder',
@@ -98,6 +100,10 @@ class PushTemplates
             'price_lock_expiring' => [
                 'title' => 'يقترب انتهاء تثبيت السعر',
                 'body'  => "ينتهي تثبيت السعر للطلب رقم {$orderNumber} قريباً. ارفع إشعار التحويل قبل انتهاء المهلة.",
+            ],
+            'price_lock_extended' => [
+                'title' => lang('Notify.lockExtendedTitle'),
+                'body'  => lang('Notify.lockExtended', ['time' => (string) ($vars['time'] ?? '')]),
             ],
             'order_expired' => [
                 'title' => 'انتهى تثبيت السعر للطلب',

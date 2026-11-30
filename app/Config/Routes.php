@@ -163,6 +163,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->patch('orders/(:segment)/status', 'Admin\OrderAdminController::updateStatus/$1');
         $routes->post('orders/(:segment)/notes', 'Admin\OrderAdminController::addNote/$1', ['filter' => 'throttle:30,60,order_note']);
         $routes->post('orders/(:segment)/lock', 'Admin\OrderAdminController::extendLock/$1');
+        $routes->post('orders/(:segment)/extend-lock', 'Admin\OrderAdminController::extendLockStrict/$1', ['filter' => 'throttle:30,60,order_extend_lock']);
         $routes->post('orders/(:segment)/reset-orphan', 'Admin\OrderAdminController::resetOrphan/$1');
         $routes->post('orders/(:segment)/proofs/(:num)/review', 'Admin\PaymentAdminController::review/$1/$2');
 

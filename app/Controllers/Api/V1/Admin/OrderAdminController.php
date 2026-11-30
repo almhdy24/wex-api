@@ -124,6 +124,21 @@ class OrderAdminController extends BaseApiController
     }
 
     /**
+     * POST /api/v1/admin/orders/{order_number}/extend-lock {hours: 1|2|4}
+     *
+     * Extends the price lock (awaiting payment / receipt review only), audited, notifies the customer.
+     */
+    public function extendLockStrict(string $orderNumber): ResponseInterface
+    {
+        $payload = $this->request->getJSON(true) ?? $this->request->getPost();
+        $hours   = filter_var($payload['hours'] ?? null, FILTER_VALIDATE_INT);
+        $user    = $this->currentUser();
+        $updated = $this->orderService->extendPriceLock($orderNumber, $hours === false ? 0 : (int) $hours, (int) $user->id);
+
+        return $this->respondSuccess(AdminOrderPresenter::present($updated), 'تم تمديد فترة تثبيت السعر بنجاح');
+    }
+
+    /**
      * POST /api/v1/admin/orders/{order_number}/reset-orphan
      *
      * Reset or expire an orphan order stuck in payment_review without proofs.

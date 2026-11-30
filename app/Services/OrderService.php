@@ -1415,6 +1415,49 @@ class OrderService
     }
 
     /**
+     * Admin price-lock extension by 1, 2 or 4 hours (POST /admin/orders/{no}/extend-lock): same rules, audit and
+     * timeline event as extendLock(), plus the customer notification notify.lockExtended (in-app + push, no email).
+     *
+     * @throws ValidationFailedException when hours is not 1, 2 or 4
+     */
+    public function extendPriceLock(string $orderNumber, int $hours, int $actorUserId): array
+    {
+        if (!in_array($hours, self::LOCK_EXTENSION_HOURS, true)) {
+            throw new ValidationFailedException('مدة التمديد غير صالحة.', ['hours' => lang('Notify.lockHoursInvalid')]);
+        }
+        $result = $this->extendLock($orderNumber, $hours, $actorUserId);
+        $order  = $this->orders->where('order_number', $orderNumber)->first();
+        if ($order) {
+            try {
+                $tpl = \Config\PushTemplates::render('price_lock_extended', ['time' => self::khartoumClock((string) $order->lock_expires_at)]);
+                $this->notificationService->notify(
+                    userId: (int) $order->user_id,
+                    type: 'price_lock_extended',
+                    title: $tpl['title'],
+                    body: $tpl['body'],
+                    orderId: (int) $order->id,
+                    pushOptions: ['order_number' => $orderNumber, 'url' => "/orders/{$orderNumber}", 'tag' => 'lock-ext-' . $order->id . '-' . substr((string) strtotime((string) $order->lock_expires_at), -6)]
+                );
+            } catch (\Throwable $e) {
+                log_message('warning', 'Failed to dispatch price_lock_extended notification: {msg}', ['msg' => $e->getMessage()]);
+            }
+        }
+
+        return $result;
+    }
+
+    public const LOCK_EXTENSION_HOURS = [1, 2, 4];
+
+    /** UTC "Y-m-d H:i:s" -> Khartoum (UTC+2) clock: "H:i" today, "d/m H:i" on another day. */
+    public static function khartoumClock(string $utc): string
+    {
+        $ts = strtotime($utc . ' UTC') + 7200;
+        $same = gmdate('Y-m-d', $ts) === gmdate('Y-m-d', time() + 7200);
+
+        return $same ? gmdate('H:i', $ts) : gmdate('d/m H:i', $ts);
+    }
+
+    /**
      * Staff-only note on an order. Stored as an `internal_note` event (no schema change); the
      * customer presenter filters this event type out of the timeline.
      */
