@@ -67,3 +67,10 @@ Error contract `ErrorContractTest`, `tests/error_contract_check.php`; spec valid
 - G7 (low, open): order statuses are `Config\Wex` string constants, not a PHP 8.1 enum; the table above is test-locked.
 - G8 (info): product price is read before the atomic stock UPDATE without `FOR UPDATE`; always snapshotted consistently on the order.
 - G9 FIXED (R-03): account purge defers while an order is confirmed/ready/out for delivery, cancels unpaid orders through OrderService first, and retention only reduces completed/cancelled/expired orders. Proof: `AccountPurgeTest::testPurgeIsDeferredWhileAnOrderIsBeingFulfilled`, `testUnpaidOrdersAreCancelledWithStockRestored`, `testReduceOnlyTouchesFinishedOrders`.
+
+## Round C 5.1: leak test injection proof
+tests/feature/PublicPriceLeakTest.php scans every public and customer response with Tests\Support\Libraries\LeakScanner.
+Proof it fails on a leak: a temporary `'price_aed' => 1` added to PublicProductPresenter made it fail with
+"GET /api/v1/products leaks a reference price / rate key"; the presenter was restored and the test is green.
+Rounding behaviour change (reviewed): final price = reference x rate rounded to the NEAREST price_rounding_step (default 5000, was: round up to 100);
+the app discount is applied as "amount after discount rounded to the grid" so subtotal - discount - coupon + delivery = total exactly.
