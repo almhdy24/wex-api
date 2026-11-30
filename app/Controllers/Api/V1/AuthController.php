@@ -159,6 +159,24 @@ class AuthController extends BaseApiController
         return filter_var(env('TESTING_LOGIN_ENABLED', false), FILTER_VALIDATE_BOOLEAN);
     }
 
+
+    /**
+     * CSRF guard for the cookie-carried refresh token (the only cookie-authenticated requests).
+     * Browsers always send Origin on cross-site POSTs; a foreign Origin is refused. Requests without
+     * Origin (native app, curl, same-site navigation) are not a CSRF vector and pass.
+     */
+    protected function assertTrustedOriginForCookie(): void
+    {
+        $origin = $this->request->getHeaderLine('Origin');
+        if ($origin === '') {
+            return;
+        }
+        $base = rtrim((string) env('APP_URL', ''), '/');
+        if (($base !== '' && $origin === $base) || (new \App\Filters\CorsFilter())->isOriginAllowed($origin)) {
+            return;
+        }
+        throw new \App\Exceptions\ForbiddenException('Origin not allowed.');
+    }
     /**
      * POST /api/v1/auth/refresh
      */
@@ -168,6 +186,7 @@ class AuthController extends BaseApiController
         $refreshToken = !empty($body['refresh_token']) ? (string) $body['refresh_token'] : null;
 
         if ($refreshToken === null) {
+            $this->assertTrustedOriginForCookie();
             $cookieToken = $this->request->getCookie('wex_refresh_token');
             if (!empty($cookieToken)) {
                 $refreshToken = (string) $cookieToken;
@@ -205,6 +224,7 @@ class AuthController extends BaseApiController
         $refreshToken = !empty($body['refresh_token']) ? (string) $body['refresh_token'] : null;
 
         if ($refreshToken === null) {
+            $this->assertTrustedOriginForCookie();
             $cookieToken = $this->request->getCookie('wex_refresh_token');
             if (!empty($cookieToken)) {
                 $refreshToken = (string) $cookieToken;

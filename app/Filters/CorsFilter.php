@@ -61,14 +61,17 @@ class CorsFilter implements FilterInterface
         return $response;
     }
 
-    private function isOriginAllowed(string $origin): bool
+    public function isOriginAllowed(string $origin): bool
     {
         if ($origin === '') {
             return false;
         }
 
-        $rawAllowed = env('CORS_ALLOWED_ORIGINS', 'http://localhost:3000,http://localhost:8080,http://localhost:5371,http://127.0.0.1:5371,http://localhost:5173,http://127.0.0.1:5173');
-        $origins    = array_map('trim', explode(',', $rawAllowed));
+        // Production has NO built-in origins: only CORS_ALLOWED_ORIGINS counts. A literal "*" never matches
+        // (exact comparison), so credentials are never combined with a wildcard.
+        $devDefault = ENVIRONMENT === 'production' ? '' : 'http://localhost:3000,http://localhost:8080,http://localhost:5371,http://127.0.0.1:5371,http://localhost:5173,http://127.0.0.1:5173';
+        $rawAllowed = (string) env('CORS_ALLOWED_ORIGINS', $devDefault);
+        $origins    = array_filter(array_map('trim', explode(',', $rawAllowed)), static fn (string $o): bool => $o !== '' && $o !== '*');
 
         if (in_array($origin, $origins, true)) {
             return true;
