@@ -77,6 +77,7 @@ class SettingService
         'policy_url_privacy',
         'policy_url_terms',
         'policy_url_returns',
+        'reviewer_account',
     ];
 
     public function __construct(
@@ -133,6 +134,10 @@ class SettingService
             $val = $row->value;
             if (in_array($row->key, ['exchange_rate_sdg', 'lock_hours', 'app_discount_percent', 'rounding_step_sdg', 'low_stock_threshold'], true)) {
                 $val = (int) $val;
+            }
+            if ($row->key === 'reviewer_account') {
+                $a = json_decode((string) $val, true) ?: [];
+                $val = ['enabled' => (bool) ($a['enabled'] ?? false), 'email' => (string) ($a['email'] ?? ''), 'code_set' => !empty($a['code_hash'])];
             }
             $result[$row->key] = $val;
         }
@@ -251,6 +256,11 @@ class SettingService
             if (!in_array($key, self::ALLOWED_SETTING_KEYS, true)) {
                 continue; // Ignore keys outside whitelist
             }
+            if ($key === 'reviewer_account') {
+                [$json, $err] = \App\Validation\Store\ReviewerAccountRequest::check($value, $this->get('reviewer_account'));
+                $err !== null ? $errors[$key] = $err : $updates[$key] = $json;
+                continue;
+            }
             if (in_array($key, \App\Validation\Store\AppConfigSettingsRequest::KEYS, true)) {
                 if (isset($appClean[$key])) {
                     $updates[$key] = $appClean[$key];
@@ -348,11 +358,22 @@ class SettingService
             'update_settings',
             'settings',
             null,
-            ['old' => $oldValues, 'new' => $updates],
+            ['old' => $this->redact($oldValues), 'new' => $this->redact($updates)],
             $ip
         );
 
         return $this->getAllSettings();
+    }
+
+    /** Secrets never reach the audit log (the reviewer code hash). */
+    private function redact(array $values): array
+    {
+        if (array_key_exists('reviewer_account', $values) && $values['reviewer_account'] !== null) {
+            $a = json_decode((string) $values['reviewer_account'], true) ?: [];
+            $values['reviewer_account'] = ['enabled' => (bool) ($a['enabled'] ?? false), 'email' => (string) ($a['email'] ?? '')];
+        }
+
+        return $values;
     }
 
     /**

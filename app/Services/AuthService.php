@@ -112,6 +112,10 @@ class AuthService
             throw new ValidationFailedException(['email' => 'البريد الإلكتروني المدخل غير صالح']);
         }
 
+        if ((new ReviewerAccountService())->isReviewerEmail($email)) {
+            return; // store reviewers sign in with their fixed code; nothing is mailed
+        }
+
         $code = $this->otpService->generate($email, $ip);
         $this->mailService->sendOtp($email, $code);
     }
@@ -140,8 +144,11 @@ class AuthService
             }
         }
 
-        // Verify OTP (throws ValidationFailedException on failure)
-        $this->otpService->verify($email, $code);
+        // Reviewer account (disabled by default): replaces only the OTP check, never grants a role.
+        if (!(new ReviewerAccountService())->authorize($email, $code, $ip)) {
+            // Verify OTP (throws ValidationFailedException on failure)
+            $this->otpService->verify($email, $code);
+        }
 
         if (!$user) {
             // New user requires a name
