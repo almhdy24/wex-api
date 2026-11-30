@@ -109,6 +109,22 @@ final class OrderLockAndTransitionTest extends CIUnitTestCase
         $this->assertSame(10, $this->stock());
     }
 
+    /** R-04: the generic PATCH cannot confirm an order whose proof was never approved. */
+    public function testPatchCannotConfirmWithoutApprovedProofAndCancelClosesPendingProof(): void
+    {
+        $no = $this->place(1);
+        $db = \Config\Database::connect();
+        $oid = (int) $db->table('orders')->where('order_number', $no)->get()->getRow()->id;
+        $this->setStatus($no, 'payment_review');
+        $db->table('payment_proofs')->insert(['order_id' => $oid, 'file_path' => 'uploads/proofs/none.jpg', 'status' => 'pending', 'created_at' => gmdate('Y-m-d H:i:s')]);
+        $this->patch($no, 'confirmed')->assertStatus(409);
+        $this->assertSame('payment_review', $db->table('orders')->where('id', $oid)->get()->getRow()->status);
+
+        $this->patch($no, 'cancelled')->assertStatus(200);
+        $this->assertSame('rejected', $db->table('payment_proofs')->where('order_id', $oid)->get()->getRow()->status);
+        $this->assertSame(10, $this->stock());
+    }
+
     public function testExpiredLockCannotBeExtendedOrRevived(): void
     {
         $no = $this->place(2);

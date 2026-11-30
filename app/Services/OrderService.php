@@ -1073,6 +1073,13 @@ class OrderService
         OrderStateMachine::assertCanTransition($fromStatus, $newStatus);
         OrderStateMachine::assertMatchesDeliveryType((string) $order->delivery_type, $newStatus);
 
+        // R-04: a payment_review order is confirmed only through proof review (approval); the generic status
+        // PATCH may confirm it only when an approved proof already exists.
+        if ($fromStatus === Wex::ORDER_STATUS_PAYMENT_REVIEW && $newStatus === Wex::ORDER_STATUS_CONFIRMED
+            && $this->paymentProofs->where('order_id', $order->id)->where('status', 'approved')->countAllResults() === 0) {
+            throw new ConflictException('يجب مراجعة إشعار التحويل واعتماده أولاً.');
+        }
+
         $nowStr = gmdate('Y-m-d H:i:s');
         $db = Database::connect();
         $db->transBegin();
@@ -1106,6 +1113,12 @@ class OrderService
 
             if ($db->affectedRows() !== 1) {
                 throw new ConflictException('تغيرت حالة الطلب أثناء المعالجة، يرجى تحديث الصفحة والمحاولة مجدداً.');
+            }
+
+            // R-04: a closed order must not keep a proof waiting in the review queue
+            if (in_array($newStatus, [Wex::ORDER_STATUS_CANCELLED, Wex::ORDER_STATUS_EXPIRED], true)) {
+                $db->table('payment_proofs')->where('order_id', $order->id)->where('status', 'pending')
+                    ->update(['status' => 'rejected', 'review_note' => 'closed_with_order', 'reviewed_at' => $nowStr]);
             }
 
             // Restore stock if needed

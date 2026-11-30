@@ -9,7 +9,7 @@ use App\Models\AccountDataModel;
 /**
  * Permanent removal of an account's personal data.
  *
- * - purgeUser(): one atomic transaction (claimed with a conditional UPDATE so two runners never both purge);
+ * - purgeUser(): defers while an order is confirmed/ready/out for delivery, cancels unpaid orders through OrderService first, then one atomic transaction (claimed with a conditional UPDATE so two runners never both purge);
  *   uploaded receipts are unlinked before the commit, a missing file counts as removed.
  * - Orders stay as anonymised accounting records; after `order_retention_days` they are reduced to totals.
  * - purgeDue(): the cron/spark batch for accounts past their grace period; idempotent and chunked.
@@ -40,6 +40,26 @@ class AccountPurgeService
         if ($user === null || !empty($user['purged_at'])) {
             return false;
         }
+        // Orders that are paid or being fulfilled keep their address/phone until the shop finished them:
+        // defer (the next cron run retries once they are completed or cancelled).
+        if ($this->data->orderNumbersByStatus($userId, ['confirmed', 'ready_for_pickup', 'out_for_delivery']) !== []) {
+            log_message('notice', 'accounts:purge deferred for user {id}: open fulfilment orders', ['id' => $userId]);
+
+            return false;
+        }
+        // Unpaid orders are cancelled properly first: stock back on the shelf, coupon use released, proofs closed.
+        $orders = new OrderService();
+        foreach ($this->data->orderNumbersByStatus($userId, ['pending_payment', 'payment_review']) as $no) {
+            try {
+                $orders->updateOrderStatus($no, 'cancelled', $userId, 'إلغاء تلقائي بسبب حذف الحساب', ['cancelled_reason' => 'account_deleted']);
+            } catch (\App\Exceptions\ConflictException) {
+                // status moved meanwhile (expired/cancelled): re-check below
+            }
+        }
+        if ($this->data->orderNumbersByStatus($userId, ['pending_payment', 'payment_review', 'confirmed', 'ready_for_pickup', 'out_for_delivery']) !== []) {
+            return false;
+        }
+
         $now   = gmdate('Y-m-d H:i:s');
         $email = (string) $user['email'];
         $email = str_ends_with($email, AccountDataModel::ANON_EMAIL_DOMAIN) ? null : $email;

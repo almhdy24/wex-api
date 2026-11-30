@@ -190,6 +190,54 @@ final class AccountPurgeTest extends CIUnitTestCase
         $this->assertSame(0, $this->svc->reduceExpiredOrders(100), 'idempotent');
     }
 
+    private function setOrderStatus(array $f, string $status): void
+    {
+        \Config\Database::connect()->table('orders')->whereIn('id', $f['order_ids'])->update(['status' => $status]);
+    }
+
+    /** R-03: an order being fulfilled keeps its address and phone; the purge waits. */
+    public function testPurgeIsDeferredWhileAnOrderIsBeingFulfilled(): void
+    {
+        foreach (['confirmed', 'ready_for_pickup', 'out_for_delivery'] as $i => $st) {
+            $f = $this->victim('d' . $i);
+            $this->setOrderStatus($f, $st);
+            $this->assertFalse($this->svc->purgeUser($f['user_id']), $st);
+            $o = \Config\Database::connect()->table('orders')->where('id', $f['order_ids'][0])->get()->getRowArray();
+            $this->assertNotSame('', $o['delivery_phone']);
+            $this->assertNull($o['anonymized_at']);
+            $this->assertFileExists($f['proof_file']);
+            $this->setOrderStatus($f, 'completed');
+            $this->assertTrue($this->svc->purgeUser($f['user_id']), 'purges once the order is finished');
+        }
+    }
+
+    /** R-03/R-04: unpaid orders are cancelled properly: stock back, coupon released, proof closed. */
+    public function testUnpaidOrdersAreCancelledWithStockRestored(): void
+    {
+        foreach (['pending_payment', 'payment_review'] as $i => $st) {
+            $f = $this->victim('c' . $i);
+            $db = \Config\Database::connect();
+            $pid = (int) $db->table('order_items')->where('order_id', $f['order_ids'][0])->get()->getRow()->product_id;
+            $this->setOrderStatus($f, $st);
+            $stock = (int) $db->table('products')->where('id', $pid)->get()->getRow()->stock_quantity;
+            $this->assertTrue($this->svc->purgeUser($f['user_id']));
+            $this->assertSame($stock + 1, (int) $db->table('products')->where('id', $pid)->get()->getRow()->stock_quantity, "$st stock restored");
+            $this->assertSame('cancelled', $db->table('orders')->where('id', $f['order_ids'][0])->get()->getRow()->status);
+        }
+    }
+
+    /** R-03: retention reduction never touches orders that were not finished. */
+    public function testReduceOnlyTouchesFinishedOrders(): void
+    {
+        $f = $this->victim('r1');
+        $this->svc->purgeUser($f['user_id']);
+        $db = \Config\Database::connect();
+        $db->table('orders')->where('id', $f['order_ids'][0])->update(['status' => 'confirmed', 'created_at' => gmdate('Y-m-d H:i:s', time() - 900 * 86400)]);
+        $this->svc->reduceExpiredOrders(100);
+        $this->assertNull($db->table('orders')->where('id', $f['order_ids'][0])->get()->getRow()->totals_only_at);
+        $this->assertSame(1, $db->table('order_items')->where('order_id', $f['order_ids'][0])->countAllResults());
+    }
+
     public function testUserWithoutOrdersIsRemovedCompletely(): void
     {
         $this->wipeFootprint('purge_noorders@example.com', 'none');

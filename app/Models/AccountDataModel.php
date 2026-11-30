@@ -70,6 +70,17 @@ class AccountDataModel
         return array_map(static fn (array $r): int => (int) $r['id'], $rows);
     }
 
+    /**
+     * @param list<string> $statuses
+     * @return list<string> order numbers of the user's orders in any of the statuses
+     */
+    public function orderNumbersByStatus(int $userId, array $statuses): array
+    {
+        $rows = $this->db->table('orders')->select('order_number')->where('user_id', $userId)->whereIn('status', $statuses)->get()->getResultArray();
+
+        return array_map(static fn (array $r): string => (string) $r['order_number'], $rows);
+    }
+
     /** @param list<int> $orderIds @return list<string> relative file paths of payment proofs */
     public function proofFiles(array $orderIds): array
     {
@@ -192,6 +203,7 @@ class AccountDataModel
     {
         $rows = $this->db->table('orders')->select('id')
             ->where('anonymized_at IS NOT NULL')->where('totals_only_at IS NULL')
+            ->whereIn('status', ['completed', 'cancelled', 'expired'])
             ->where('created_at <', $createdBeforeUtc)
             ->orderBy('id', 'ASC')->limit($limit)->get()->getResultArray();
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $rows);
