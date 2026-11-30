@@ -46,14 +46,15 @@ final class RoundCContentTest extends CIUnitTestCase
         $this->assertSame(4, $d['price_lock_hours']);
         $this->assertSame('', $d['store_address']);
         $this->assertCount(3, $d['trust_points']);
-        $this->assertSame('السعر بالجنيه السوداني', $d['trust_points'][0]['title']);
+        $this->assertSame('السعر بالجنيه', $d['trust_points'][0]['title']);
         $this->assertSame('يُثبَّت 4 ساعات بعد الطلب', $d['trust_points'][0]['sub']);
-        $this->assertSame('الدفع بالتحويل البنكي', $d['trust_points'][1]['title']);
-        $this->assertSame('يُؤكَّد الطلب بعد التحقق من الإشعار', $d['trust_points'][1]['sub']);
-        $this->assertSame('الاستلام من المحل أو التوصيل', $d['trust_points'][2]['title']);
-        $this->assertSame('', $d['trust_points'][2]['sub'], 'address sub is omitted when the address is empty');
+        $this->assertSame('الدفع بالتحويل', $d['trust_points'][1]['title']);
+        $this->assertSame('يُؤكَّد بعد التحقق من الإشعار', $d['trust_points'][1]['sub']);
+        $this->assertSame('الاستلام والتوصيل', $d['trust_points'][2]['title']);
+        $this->assertArrayNotHasKey('sub', $d['trust_points'][2], 'the sub key is omitted when the address is empty');
+        $this->assertSame(['icon', 'title', 'sub', 'active'], array_keys($d['trust_points'][0]));
+        $this->assertSame(['icon', 'title', 'active'], array_keys($d['trust_points'][2]));
         foreach ($d['trust_points'] as $p) {
-            $this->assertSame(['icon', 'title', 'sub', 'active'], array_keys($p));
             $this->assertTrue($p['active']);
         }
         $this->assertArrayNotHasKey('price_rounding_step', $d);
@@ -104,9 +105,8 @@ final class RoundCContentTest extends CIUnitTestCase
         }
         $r = $this->api('PATCH', '/api/v1/admin/settings', $this->admin, ['trust_points' => [$mk('أفضل الأسعار')]]);
         $this->assertSame('هذه العبارة غير مسموحة في النصوص التسويقية: أفضل الأسعار', $this->json($r)['error']['fields']['trust_points'][0]);
-        // the default list can be saved back unchanged
-        $defaults = \App\Services\TrustPointsService::DEFAULTS;
-        $this->api('PATCH', '/api/v1/admin/settings', $this->admin, ['trust_points' => $defaults])->assertStatus(200);
+        // the default list satisfies the same caps, so it can be saved back unchanged (no exemptions)
+        $this->api('PATCH', '/api/v1/admin/settings', $this->admin, ['trust_points' => \App\Services\TrustPointsService::DEFAULTS])->assertStatus(200);
     }
 
     public function testGradeLabelsAndExplainers(): void

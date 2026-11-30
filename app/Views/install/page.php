@@ -49,7 +49,7 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
   <?php elseif ($step === 'done'): ?>
     <div class="card">
       <h2 class="ok">تم التثبيت بنجاح</h2>
-      <p>حساب المدير: <code><?= $e($result['admin_email']) ?></code>. سجّل الدخول من <code>/login</code> برمز التحقق الذي يصل إلى هذا البريد.</p>
+      <p>حساب المدير هو <code><?= $e($result['admin_email']) ?></code>، سجّل الدخول من <code>/login</code> برمز التحقق الذي يصل إلى هذا البريد.</p>
       <p class="muted">استقبال الطلبات مغلق حتى تُكمل إعداد المتجر من لوحة الإدارة (بيانات التواصل، العنوان، ساعات العمل، حساب الدفع، سعر الصرف).</p>
     </div>
     <div class="warn">مهم: احذف السطر <code>INSTALL_TOKEN</code> من ملف <code>.env</code> الآن.</div>

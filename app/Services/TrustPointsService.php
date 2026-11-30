@@ -10,20 +10,20 @@ use App\Libraries\ArabicDuration;
  * Trust points shown under the price on the product screen (GET /app-config -> trust_points).
  * Stored in setting `trust_points` (JSON list, max 3). When the setting was never saved the built-in defaults apply.
  * Rendering fills {duration} with the price-lock time (setting lock_hours, Arabic plural) and the address default
- * with the short store address (omitted, i.e. empty sub, when the address is empty).
+ * with the short store address (the sub key is omitted when the address is empty).
  */
 final class TrustPointsService
 {
     /** Built-in defaults: sub '{duration}' / '{address}' tokens are filled at render time. */
     public const DEFAULTS = [
-        ['icon' => 'banknote', 'title' => 'السعر بالجنيه السوداني', 'sub' => 'يُثبَّت {duration} بعد الطلب', 'active' => true],
-        ['icon' => 'landmark', 'title' => 'الدفع بالتحويل البنكي', 'sub' => 'يُؤكَّد الطلب بعد التحقق من الإشعار', 'active' => true],
-        ['icon' => 'map-pin', 'title' => 'الاستلام من المحل أو التوصيل', 'sub' => '{address}', 'active' => true],
+        ['icon' => 'banknote', 'title' => 'السعر بالجنيه', 'sub' => 'يُثبَّت {duration} بعد الطلب', 'active' => true],
+        ['icon' => 'landmark', 'title' => 'الدفع بالتحويل', 'sub' => 'يُؤكَّد بعد التحقق من الإشعار', 'active' => true],
+        ['icon' => 'map-pin', 'title' => 'الاستلام والتوصيل', 'sub' => '{address}', 'active' => true],
     ];
 
     /**
      * @param array<string,mixed> $settings key => raw value (trust_points, lock_hours, shop_address)
-     * @return list<array{icon:string,title:string,sub:string,active:bool}> every stored point (active or not), tokens filled
+     * @return list<array{icon:string,title:string,sub?:string,active:bool}> every stored point (active or not), tokens filled
      */
     public static function all(array $settings): array
     {
@@ -40,12 +40,12 @@ final class TrustPointsService
                 continue;
             }
             $sub = strtr((string) ($p['sub'] ?? ''), ['{duration}' => ArabicDuration::hours($hours), '{address}' => $address]);
-            $out[] = [
-                'icon'   => (string) ($p['icon'] ?? ''),
-                'title'  => (string) ($p['title'] ?? ''),
-                'sub'    => trim($sub),
-                'active' => (bool) ($p['active'] ?? true),
-            ];
+            $point = ['icon' => (string) ($p['icon'] ?? ''), 'title' => (string) ($p['title'] ?? '')];
+            if (trim($sub) !== '') {
+                $point['sub'] = trim($sub); // the key is omitted when there is nothing to say (empty address)
+            }
+            $point['active'] = (bool) ($p['active'] ?? true);
+            $out[] = $point;
         }
 
         return $out;
@@ -57,19 +57,19 @@ final class TrustPointsService
         return array_values(array_filter(self::all($settings), static fn (array $p): bool => $p['active']));
     }
 
-    /** One line, at most 30 characters (cut at a word boundary with an ellipsis). */
+    /** One line, at most 30 characters (cut at a word boundary). */
     public static function shortAddress(string $address): string
     {
         $a = trim((string) preg_replace('/\s+/u', ' ', $address));
         if (mb_strlen($a) <= 30) {
             return $a;
         }
-        $cut = mb_substr($a, 0, 29);
+        $cut = mb_substr($a, 0, 30);
         $sp  = mb_strrpos($cut, ' ');
-        if ($sp !== false && $sp >= 12) {
+        if ($sp !== false && $sp >= 8) {
             $cut = mb_substr($cut, 0, $sp);
         }
 
-        return rtrim($cut, " ،,") . '…';
+        return rtrim($cut, " ،,");
     }
 }

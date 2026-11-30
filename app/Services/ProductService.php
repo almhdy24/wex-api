@@ -917,7 +917,7 @@ class ProductService
             $errors['condition_grade'] = 'درجة الحالة غير صالحة (جديد، A، B، C)';
         }
         if (isset($data['warranty_days']) && $data['warranty_days'] !== '' && filter_var($data['warranty_days'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 3650]]) === false) {
-            $errors['warranty_days'] = 'مدة الضمان بالأيام: رقم بين 0 و 3650';
+            $errors['warranty_days'] = 'مدة الكفالة بالأيام: رقم بين 0 و 3650';
         }
         if (isset($data['included_items']) && (!is_array($data['included_items']) || count($data['included_items']) > 30 || array_filter($data['included_items'], static fn ($i) => !is_string($i) || mb_strlen($i) > 60) !== [])) {
             $errors['included_items'] = 'قائمة المرفقات غير صالحة';

@@ -327,7 +327,7 @@ class SettingService
                 continue;
             }
             if ($key === 'trust_points') {
-                [$json, $err] = \App\Validation\Store\TrustPointsRequest::check($value, array_map(static fn (array $d): array => ['title' => $d['title'], 'sub' => $d['sub']], TrustPointsService::DEFAULTS));
+                [$json, $err] = \App\Validation\Store\TrustPointsRequest::check($value);
                 $err !== null ? $errors[$key] = $err : $updates[$key] = (string) $json;
                 continue;
             }
