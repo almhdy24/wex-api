@@ -29,6 +29,7 @@ class CronRunner
             'cache:suggestions' => static fn () => CatalogService::purgeSuggestionCache(3600),
             'accounts:purge'   => static fn () => (new AccountPurgeService())->purgeDue(10),
             'mail:send'        => static fn () => (new MailService())->processOutbox(20),
+            'retention:sweep'  => static fn () => (new RetentionService())->sweep(),
             'integrity:check'  => static fn () => (new IntegrityService())->checkIntegrity()['total_violations'] ?? null,
         ];
     }
@@ -52,6 +53,9 @@ class CronRunner
 
         try {
             foreach ($this->tasks as $name => $task) {
+                if ($name === 'retention:sweep' && ($state['retention_day'] ?? '') === gmdate('Y-m-d')) {
+                    continue; // daily task already done today
+                }
                 if ($name === 'integrity:check' && ($state['integrity_day'] ?? '') === gmdate('Y-m-d')) {
                     continue; // daily task already done today
                 }
@@ -61,6 +65,9 @@ class CronRunner
                 }
                 try {
                     $ran[$name] = $task();
+                    if ($name === 'retention:sweep') {
+                        $state['retention_day'] = gmdate('Y-m-d');
+                    }
                     if ($name === 'integrity:check') {
                         $state['integrity_day'] = gmdate('Y-m-d');
                         if ((int) $ran[$name] > 0) {
@@ -73,6 +80,9 @@ class CronRunner
                 }
             }
             $state['last_run'] = gmdate('c');
+            if (isset($ran['accounts:purge']) && $ran['accounts:purge'] !== 'error') {
+                $state['purge_last_ok'] = gmdate('c');
+            }
             $this->writeState($state);
         } finally {
             flock($lock, LOCK_UN);

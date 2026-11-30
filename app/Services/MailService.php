@@ -38,8 +38,14 @@ class MailService
     {
         $sensitive = $this->codeMail;
         if ($this->driver === 'log') {
-            // A mail carrying a one-time code is never written to disk in production.
-            if ($sensitive && \App\Libraries\RuntimeEnv::name() === 'production') {
+            // SEC-07: the plain-text log driver is a development tool. In production it is refused outright.
+            if (\App\Libraries\RuntimeEnv::isProduction()) {
+                log_message('critical', 'MAIL_DRIVER=log is refused in production; set MAIL_DRIVER=smtp. Mail to a recipient was NOT sent.');
+
+                return false;
+            }
+            // A mail carrying a one-time code is never written to disk outside local development and tests.
+            if ($sensitive && !in_array(\App\Libraries\RuntimeEnv::name(), ['development', 'testing'], true)) {
                 $htmlBody = '[محتوى محجوب: رسالة تحتوي رمز تحقق]';
                 $altText  = $htmlBody;
             }
@@ -213,8 +219,9 @@ class MailService
     {
         $dir = WRITEPATH . 'logs/emails';
         if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
+            mkdir($dir, 0700, true);
         }
+        self::purgeLogFiles(7 * 86400, 200); // opportunistic retention: the cron sweep also does this
 
         $filename = sprintf(
             '%s/email_%s_%s.log',
@@ -234,7 +241,25 @@ class MailService
             . $htmlBody . "\n"
             . "================================\n";
 
-        return (bool) file_put_contents($filename, $content, LOCK_EX);
+        $ok = (bool) file_put_contents($filename, $content, LOCK_EX);
+        if ($ok) {
+            @chmod($filename, 0600);
+        }
+
+        return $ok;
+    }
+
+    /** Deletes log-driver mail files older than $maxAgeSeconds. @return int files removed */
+    public static function purgeLogFiles(int $maxAgeSeconds, int $limit = 5000): int
+    {
+        $n = 0;
+        foreach (array_slice(glob(WRITEPATH . 'logs/emails/email_*.log') ?: [], 0, $limit) as $f) {
+            if (@filemtime($f) !== false && filemtime($f) < time() - $maxAgeSeconds && @unlink($f)) {
+                $n++;
+            }
+        }
+
+        return $n;
     }
 
     /** Shop address / hours / phone from admin settings (empty when not set). */

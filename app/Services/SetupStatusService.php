@@ -46,6 +46,14 @@ class SetupStatusService
             $add('shipping_zones', 'مناطق التوصيل (اختيارية إذا كان الاستلام من المحل فقط)', false, '/admin/shipping-zones');
         }
 
+        // SEC-08: account deletions and retention only happen when the scheduler runs.
+        $raw   = @file_get_contents(WRITEPATH . 'cron_state.json');
+        $state = $raw ? (json_decode($raw, true) ?: []) : [];
+        $last  = isset($state['purge_last_ok']) ? strtotime((string) $state['purge_last_ok']) : false;
+        if ($last === false || $last < time() - 6 * 3600) {
+            $add('cron_stale', 'المهام الدورية (cron) متوقفة: حذف الحسابات المجدول وتنظيف البيانات لا يعملان', false, '/admin/settings');
+        }
+
         $requiredMissing = array_filter($missing, static fn ($m) => $m['required']);
 
         return ['complete' => $requiredMissing === [], 'missing' => $missing];
