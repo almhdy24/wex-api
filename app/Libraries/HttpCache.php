@@ -20,10 +20,16 @@ final class HttpCache
         $body = (string) $response->getBody();
         $etag = 'W/"' . substr(md5($body), 0, 24) . '"';
         $response->setHeader('ETag', $etag);
-        if (!$request->hasHeader('Authorization')) {
-            $response->setHeader('Cache-Control', sprintf('public, max-age=%d, stale-while-revalidate=%d', $maxAge, $swr));
+        // Catalog responses are public data. A request that carries credentials must never land in a shared cache.
+        // removeHeader first: CI would otherwise keep its default no-store directives next to ours
+        $response->removeHeader('Cache-Control');
+        $response->setHeader('Cache-Control', $request->hasHeader('Authorization')
+            ? 'private, no-cache'
+            : sprintf('public, max-age=%d, stale-while-revalidate=%d', $maxAge, $swr));
+        // messages follow Accept-Language, bodies are compressed per Accept-Encoding
+        foreach (['Accept-Encoding', 'Accept-Language'] as $v) {
+            $response->hasHeader('Vary') ? $response->appendHeader('Vary', $v) : $response->setHeader('Vary', $v);
         }
-        $response->hasHeader('Vary') ? $response->appendHeader('Vary', 'Accept-Encoding') : $response->setHeader('Vary', 'Accept-Encoding');
 
         if (self::matches($request->getHeaderLine('If-None-Match'), $etag)) {
             return $response->setStatusCode(304)->setBody('');

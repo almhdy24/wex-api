@@ -312,6 +312,10 @@ final class CatalogApiTest extends CIUnitTestCase
         $this->assertSame('', $b['raw']);
         $this->assertNotSame('', $b['res']->getHeaderLine('X-Request-Id'));
         $this->assertSame($etag, $b['res']->getHeaderLine('ETag'));
+        $this->assertStringContainsString('Origin', $b['res']->getHeaderLine('Vary'), 'Origin stays in Vary on a 304');
+        $this->assertSame('http://localhost:5173', $b['res']->getHeaderLine('Access-Control-Allow-Origin'), 'CORS decoration kept on 304');
+        $this->assertStringContainsString('ETag', $b['res']->getHeaderLine('Access-Control-Expose-Headers'));
+        $this->assertStringContainsString('Accept-Language', $b['res']->getHeaderLine('Vary'));
         $c = $this->get2($url, ['If-None-Match' => 'W/"other"']);
         $this->assertSame(200, $c['status']);
     }
@@ -376,5 +380,15 @@ final class CatalogApiTest extends CIUnitTestCase
         $db->table('products')->where('id', $this->lap[3])->update(['deleted_at' => '2026-02-01 00:00:00']);
         $r = $this->get2('/api/v1/products/facets?category=laptops&spec[ram_gb]=16');
         $this->assertSame(2, $r['body']['data']['total']);
+    }
+
+    public function testCredentialedRequestsGetPrivateCacheControl(): void
+    {
+        $r = $this->get2('/api/v1/products/facets?category=laptops', ['Authorization' => 'Bearer not-a-real-token']);
+        $cc = $r['res']->getHeaderLine('Cache-Control');
+        $this->assertStringNotContainsString('public', $cc);
+        $this->assertStringContainsString('no-', $cc);
+        $pub = $this->get2('/api/v1/products/facets?category=laptops');
+        $this->assertSame('public, max-age=60, stale-while-revalidate=120', $pub['res']->getHeaderLine('Cache-Control'));
     }
 }
