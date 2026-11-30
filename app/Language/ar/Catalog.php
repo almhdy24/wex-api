@@ -10,6 +10,7 @@ return [
     'grade_B_explain'   => 'خدوش خفيفة لا تؤثر على الاستخدام.',
     'grade_C_label'     => 'حالة جيدة',
     'grade_C_explain'   => 'آثار استخدام واضحة، والتفاصيل في ملاحظات الحالة.',
+    'msg_user_state'    => 'حالة المنتج لحسابك',
     'other_option'      => 'أخرى',
     'spec_unknown'      => 'حقل مواصفات غير معروف',
     'spec_required'     => 'هذا الحقل مطلوب: %s',

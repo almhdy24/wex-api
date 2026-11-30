@@ -90,6 +90,15 @@ class ProductController extends BaseApiController
         return HttpCache::apply($this->request, $res, 120);
     }
 
+    /** GET /api/v1/products/{id}/user-state: {wishlisted, alert}; 200 with both false for guests (optional Bearer). */
+    public function userState(string $idOrSlug): ResponseInterface
+    {
+        $state = (new \App\Services\ProductUserStateService())->forToken($idOrSlug, $this->request->getHeaderLine('Authorization') ?: null);
+        $res   = $this->respondSuccess($state, lang('Catalog.msg_user_state'));
+
+        return $res->setHeader('Cache-Control', 'private, no-store');
+    }
+
     /**
      * GET /api/v1/products/{slug}
      */
