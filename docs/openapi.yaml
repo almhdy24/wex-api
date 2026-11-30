@@ -2167,18 +2167,75 @@ paths:
         '403': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/alerts:
+    get:
+      operationId: adminAlert_index
+      summary: "Customer demand per product (back in stock / price drop), no personal data"
+      tags: [admin-alerts]
+      description: "Roles: admin,staff. Only alerts not yet notified. data[]: product_id, product_name, product_slug, stock_quantity, type (back_in_stock|price_drop), waiting_count, oldest_at (UTC). Never returns user ids or emails. Pages by product id DESC so both types of a product share a page. meta: limit,next_cursor,has_more."
+      x-routes-line: 156
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {name: cursor, in: query, schema: {type: string}}
+        - {name: type, in: query, schema: {type: string, enum: [back_in_stock, price_drop]}}
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/customers:
+    get:
+      operationId: adminCustomer_index
+      summary: "Read-only customer list with order counts"
+      tags: [admin-customers]
+      description: "Roles: admin,staff. Customers only (role customer), excluding purged account tombstones. data[]: id,name,email,phone,orders_count,last_order_at,is_active,created_at. Newest first by cursor. meta: limit,next_cursor,has_more,total. q matches name (Arabic-normalised), email, phone. Role/status changes stay under /admin/users (admin)."
+      x-routes-line: 157
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {name: cursor, in: query, schema: {type: string}}
+        - {name: q, in: query, schema: {type: string, maxLength: 60}}
+        - {name: is_active, in: query, schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
   /api/v1/admin/orders:
     get:
       operationId: adminOrderAdmin_index
-      summary: "List orders with optional filters (status, delivery_type, q) and pagination"
+      summary: "List orders: filters, page or cursor paging, meta.total"
       tags: [admin-orders]
-      description: "Roles: admin,staff."
-      x-routes-line: 157
+      description: "Roles: admin,staff. Paging: page/per_page (meta page,per_page,total,total_pages) or cursor/limit<=50 (meta limit,next_cursor,has_more,total; cursor is signed, valid 24 h, bound to the filters; a bad cursor is 422 fields.cursor). Newest first. Items carry lock_expires_at and proofs[] (id,status,uploaded_at,reviewed_at,image_url). Errors use the standard {error:{code,message,fields,request_id}} contract (422 per bad filter)."
+      x-routes-line: 159
       security:
         - bearerAuth: []
       parameters:
         - {name: page, in: query, schema: {type: integer}}
         - {name: per_page, in: query, schema: {type: integer}}
+        - {name: cursor, in: query, schema: {type: string}, description: "from meta.next_cursor; selects cursor mode"}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50}, description: "selects cursor mode"}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: delivery_type, in: query, schema: {type: string, enum: [pickup, delivery]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 60}, description: "order number, phone, or customer name (Arabic-normalised: hamza, ya/alef maqsura, ta marbuta, diacritics)"}
+        - {name: date_from, in: query, schema: {type: string, format: date}, description: "Africa/Khartoum day (UTC+2), inclusive; converted to UTC"}
+        - {name: date_to, in: query, schema: {type: string, format: date}, description: "Africa/Khartoum day, inclusive"}
+        - {name: lock_before, in: query, schema: {type: string, format: date-time}, description: "UTC; pending_payment orders whose price lock expires before this time"}
+        - {name: sla_hours, in: query, schema: {type: integer, minimum: 1, maximum: 720}, description: "payment_review orders whose latest proof is older than N hours"}
+        - {name: has_coupon, in: query, schema: {type: integer, enum: [0, 1]}}
       responses:
         '200':
           description: Success envelope
@@ -2196,7 +2253,7 @@ paths:
       summary: "View detailed order data including audit trail, proofs, and customer info"
       tags: [admin-orders]
       description: "Roles: admin,staff."
-      x-routes-line: 158
+      x-routes-line: 160
       security:
         - bearerAuth: []
       parameters:
@@ -2219,7 +2276,7 @@ paths:
       summary: "Transition order status (confirmed, ready_for_pickup, out_for_delivery, completed, cancelled)"
       tags: [admin-orders]
       description: "Roles: admin,staff."
-      x-routes-line: 159
+      x-routes-line: 161
       security:
         - bearerAuth: []
       parameters:
@@ -2253,7 +2310,7 @@ paths:
       summary: "Staff-only note, hidden from the customer"
       tags: [admin-orders]
       description: "Roles: admin,staff. Rate limit: 30 requests per 60 s per client (bucket order_note)."
-      x-routes-line: 160
+      x-routes-line: 162
       x-rate-limit: "30,60,order_note"
       security:
         - bearerAuth: []
@@ -2287,7 +2344,7 @@ paths:
       summary: "Extend price lock for an order by N hours"
       tags: [admin-orders]
       description: "Roles: admin,staff."
-      x-routes-line: 161
+      x-routes-line: 163
       security:
         - bearerAuth: []
       parameters:
@@ -2316,7 +2373,7 @@ paths:
       summary: "Reset or expire an orphan order stuck in payment_review without proofs"
       tags: [admin-orders]
       description: "Roles: admin,staff."
-      x-routes-line: 162
+      x-routes-line: 164
       security:
         - bearerAuth: []
       parameters:
@@ -2345,7 +2402,7 @@ paths:
       summary: "Review receipt screenshot: approve (confirms order) or reject (returns to pending or expires)"
       tags: [admin-orders]
       description: "Roles: admin,staff."
-      x-routes-line: 163
+      x-routes-line: 165
       security:
         - bearerAuth: []
       parameters:
@@ -2375,7 +2432,7 @@ paths:
       summary: "List payment account"
       tags: [admin-payment-accounts]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 166
+      x-routes-line: 168
       security:
         - bearerAuth: []
       parameters:
@@ -2397,7 +2454,7 @@ paths:
       summary: "Create payment account"
       tags: [admin-payment-accounts]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 167
+      x-routes-line: 169
       security:
         - bearerAuth: []
       requestBody:
@@ -2424,7 +2481,7 @@ paths:
       summary: "Get payment account"
       tags: [admin-payment-accounts]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 168
+      x-routes-line: 170
       security:
         - bearerAuth: []
       parameters:
@@ -2446,7 +2503,7 @@ paths:
       summary: "Update payment account"
       tags: [admin-payment-accounts]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 169
+      x-routes-line: 171
       security:
         - bearerAuth: []
       parameters:
@@ -2474,7 +2531,7 @@ paths:
       summary: "Delete payment account"
       tags: [admin-payment-accounts]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 170
+      x-routes-line: 172
       security:
         - bearerAuth: []
       parameters:
@@ -2498,7 +2555,7 @@ paths:
       summary: "Toggle active state of payment account"
       tags: [admin-payment-accounts]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 171
+      x-routes-line: 173
       security:
         - bearerAuth: []
       parameters:
@@ -2527,7 +2584,7 @@ paths:
       summary: "Reorder payment account"
       tags: [admin-payment-accounts]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 172
+      x-routes-line: 174
       security:
         - bearerAuth: []
       requestBody:
@@ -2554,7 +2611,7 @@ paths:
       summary: "List announcement"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
-      x-routes-line: 175
+      x-routes-line: 177
       security:
         - bearerAuth: []
       parameters:
@@ -2576,7 +2633,7 @@ paths:
       summary: "Create announcement"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
-      x-routes-line: 176
+      x-routes-line: 178
       security:
         - bearerAuth: []
       requestBody:
@@ -2603,7 +2660,7 @@ paths:
       summary: "Get announcement"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
-      x-routes-line: 177
+      x-routes-line: 179
       security:
         - bearerAuth: []
       parameters:
@@ -2625,7 +2682,7 @@ paths:
       summary: "Update announcement"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
-      x-routes-line: 178
+      x-routes-line: 180
       security:
         - bearerAuth: []
       parameters:
@@ -2653,7 +2710,7 @@ paths:
       summary: "Delete announcement"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
-      x-routes-line: 179
+      x-routes-line: 181
       security:
         - bearerAuth: []
       parameters:
@@ -2677,7 +2734,7 @@ paths:
       summary: "Toggle active state of announcement"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
-      x-routes-line: 180
+      x-routes-line: 182
       security:
         - bearerAuth: []
       parameters:
@@ -2706,7 +2763,7 @@ paths:
       summary: "List recent purchases"
       tags: [admin-recent-purchases]
       description: "Roles: admin,staff."
-      x-routes-line: 183
+      x-routes-line: 185
       security:
         - bearerAuth: []
       parameters:
@@ -2729,7 +2786,7 @@ paths:
       summary: "Toggle Hide (recent purchases)"
       tags: [admin-recent-purchases]
       description: "Roles: admin,staff."
-      x-routes-line: 184
+      x-routes-line: 186
       security:
         - bearerAuth: []
       parameters:
@@ -2758,7 +2815,7 @@ paths:
       summary: "Settings (recent purchases)"
       tags: [admin-recent-purchases]
       description: "Roles: admin,staff."
-      x-routes-line: 185
+      x-routes-line: 187
       security:
         - bearerAuth: []
       requestBody:
@@ -2785,7 +2842,7 @@ paths:
       summary: "List hero slide"
       tags: [admin-hero-slides]
       description: "Roles: admin,staff."
-      x-routes-line: 188
+      x-routes-line: 190
       security:
         - bearerAuth: []
       parameters:
@@ -2807,7 +2864,7 @@ paths:
       summary: "Create hero slide"
       tags: [admin-hero-slides]
       description: "Roles: admin,staff."
-      x-routes-line: 189
+      x-routes-line: 191
       security:
         - bearerAuth: []
       requestBody:
@@ -2834,7 +2891,7 @@ paths:
       summary: "Get hero slide"
       tags: [admin-hero-slides]
       description: "Roles: admin,staff."
-      x-routes-line: 190
+      x-routes-line: 192
       security:
         - bearerAuth: []
       parameters:
@@ -2856,7 +2913,7 @@ paths:
       summary: "Update hero slide"
       tags: [admin-hero-slides]
       description: "Roles: admin,staff."
-      x-routes-line: 191
+      x-routes-line: 193
       security:
         - bearerAuth: []
       parameters:
@@ -2884,7 +2941,7 @@ paths:
       summary: "Delete hero slide"
       tags: [admin-hero-slides]
       description: "Roles: admin,staff."
-      x-routes-line: 192
+      x-routes-line: 194
       security:
         - bearerAuth: []
       parameters:
@@ -2908,7 +2965,7 @@ paths:
       summary: "Toggle active state of hero slide"
       tags: [admin-hero-slides]
       description: "Roles: admin,staff."
-      x-routes-line: 193
+      x-routes-line: 195
       security:
         - bearerAuth: []
       parameters:
@@ -2937,7 +2994,7 @@ paths:
       summary: "Reorder hero slide"
       tags: [admin-hero-slides]
       description: "Roles: admin,staff."
-      x-routes-line: 194
+      x-routes-line: 196
       security:
         - bearerAuth: []
       requestBody:
@@ -2964,7 +3021,7 @@ paths:
       summary: "List home section"
       tags: [admin-home-sections]
       description: "Roles: admin,staff."
-      x-routes-line: 197
+      x-routes-line: 199
       security:
         - bearerAuth: []
       parameters:
@@ -2986,7 +3043,7 @@ paths:
       summary: "Create home section"
       tags: [admin-home-sections]
       description: "Roles: admin,staff."
-      x-routes-line: 198
+      x-routes-line: 200
       security:
         - bearerAuth: []
       requestBody:
@@ -3013,7 +3070,7 @@ paths:
       summary: "Get home section"
       tags: [admin-home-sections]
       description: "Roles: admin,staff."
-      x-routes-line: 199
+      x-routes-line: 201
       security:
         - bearerAuth: []
       parameters:
@@ -3035,7 +3092,7 @@ paths:
       summary: "Update home section"
       tags: [admin-home-sections]
       description: "Roles: admin,staff."
-      x-routes-line: 200
+      x-routes-line: 202
       security:
         - bearerAuth: []
       parameters:
@@ -3063,7 +3120,7 @@ paths:
       summary: "Delete home section"
       tags: [admin-home-sections]
       description: "Roles: admin,staff."
-      x-routes-line: 201
+      x-routes-line: 203
       security:
         - bearerAuth: []
       parameters:
@@ -3087,7 +3144,7 @@ paths:
       summary: "Toggle active state of home section"
       tags: [admin-home-sections]
       description: "Roles: admin,staff."
-      x-routes-line: 202
+      x-routes-line: 204
       security:
         - bearerAuth: []
       parameters:
@@ -3116,7 +3173,7 @@ paths:
       summary: "Reorder home section"
       tags: [admin-home-sections]
       description: "Roles: admin,staff."
-      x-routes-line: 203
+      x-routes-line: 205
       security:
         - bearerAuth: []
       requestBody:
@@ -3143,7 +3200,7 @@ paths:
       summary: "List faq"
       tags: [admin-faq]
       description: "Roles: admin,staff."
-      x-routes-line: 206
+      x-routes-line: 208
       security:
         - bearerAuth: []
       parameters:
@@ -3165,7 +3222,7 @@ paths:
       summary: "Create faq"
       tags: [admin-faq]
       description: "Roles: admin,staff."
-      x-routes-line: 207
+      x-routes-line: 209
       security:
         - bearerAuth: []
       requestBody:
@@ -3192,7 +3249,7 @@ paths:
       summary: "Get faq"
       tags: [admin-faq]
       description: "Roles: admin,staff."
-      x-routes-line: 208
+      x-routes-line: 210
       security:
         - bearerAuth: []
       parameters:
@@ -3214,7 +3271,7 @@ paths:
       summary: "Update faq"
       tags: [admin-faq]
       description: "Roles: admin,staff."
-      x-routes-line: 209
+      x-routes-line: 211
       security:
         - bearerAuth: []
       parameters:
@@ -3242,7 +3299,7 @@ paths:
       summary: "Delete faq"
       tags: [admin-faq]
       description: "Roles: admin,staff."
-      x-routes-line: 210
+      x-routes-line: 212
       security:
         - bearerAuth: []
       parameters:
@@ -3266,7 +3323,7 @@ paths:
       summary: "Toggle active state of faq"
       tags: [admin-faq]
       description: "Roles: admin,staff."
-      x-routes-line: 211
+      x-routes-line: 213
       security:
         - bearerAuth: []
       parameters:
@@ -3295,7 +3352,7 @@ paths:
       summary: "Reorder faq"
       tags: [admin-faq]
       description: "Roles: admin,staff."
-      x-routes-line: 212
+      x-routes-line: 214
       security:
         - bearerAuth: []
       requestBody:
@@ -3322,7 +3379,7 @@ paths:
       summary: "List page"
       tags: [admin-pages]
       description: "Roles: admin,staff."
-      x-routes-line: 215
+      x-routes-line: 217
       security:
         - bearerAuth: []
       parameters:
@@ -3344,7 +3401,7 @@ paths:
       summary: "Create page"
       tags: [admin-pages]
       description: "Roles: admin,staff."
-      x-routes-line: 216
+      x-routes-line: 218
       security:
         - bearerAuth: []
       requestBody:
@@ -3371,7 +3428,7 @@ paths:
       summary: "Get page"
       tags: [admin-pages]
       description: "Roles: admin,staff."
-      x-routes-line: 217
+      x-routes-line: 219
       security:
         - bearerAuth: []
       parameters:
@@ -3393,7 +3450,7 @@ paths:
       summary: "Update page"
       tags: [admin-pages]
       description: "Roles: admin,staff."
-      x-routes-line: 218
+      x-routes-line: 220
       security:
         - bearerAuth: []
       parameters:
@@ -3421,7 +3478,7 @@ paths:
       summary: "Delete page"
       tags: [admin-pages]
       description: "Roles: admin,staff."
-      x-routes-line: 219
+      x-routes-line: 221
       security:
         - bearerAuth: []
       parameters:
@@ -3445,7 +3502,7 @@ paths:
       summary: "Toggle active state of page"
       tags: [admin-pages]
       description: "Roles: admin,staff."
-      x-routes-line: 220
+      x-routes-line: 222
       security:
         - bearerAuth: []
       parameters:
@@ -3474,7 +3531,7 @@ paths:
       summary: "List coupon"
       tags: [admin-coupons]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 223
+      x-routes-line: 225
       security:
         - bearerAuth: []
       parameters:
@@ -3496,7 +3553,7 @@ paths:
       summary: "Create coupon"
       tags: [admin-coupons]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 224
+      x-routes-line: 226
       security:
         - bearerAuth: []
       requestBody:
@@ -3523,7 +3580,7 @@ paths:
       summary: "Get coupon"
       tags: [admin-coupons]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 225
+      x-routes-line: 227
       security:
         - bearerAuth: []
       parameters:
@@ -3545,7 +3602,7 @@ paths:
       summary: "Update coupon"
       tags: [admin-coupons]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 226
+      x-routes-line: 228
       security:
         - bearerAuth: []
       parameters:
@@ -3573,7 +3630,7 @@ paths:
       summary: "Delete coupon"
       tags: [admin-coupons]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 227
+      x-routes-line: 229
       security:
         - bearerAuth: []
       parameters:
@@ -3597,7 +3654,7 @@ paths:
       summary: "List promotion"
       tags: [admin-promotions]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 230
+      x-routes-line: 232
       security:
         - bearerAuth: []
       parameters:
@@ -3619,7 +3676,7 @@ paths:
       summary: "Create promotion"
       tags: [admin-promotions]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 231
+      x-routes-line: 233
       security:
         - bearerAuth: []
       requestBody:
@@ -3646,7 +3703,7 @@ paths:
       summary: "Get promotion"
       tags: [admin-promotions]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 232
+      x-routes-line: 234
       security:
         - bearerAuth: []
       parameters:
@@ -3668,7 +3725,7 @@ paths:
       summary: "Update promotion"
       tags: [admin-promotions]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 233
+      x-routes-line: 235
       security:
         - bearerAuth: []
       parameters:
@@ -3696,7 +3753,7 @@ paths:
       summary: "Delete promotion"
       tags: [admin-promotions]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 234
+      x-routes-line: 236
       security:
         - bearerAuth: []
       parameters:
@@ -3720,7 +3777,7 @@ paths:
       summary: "Toggle active state of promotion"
       tags: [admin-promotions]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 235
+      x-routes-line: 237
       security:
         - bearerAuth: []
       parameters:
@@ -3749,7 +3806,7 @@ paths:
       summary: "Duplicate (promotion)"
       tags: [admin-promotions]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 236
+      x-routes-line: 238
       security:
         - bearerAuth: []
       parameters:
@@ -3778,7 +3835,7 @@ paths:
       summary: "Image (promotion)"
       tags: [admin-promotions]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 237
+      x-routes-line: 239
       security:
         - bearerAuth: []
       parameters:
@@ -3812,7 +3869,7 @@ paths:
       summary: "Schema (spec)"
       tags: [admin-spec-schema]
       description: "Roles: admin,staff."
-      x-routes-line: 241
+      x-routes-line: 243
       security:
         - bearerAuth: []
       responses:
@@ -3832,7 +3889,7 @@ paths:
       summary: "Types (spec)"
       tags: [admin-product-types]
       description: "Roles: admin,staff."
-      x-routes-line: 242
+      x-routes-line: 244
       security:
         - bearerAuth: []
       responses:
@@ -3851,7 +3908,7 @@ paths:
       summary: "Create Type (spec)"
       tags: [admin-product-types]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 243
+      x-routes-line: 245
       security:
         - bearerAuth: []
       requestBody:
@@ -3878,7 +3935,7 @@ paths:
       summary: "Reorder Types (spec)"
       tags: [admin-product-types]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 244
+      x-routes-line: 246
       security:
         - bearerAuth: []
       requestBody:
@@ -3905,7 +3962,7 @@ paths:
       summary: "Update Type (spec)"
       tags: [admin-product-types]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 245
+      x-routes-line: 247
       security:
         - bearerAuth: []
       parameters:
@@ -3933,7 +3990,7 @@ paths:
       summary: "Update Type (spec)"
       tags: [admin-product-types]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 245
+      x-routes-line: 247
       security:
         - bearerAuth: []
       parameters:
@@ -3961,7 +4018,7 @@ paths:
       summary: "Delete Type (spec)"
       tags: [admin-product-types]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 247
+      x-routes-line: 249
       security:
         - bearerAuth: []
       parameters:
@@ -3985,7 +4042,7 @@ paths:
       summary: "Hide Type (spec)"
       tags: [admin-product-types]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 246
+      x-routes-line: 248
       security:
         - bearerAuth: []
       parameters:
@@ -4014,7 +4071,7 @@ paths:
       summary: "Fields (spec)"
       tags: [admin-spec-fields]
       description: "Roles: admin,staff."
-      x-routes-line: 248
+      x-routes-line: 250
       security:
         - bearerAuth: []
       responses:
@@ -4033,7 +4090,7 @@ paths:
       summary: "Create Field (spec)"
       tags: [admin-spec-fields]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 249
+      x-routes-line: 251
       security:
         - bearerAuth: []
       requestBody:
@@ -4060,7 +4117,7 @@ paths:
       summary: "Reorder Fields (spec)"
       tags: [admin-spec-fields]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 250
+      x-routes-line: 252
       security:
         - bearerAuth: []
       requestBody:
@@ -4087,7 +4144,7 @@ paths:
       summary: "Update Field (spec)"
       tags: [admin-spec-fields]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 251
+      x-routes-line: 253
       security:
         - bearerAuth: []
       parameters:
@@ -4115,7 +4172,7 @@ paths:
       summary: "Update Field (spec)"
       tags: [admin-spec-fields]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 251
+      x-routes-line: 253
       security:
         - bearerAuth: []
       parameters:
@@ -4143,7 +4200,7 @@ paths:
       summary: "Delete Field (spec)"
       tags: [admin-spec-fields]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 253
+      x-routes-line: 255
       security:
         - bearerAuth: []
       parameters:
@@ -4167,7 +4224,7 @@ paths:
       summary: "Hide Field (spec)"
       tags: [admin-spec-fields]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 252
+      x-routes-line: 254
       security:
         - bearerAuth: []
       parameters:
@@ -4196,7 +4253,7 @@ paths:
       summary: "Options (spec)"
       tags: [admin-spec-fields]
       description: "Roles: admin,staff."
-      x-routes-line: 254
+      x-routes-line: 256
       security:
         - bearerAuth: []
       parameters:
@@ -4218,7 +4275,7 @@ paths:
       summary: "Inline custom option (is_custom = 1), idempotent by label"
       tags: [admin-spec-fields]
       description: "Roles: admin,staff + admin. Rate limit: 30 requests per 60 s per client (bucket spec_option)."
-      x-routes-line: 255
+      x-routes-line: 257
       x-rate-limit: "30,60,spec_option"
       security:
         - bearerAuth: []
@@ -4248,7 +4305,7 @@ paths:
       summary: "Reorder Options (spec)"
       tags: [admin-spec-fields]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 256
+      x-routes-line: 258
       security:
         - bearerAuth: []
       parameters:
@@ -4277,7 +4334,7 @@ paths:
       summary: "Update Option (spec)"
       tags: [admin-spec-options]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 257
+      x-routes-line: 259
       security:
         - bearerAuth: []
       parameters:
@@ -4305,7 +4362,7 @@ paths:
       summary: "Update Option (spec)"
       tags: [admin-spec-options]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 257
+      x-routes-line: 259
       security:
         - bearerAuth: []
       parameters:
@@ -4333,7 +4390,7 @@ paths:
       summary: "Delete Option (spec)"
       tags: [admin-spec-options]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 259
+      x-routes-line: 261
       security:
         - bearerAuth: []
       parameters:
@@ -4357,7 +4414,7 @@ paths:
       summary: "Hide Option (spec)"
       tags: [admin-spec-options]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 258
+      x-routes-line: 260
       security:
         - bearerAuth: []
       parameters:
@@ -4383,15 +4440,16 @@ paths:
   /api/v1/admin/products:
     get:
       operationId: adminProductAdmin_index
-      summary: "List product"
+      summary: "List products (filters incl. status=published|draft|archived|hidden|out)"
       tags: [admin-products]
-      description: "Roles: admin,staff + admin."
-      x-routes-line: 261
+      description: "Roles: admin. status=archived = not draft and not active (same as hidden). Unknown status is 422. meta: page,per_page,total (follows the filters) and status_counts{published,draft,archived} (whole catalogue, for tab badges). Restore an archived product with PATCH /admin/products/{id} {status:published}; restore a deleted one with POST /admin/products/{id}/restore."
+      x-routes-line: 263
       security:
         - bearerAuth: []
       parameters:
         - {name: page, in: query, schema: {type: integer}}
         - {name: per_page, in: query, schema: {type: integer}}
+        - {name: status, in: query, schema: {type: string, enum: [published, draft, archived, hidden, out]}}
       responses:
         '200':
           description: Success envelope
@@ -4408,7 +4466,7 @@ paths:
       summary: "Create product"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 264
+      x-routes-line: 266
       security:
         - bearerAuth: []
       requestBody:
@@ -4435,7 +4493,7 @@ paths:
       summary: "Undo a delete"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 262
+      x-routes-line: 264
       security:
         - bearerAuth: []
       parameters:
@@ -4461,10 +4519,10 @@ paths:
   /api/v1/admin/products/counts:
     get:
       operationId: adminProductAdmin_counts
-      summary: "Tab badges for the product list"
+      summary: "Tab badges for the product list (adds published, draft, archived counts)"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 263
+      x-routes-line: 265
       security:
         - bearerAuth: []
       responses:
@@ -4484,7 +4542,7 @@ paths:
       summary: "Get product"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 265
+      x-routes-line: 267
       security:
         - bearerAuth: []
       parameters:
@@ -4506,7 +4564,7 @@ paths:
       summary: "Update product"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 266
+      x-routes-line: 268
       security:
         - bearerAuth: []
       parameters:
@@ -4534,7 +4592,7 @@ paths:
       summary: "Delete product"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 267
+      x-routes-line: 269
       security:
         - bearerAuth: []
       parameters:
@@ -4558,7 +4616,7 @@ paths:
       summary: "Update Stock (product)"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 268
+      x-routes-line: 270
       security:
         - bearerAuth: []
       parameters:
@@ -4587,7 +4645,7 @@ paths:
       summary: "Link Accessory (product)"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 269
+      x-routes-line: 271
       security:
         - bearerAuth: []
       parameters:
@@ -4616,7 +4674,7 @@ paths:
       summary: "Unlink Accessory (product)"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 270
+      x-routes-line: 272
       security:
         - bearerAuth: []
       parameters:
@@ -4641,7 +4699,7 @@ paths:
       summary: "Handles multiple image file uploads"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 273
+      x-routes-line: 275
       security:
         - bearerAuth: []
       parameters:
@@ -4675,7 +4733,7 @@ paths:
       summary: "Reorder product image"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 274
+      x-routes-line: 276
       security:
         - bearerAuth: []
       parameters:
@@ -4699,7 +4757,7 @@ paths:
       summary: "Update product image"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 275
+      x-routes-line: 277
       security:
         - bearerAuth: []
       parameters:
@@ -4723,7 +4781,7 @@ paths:
       summary: "Delete product image"
       tags: [admin-products]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 276
+      x-routes-line: 278
       security:
         - bearerAuth: []
       parameters:
@@ -4748,7 +4806,7 @@ paths:
       summary: "List category"
       tags: [admin-categories]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 279
+      x-routes-line: 281
       security:
         - bearerAuth: []
       parameters:
@@ -4770,7 +4828,7 @@ paths:
       summary: "Create category"
       tags: [admin-categories]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 280
+      x-routes-line: 282
       security:
         - bearerAuth: []
       requestBody:
@@ -4797,7 +4855,7 @@ paths:
       summary: "Get category"
       tags: [admin-categories]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 281
+      x-routes-line: 283
       security:
         - bearerAuth: []
       parameters:
@@ -4819,7 +4877,7 @@ paths:
       summary: "Update category"
       tags: [admin-categories]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 282
+      x-routes-line: 284
       security:
         - bearerAuth: []
       parameters:
@@ -4847,7 +4905,7 @@ paths:
       summary: "Delete category"
       tags: [admin-categories]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 283
+      x-routes-line: 285
       security:
         - bearerAuth: []
       parameters:
@@ -4871,7 +4929,7 @@ paths:
       summary: "List brand"
       tags: [admin-brands]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 286
+      x-routes-line: 288
       security:
         - bearerAuth: []
       parameters:
@@ -4893,7 +4951,7 @@ paths:
       summary: "Create brand"
       tags: [admin-brands]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 287
+      x-routes-line: 289
       security:
         - bearerAuth: []
       requestBody:
@@ -4920,7 +4978,7 @@ paths:
       summary: "Get brand"
       tags: [admin-brands]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 288
+      x-routes-line: 290
       security:
         - bearerAuth: []
       parameters:
@@ -4942,7 +5000,7 @@ paths:
       summary: "Update brand"
       tags: [admin-brands]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 289
+      x-routes-line: 291
       security:
         - bearerAuth: []
       parameters:
@@ -4970,7 +5028,7 @@ paths:
       summary: "Delete brand"
       tags: [admin-brands]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 290
+      x-routes-line: 292
       security:
         - bearerAuth: []
       parameters:
@@ -4994,7 +5052,7 @@ paths:
       summary: "List setting"
       tags: [admin-settings]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 293
+      x-routes-line: 295
       security:
         - bearerAuth: []
       parameters:
@@ -5016,7 +5074,8 @@ paths:
       summary: "Update setting"
       tags: [admin-settings]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 294
+      x-settings-note: "PATCH allowlist adds review_sla_hours (1-720, default 72) and max_open_orders (1-50, default 10); invalid values are 422 with fields.<key>."
+      x-routes-line: 296
       security:
         - bearerAuth: []
       requestBody:
@@ -5043,7 +5102,7 @@ paths:
       summary: "What the shop still needs before it can take orders"
       tags: [admin-setup-status]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 295
+      x-routes-line: 297
       security:
         - bearerAuth: []
       responses:
@@ -5063,7 +5122,7 @@ paths:
       summary: "Hosting budget: disk (80% warn, 90% blocks uploads), email, cron tick, queues, media"
       tags: [admin-hosting]
       description: "Roles: admin. data: disk{used_mb,budget_mb,percent,state ok|warning|blocked}, email{...}, cron{last_tick_at,stale,last_duration_s,budget_s,resume,skipped,task_seconds}, queues{email_pending,push_pending,reindex_pending,images_pending}, media."
-      x-routes-line: 306
+      x-routes-line: 308
       security:
         - bearerAuth: []
       responses:
@@ -5082,7 +5141,7 @@ paths:
       summary: "List library images (cursor, q, tag, usage=all|unused|used, sort, trash)"
       tags: [admin-media]
       description: "Roles: admin,staff. Query: limit<=50, cursor, q, tag, usage, sort=newest|oldest|largest, trash=1. meta: next_cursor, has_more, library{count,bytes,max_assets}."
-      x-routes-line: 294
+      x-routes-line: 296
       security:
         - bearerAuth: []
       responses:
@@ -5102,7 +5161,7 @@ paths:
       summary: "Upload images (multipart files[]); sha256 duplicates return the existing asset"
       tags: [admin-media]
       description: "Roles: admin,staff. Same safety as product images (real MIME, EXIF strip, 24 MP cap, WebP variants). Max files per call from media_max_upload_files. data: {items[{...,duplicate}], errors[{name,message}]}."
-      x-routes-line: 295
+      x-routes-line: 297
       security:
         - bearerAuth: []
       requestBody:
@@ -5128,7 +5187,7 @@ paths:
       summary: "One asset with its usage list"
       tags: [admin-media]
       description: "Roles: admin,staff."
-      x-routes-line: 296
+      x-routes-line: 298
       security:
         - bearerAuth: []
       parameters:
@@ -5149,7 +5208,7 @@ paths:
       summary: "Edit alt_ar, title, tags"
       tags: [admin-media]
       description: "Roles: admin,staff."
-      x-routes-line: 297
+      x-routes-line: 299
       security:
         - bearerAuth: []
       parameters:
@@ -5176,7 +5235,7 @@ paths:
       summary: "Soft delete; 409 with usage list while in use"
       tags: [admin-media]
       description: "Roles: admin. Soft-deleted assets are purged after 30 days by retention:sweep."
-      x-routes-line: 299
+      x-routes-line: 301
       security:
         - bearerAuth: []
       parameters:
@@ -5199,7 +5258,7 @@ paths:
       summary: "Where an asset is used (product, hero_slide, promotion, announcement, brand, page)"
       tags: [admin-media]
       description: "Roles: admin,staff."
-      x-routes-line: 298
+      x-routes-line: 300
       security:
         - bearerAuth: []
       parameters:
@@ -5221,7 +5280,7 @@ paths:
       summary: "Restore a soft-deleted asset"
       tags: [admin-media]
       description: "Roles: admin."
-      x-routes-line: 300
+      x-routes-line: 302
       security:
         - bearerAuth: []
       parameters:
@@ -5244,7 +5303,7 @@ paths:
       summary: "Email quota status (sent today/hour, queue, skipped, last error)"
       tags: [admin-email]
       description: "Roles: admin. Data: enabled, templates map, today{sent,otp,other,limit,otp_reserve,resets_at}, hour{...}, queue_depth, skipped{disabled,quota}, failed, last_error."
-      x-routes-line: 297
+      x-routes-line: 299
       security:
         - bearerAuth: []
       responses:
@@ -5265,7 +5324,7 @@ paths:
       summary: "Send a test mail to the admin's own address (3 per UTC hour)"
       tags: [admin-email]
       description: "Roles: admin. 429 after 3 attempts per hour; 422 when the quota is exhausted."
-      x-routes-line: 298
+      x-routes-line: 300
       security:
         - bearerAuth: []
       responses:
@@ -5286,7 +5345,7 @@ paths:
       summary: "Broadcast (push)"
       tags: [admin-push]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 298
+      x-routes-line: 300
       security:
         - bearerAuth: []
       requestBody:
@@ -5313,7 +5372,7 @@ paths:
       summary: "Stats (push)"
       tags: [admin-push]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 299
+      x-routes-line: 301
       security:
         - bearerAuth: []
       responses:
@@ -5333,7 +5392,7 @@ paths:
       summary: "Log (push)"
       tags: [admin-push]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 300
+      x-routes-line: 302
       security:
         - bearerAuth: []
       parameters:
@@ -5356,7 +5415,7 @@ paths:
       summary: "Update Settings (push)"
       tags: [admin-push]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 301
+      x-routes-line: 303
       security:
         - bearerAuth: []
       requestBody:
@@ -5383,7 +5442,7 @@ paths:
       summary: "Fake Log (push)"
       tags: [admin-push]
       description: "Roles: admin,staff + admin. Not registered in production."
-      x-routes-line: 303
+      x-routes-line: 305
       security:
         - bearerAuth: []
       responses:
@@ -5402,7 +5461,7 @@ paths:
       summary: "Fake Log (push)"
       tags: [admin-push]
       description: "Roles: admin,staff + admin. Not registered in production."
-      x-routes-line: 304
+      x-routes-line: 306
       security:
         - bearerAuth: []
       responses:
@@ -5424,7 +5483,7 @@ paths:
       summary: "List historical exchange rates with pagination"
       tags: [admin-rates]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 308
+      x-routes-line: 310
       security:
         - bearerAuth: []
       parameters:
@@ -5446,7 +5505,7 @@ paths:
       summary: "Update current exchange rate"
       tags: [admin-rates]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 309
+      x-routes-line: 311
       security:
         - bearerAuth: []
       requestBody:
@@ -5477,7 +5536,7 @@ paths:
       summary: "List all shipping zones with active/inactive status"
       tags: [admin-shipping-zones]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 312
+      x-routes-line: 314
       security:
         - bearerAuth: []
       parameters:
@@ -5499,7 +5558,7 @@ paths:
       summary: "Create a new shipping zone"
       tags: [admin-shipping-zones]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 313
+      x-routes-line: 315
       security:
         - bearerAuth: []
       requestBody:
@@ -5526,7 +5585,7 @@ paths:
       summary: "Update an existing shipping zone"
       tags: [admin-shipping-zones]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 314
+      x-routes-line: 316
       security:
         - bearerAuth: []
       parameters:
@@ -5554,7 +5613,7 @@ paths:
       summary: "Delete a shipping zone"
       tags: [admin-shipping-zones]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 315
+      x-routes-line: 317
       security:
         - bearerAuth: []
       parameters:
@@ -5578,7 +5637,7 @@ paths:
       summary: "List users with optional role filtering, search query, and pagination"
       tags: [admin-users]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 318
+      x-routes-line: 320
       security:
         - bearerAuth: []
       parameters:
@@ -5601,7 +5660,7 @@ paths:
       summary: "View detailed user profile and purchasing stats"
       tags: [admin-users]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 319
+      x-routes-line: 321
       security:
         - bearerAuth: []
       parameters:
@@ -5624,7 +5683,7 @@ paths:
       summary: "Change user role (customer, staff, admin)"
       tags: [admin-users]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 320
+      x-routes-line: 322
       security:
         - bearerAuth: []
       parameters:
@@ -5653,7 +5712,7 @@ paths:
       summary: "Activate or deactivate a user account"
       tags: [admin-users]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 321
+      x-routes-line: 323
       security:
         - bearerAuth: []
       parameters:
@@ -5682,7 +5741,7 @@ paths:
       summary: "List audit logs with pagination and optional filters"
       tags: [admin-audit-logs]
       description: "Roles: admin,staff + admin."
-      x-routes-line: 324
+      x-routes-line: 326
       security:
         - bearerAuth: []
       parameters:
@@ -5704,7 +5763,7 @@ paths:
       operationId: seo_page
       summary: "Page (seo)"
       tags: [server-rendered]
-      x-routes-line: 330
+      x-routes-line: 332
       security: []
       responses:
         '200':
@@ -5714,7 +5773,7 @@ paths:
       operationId: seo_page_2
       summary: "Page (seo)"
       tags: [server-rendered]
-      x-routes-line: 331
+      x-routes-line: 333
       security: []
       responses:
         '200':
@@ -5724,7 +5783,7 @@ paths:
       operationId: seo_page_3
       summary: "Page (seo)"
       tags: [server-rendered]
-      x-routes-line: 332
+      x-routes-line: 334
       security: []
       responses:
         '200':
@@ -5734,7 +5793,7 @@ paths:
       operationId: seo_page_4
       summary: "Page (seo)"
       tags: [server-rendered]
-      x-routes-line: 333
+      x-routes-line: 335
       security: []
       parameters:
         - {name: slug, in: path, required: true, schema: {type: string}}
@@ -5746,7 +5805,7 @@ paths:
       operationId: seo_page_5
       summary: "Page (seo)"
       tags: [server-rendered]
-      x-routes-line: 334
+      x-routes-line: 336
       security: []
       parameters:
         - {name: slug, in: path, required: true, schema: {type: string}}
@@ -5758,7 +5817,7 @@ paths:
       operationId: seo_sitemap
       summary: "Sitemap (seo)"
       tags: [server-rendered]
-      x-routes-line: 335
+      x-routes-line: 337
       security: []
       responses:
         '200':
@@ -5768,7 +5827,7 @@ paths:
       operationId: seo_robots
       summary: "Robots (seo)"
       tags: [server-rendered]
-      x-routes-line: 336
+      x-routes-line: 338
       security: []
       responses:
         '200':
