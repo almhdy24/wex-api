@@ -439,6 +439,7 @@ class OrderService
         $db = Database::connect();
         $nowStr = gmdate('Y-m-d H:i:s', $now);
 
+        OrderStateMachine::assertCanTransition(Wex::ORDER_STATUS_PENDING_PAYMENT, Wex::ORDER_STATUS_EXPIRED);
         $db->transBegin();
         try {
             $db->query(
@@ -551,6 +552,7 @@ class OrderService
         $nowStr = gmdate('Y-m-d H:i:s');
         $cancelReason = $reason ? mb_substr(trim($reason), 0, 255) : 'إلغاء من قبل العميل';
 
+        OrderStateMachine::assertCanTransition(Wex::ORDER_STATUS_PENDING_PAYMENT, Wex::ORDER_STATUS_CANCELLED);
         $db = Database::connect();
         $db->transBegin();
 
@@ -1401,6 +1403,7 @@ class OrderService
      */
     public function casStatus(Order $order, string $expectedStatus, string $newStatus, string $nowStr): void
     {
+        OrderStateMachine::assertCanTransition($expectedStatus, $newStatus);
         $this->orders->builder()
             ->where('id', $order->id)
             ->where('status', $expectedStatus)
