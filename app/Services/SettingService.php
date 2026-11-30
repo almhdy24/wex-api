@@ -78,6 +78,8 @@ class SettingService
         'policy_url_terms',
         'policy_url_returns',
         'reviewer_account',
+        'account_deletion_grace_days',
+        'order_retention_days',
     ];
 
     public function __construct(
@@ -273,6 +275,14 @@ class SettingService
                 $val = (int) $value;
                 if ($val < 1 || $val > 72) {
                     $errors['lock_hours'] = 'مدة تثبيت السعر يجب أن تكون بين ساعة و72 ساعة.';
+                } else {
+                    $updates[$key] = (string) $val;
+                }
+            } elseif ($key === 'account_deletion_grace_days' || $key === 'order_retention_days') {
+                $val = filter_var($value, FILTER_VALIDATE_INT);
+                [$min, $max] = $key === 'order_retention_days' ? [30, 3650] : [1, 90];
+                if ($val === false || $val < $min || $val > $max) {
+                    $errors[$key] = lang('Account.setting_' . $key, [$min, $max]);
                 } else {
                     $updates[$key] = (string) $val;
                 }
