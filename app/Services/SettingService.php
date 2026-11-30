@@ -88,6 +88,8 @@ class SettingService
         'cron_time_budget_seconds',
         'media_max_upload_files',
         'media_max_assets',
+        'review_sla_hours',
+        'max_open_orders',
     ];
 
     public function __construct(
@@ -160,6 +162,10 @@ class SettingService
         $result['email_daily_limit']       = $lim['daily'];
         $result['email_hourly_limit']      = $lim['hourly'];
         foreach (\App\Validation\Store\HostingSettingsRequest::DEFAULTS as $k => $d) {
+            $result[$k] = (int) ($result[$k] ?? $d) ?: $d;
+        }
+
+        foreach (\App\Validation\Store\OpsSettingsRequest::DEFAULTS as $k => $d) {
             $result[$k] = (int) ($result[$k] ?? $d) ?: $d;
         }
 
@@ -283,6 +289,8 @@ class SettingService
         $errors += $emailErrors;
         [$hostClean, $hostErrors] = \App\Validation\Store\HostingSettingsRequest::check($data);
         $errors += $hostErrors;
+        [$opsClean, $opsErrors] = \App\Validation\Store\OpsSettingsRequest::check($data);
+        $errors += $opsErrors;
 
         foreach ($data as $key => $value) {
             if (!in_array($key, self::ALLOWED_SETTING_KEYS, true)) {
@@ -297,6 +305,12 @@ class SettingService
             if (in_array($key, \App\Validation\Store\HostingSettingsRequest::KEYS, true)) {
                 if (isset($hostClean[$key])) {
                     $updates[$key] = $hostClean[$key];
+                }
+                continue;
+            }
+            if (in_array($key, \App\Validation\Store\OpsSettingsRequest::KEYS, true)) {
+                if (isset($opsClean[$key])) {
+                    $updates[$key] = $opsClean[$key];
                 }
                 continue;
             }
