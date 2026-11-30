@@ -105,8 +105,8 @@ class UserAdminController extends BaseApiController
     public function show(int $id): ResponseInterface
     {
         $user = $this->users->find($id);
-        if (!$user) {
-            throw new NotFoundException('المستخدم غير موجود.');
+        if (!$user || !empty($user->purged_at ?? null)) {
+            throw new NotFoundException('المستخدم غير موجود.'); // purged tombstones cannot be reactivated or re-roled
         }
 
         // Purchasing stats
@@ -150,8 +150,8 @@ class UserAdminController extends BaseApiController
         }
 
         $user = $this->users->find($id);
-        if (!$user) {
-            throw new NotFoundException('المستخدم غير موجود.');
+        if (!$user || !empty($user->purged_at ?? null)) {
+            throw new NotFoundException('المستخدم غير موجود.'); // purged tombstones cannot be reactivated or re-roled
         }
 
         $payload = $this->request->getJSON(true) ?? $this->request->getRawInput();
@@ -165,6 +165,7 @@ class UserAdminController extends BaseApiController
 
         $oldRole = $user->role;
         $this->users->update($id, ['role' => $newRole]);
+        (new \App\Services\TokenService())->revokeAllUserTokens($id); // SEC-15: a role change forces a fresh sign-in
 
         $this->auditLogs->log(
             userId: (int) $currentUser->id,
@@ -196,8 +197,8 @@ class UserAdminController extends BaseApiController
         }
 
         $user = $this->users->find($id);
-        if (!$user) {
-            throw new NotFoundException('المستخدم غير موجود.');
+        if (!$user || !empty($user->purged_at ?? null)) {
+            throw new NotFoundException('المستخدم غير موجود.'); // purged tombstones cannot be reactivated or re-roled
         }
 
         $payload = $this->request->getJSON(true) ?? $this->request->getRawInput();
@@ -211,6 +212,9 @@ class UserAdminController extends BaseApiController
         $oldStatus = (bool) $user->is_active;
 
         $this->users->update($id, ['is_active' => $newStatus ? 1 : 0]);
+        if (!$newStatus) {
+            (new \App\Services\TokenService())->revokeAllUserTokens($id); // SEC-15: deactivation ends existing sessions
+        }
 
         $this->auditLogs->log(
             userId: (int) $currentUser->id,

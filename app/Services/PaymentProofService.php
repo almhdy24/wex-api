@@ -286,7 +286,7 @@ class PaymentProofService
         }
 
         if (!$isAdminOrStaff && (int) $order->user_id !== $userId) {
-            throw new ForbiddenException('غير مصرح لك بعرض إشعار التحويل لهذا الطلب.');
+            throw new NotFoundException('الطلب غير موجود.'); // not 403: never confirm that another customer's order exists
         }
 
         $proof = $this->paymentProofs

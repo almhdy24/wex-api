@@ -275,12 +275,12 @@ final class OrderTest extends CIUnitTestCase
 
         $streamRes->assertStatus(200);
 
-        // 4. Unauthorized other customer cannot stream image (403)
+        // 4. Unauthorized other customer cannot stream image (404, never confirms the order exists)
         $unauthStream = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->otherCustomerToken,
         ])->get("/api/v1/orders/{$orderNumber}/payment-proof/{$proofId}/image");
 
-        $unauthStream->assertStatus(403);
+        $unauthStream->assertStatus(404);
 
         // 5. Admin approves payment proof
         $reviewRes = $this->withHeaders([

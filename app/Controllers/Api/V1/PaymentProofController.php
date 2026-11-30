@@ -110,6 +110,8 @@ class PaymentProofController extends BaseApiController
             ->setStatusCode(200)
             ->setContentType($fileInfo['mime'])
             ->setHeader('Content-Length', (string) $fileInfo['size'])
+            ->setHeader('Content-Disposition', 'inline; filename="proof"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
             ->setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate')
             ->setHeader('Pragma', 'no-cache')
             ->setHeader('Expires', '0')

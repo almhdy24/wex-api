@@ -203,19 +203,13 @@ class ProductImageAdminController extends BaseApiController
 
         $wasPrimary = (bool) $image->is_primary;
 
-        // Delete files from disk
-        if (!empty($image->path) && file_exists(FCPATH . $image->path)) {
-            @unlink(FCPATH . $image->path);
-        }
-        if (!empty($image->thumb_path) && file_exists(FCPATH . $image->thumb_path)) {
-            @unlink(FCPATH . $image->thumb_path);
-        }
-        if (!empty($image->card_path) && file_exists(FCPATH . $image->card_path)) {
-            @unlink(FCPATH . $image->card_path);
+        // Delete files from disk (containment-checked)
+        foreach ([$image->path ?? null, $image->thumb_path ?? null, $image->card_path ?? null] as $rel) {
+            \App\Services\ImageService::unlinkPublicUpload($rel);
         }
         foreach ((array) json_decode((string) ($image->variants ?? ''), true) as $v) {
-            if (is_string($v) && str_starts_with($v, 'uploads/products/') && !str_contains($v, '..') && file_exists(FCPATH . $v)) {
-                @unlink(FCPATH . $v);
+            if (is_string($v)) {
+                \App\Services\ImageService::unlinkPublicUpload($v);
             }
         }
 

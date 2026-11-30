@@ -186,6 +186,7 @@ class AccountDataModel
             'phone'                 => null,
             'google_id'             => null,
             'avatar_url'            => null,
+            'last_login_at'         => null,
             'is_active'             => 0,
             'deletion_requested_at' => null,
             'deletion_scheduled_at' => null,

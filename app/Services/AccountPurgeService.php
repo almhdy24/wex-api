@@ -79,10 +79,16 @@ class AccountPurgeService
             $this->data->scrubAudit($userId, $email);
             $this->data->finishUser($userId, $now, $anonymised > 0);
 
-            foreach ($files as $rel) {
-                $this->removeUpload($rel);
-            }
             $this->data->commit();
+            // Files go AFTER the commit (SEC-11): a failed commit must not leave rows pointing at deleted files.
+            // A missing/undeletable file is logged; the DB rows are already gone, so it cannot block the purge.
+            foreach ($files as $rel) {
+                try {
+                    $this->removeUpload($rel);
+                } catch (\Throwable $e) {
+                    log_message('warning', 'accounts:purge could not delete an upload after commit');
+                }
+            }
         } catch (\Throwable $e) {
             $this->data->rollback();
             throw $e;

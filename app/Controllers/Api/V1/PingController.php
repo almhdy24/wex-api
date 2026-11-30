@@ -18,7 +18,6 @@ class PingController extends BaseApiController
                 'service'   => 'wex-api',
                 'version'   => '1.0.0',
                 'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
-                'env'       => ENVIRONMENT,
             ],
             message: lang('Api.ping_success')
         );

@@ -48,7 +48,7 @@ class MeController extends BaseApiController
         $updateData = [];
 
         if (isset($body['name'])) {
-            $name = trim((string) $body['name']);
+            $name = \App\Validation\Store\StoreRequest::cleanText((string) (is_scalar($body['name']) ? $body['name'] : ''), 100);
             if (mb_strlen($name) < 2) {
                 throw new ValidationFailedException(['name' => 'الاسم يجب أن يتكون من حرفين على الأقل']);
             }

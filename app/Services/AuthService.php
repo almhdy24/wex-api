@@ -155,7 +155,7 @@ class AuthService
 
         if (!$user) {
             // New user requires a name
-            $name = trim((string) $name);
+            $name = \App\Validation\Store\StoreRequest::cleanText((string) $name, 100);
             if ($name === '') {
                 throw new ValidationFailedException([
                     'name' => lang('Api.name_required_new_user'),

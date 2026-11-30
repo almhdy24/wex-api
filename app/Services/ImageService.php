@@ -35,6 +35,19 @@ class ImageService
         $this->maxSizeBytes = max(1, $maxMb) * 1024 * 1024;
     }
 
+    /** Deletes a stored public upload; only files that resolve inside public/uploads are ever touched (SEC-10). */
+    public static function unlinkPublicUpload(?string $relative): void
+    {
+        if ($relative === null || $relative === '') {
+            return;
+        }
+        $root = realpath(FCPATH . 'uploads');
+        $abs  = realpath(FCPATH . ltrim($relative, '/'));
+        if ($root !== false && $abs !== false && str_starts_with($abs, $root . DIRECTORY_SEPARATOR) && is_file($abs)) {
+            @unlink($abs);
+        }
+    }
+
     public const VARIANT_WIDTHS = [480, 960, 1600];
     private const EXT_BY_MIME = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
