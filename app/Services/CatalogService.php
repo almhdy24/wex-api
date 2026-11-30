@@ -51,20 +51,23 @@ class CatalogService
 
         $total = $this->base($filters)->countAllResults();
 
-        $untouched = [];
-        $rowsByField = [];
+        $optionKeys = [];
+        $numeric = [];
         foreach ($fields as $f) {
-            if (!isset($selected[$f['key']])) {
-                $untouched[] = $f['key'];
+            if (in_array($f['type'], ['number', 'range'], true)) {
+                $numeric[$f['key']] = $this->numericFacet($filters, isset($selected[$f['key']]) ? $f['key'] : null, $f['key']);
+            } elseif (!isset($selected[$f['key']])) {
+                $optionKeys[] = $f['key'];
             }
         }
-        if ($untouched !== []) {
-            foreach ($this->counts($filters, null, $untouched) as $r) {
+        $rowsByField = [];
+        if ($optionKeys !== []) {
+            foreach ($this->counts($filters, null, $optionKeys) as $r) {
                 $rowsByField[$r['field_key']][] = $r;
             }
         }
         foreach ($fields as $f) {
-            if (isset($selected[$f['key']])) {
+            if (isset($selected[$f['key']]) && !isset($numeric[$f['key']])) {
                 foreach ($this->counts($filters, $f['key'], [$f['key']]) as $r) {
                     $rowsByField[$r['field_key']][] = $r;
                 }
@@ -73,7 +76,9 @@ class CatalogService
 
         $out = [];
         foreach ($fields as $f) {
-            $facet = $this->shape($f, $rowsByField[$f['key']] ?? [], $selected[$f['key']] ?? null);
+            $facet = isset($numeric[$f['key']])
+                ? $this->shapeNumeric($f, $numeric[$f['key']], $selected[$f['key']] ?? null)
+                : $this->shape($f, $rowsByField[$f['key']] ?? [], $selected[$f['key']] ?? null);
             if ($facet !== null) {
                 $out[] = $facet;
             }
@@ -91,17 +96,72 @@ class CatalogService
         return $b;
     }
 
-    /** @return list<array{field_key:string,value:string,num:?string,c:int|string}> */
+    /**
+     * Option counts for select/multiselect/boolean fields (one row per value, bounded by the option list;
+     * (product_id, field_key, value) is unique so COUNT(*) is a product count).
+     *
+     * @return list<array{field_key:string,value:string,c:int|string}>
+     */
     private function counts(array $filters, ?string $except, array $keys): array
     {
         $b = $this->base($filters, $except);
 
-        return $b->select('spec_index.field_key, spec_index.value, spec_index.num, COUNT(DISTINCT spec_index.product_id) AS c', false)
+        return $b->select('spec_index.field_key, spec_index.value, COUNT(*) AS c', false)
             ->join('spec_index', 'spec_index.product_id = products.id')
             ->whereIn('spec_index.field_key', $keys)
-            ->groupBy('spec_index.field_key, spec_index.value, spec_index.num')
-            ->limit(2000)
+            ->groupBy('spec_index.field_key, spec_index.value')
+            ->orderBy('spec_index.field_key, spec_index.value')
+            ->limit(3000)
             ->get()->getResultArray();
+    }
+
+    /**
+     * Number/range facet computed entirely in SQL: MIN/MAX/COUNT(DISTINCT) first, then either one row per
+     * value (<= 5 distinct values) or five conditional bucket sums. Never reads per-value rows.
+     *
+     * @return array{min:float,max:float,buckets:list<array{min:float|int,max:float|int,count:int}>}|null
+     */
+    private function numericFacet(array $filters, ?string $except, string $key): ?array
+    {
+        $join = fn () => $this->base($filters, $except)->join('spec_index', 'spec_index.product_id = products.id')
+            ->where('spec_index.field_key', $key)->where('spec_index.num IS NOT NULL', null, false);
+        $st = $join()->select('MIN(spec_index.num) AS lo, MAX(spec_index.num) AS hi, COUNT(DISTINCT spec_index.num) AS d', false)->get()->getRowArray();
+        if (!$st || $st['lo'] === null) {
+            return null;
+        }
+        $lo = (float) $st['lo'];
+        $hi = (float) $st['hi'];
+        if ((int) $st['d'] <= 5 || $hi <= $lo) {
+            $rows = $join()->select('spec_index.num AS n, COUNT(*) AS c', false)->groupBy('spec_index.num')->orderBy('spec_index.num')->limit(5)->get()->getResultArray();
+            $buckets = array_map(static fn ($r) => ['min' => (float) $r['n'] + 0, 'max' => (float) $r['n'] + 0, 'count' => (int) $r['c']], $rows);
+        } else {
+            $step = ($hi - $lo) / 5;
+            $sel = [];
+            for ($i = 0; $i < 5; $i++) {
+                $a = sprintf('%.6F', $lo + $step * $i);
+                $bnd = sprintf('%.6F', $lo + $step * ($i + 1));
+                $cond = $i === 4 ? "spec_index.num >= {$a}" : "spec_index.num >= {$a} AND spec_index.num < {$bnd}";
+                $sel[] = "SUM(CASE WHEN {$cond} THEN 1 ELSE 0 END) AS b{$i}";
+            }
+            $r = $join()->select(implode(', ', $sel), false)->get()->getRowArray();
+            $buckets = [];
+            for ($i = 0; $i < 5; $i++) {
+                $buckets[] = ['min' => round($lo + $step * $i, 2) + 0, 'max' => round($i === 4 ? $hi : $lo + $step * ($i + 1), 2) + 0, 'count' => (int) $r["b{$i}"]];
+            }
+        }
+
+        return ['min' => $lo, 'max' => $hi, 'buckets' => $buckets];
+    }
+
+    private function shapeNumeric(array $f, ?array $n, mixed $sel): ?array
+    {
+        if ($n === null) {
+            return null;
+        }
+
+        return ['key' => $f['key'], 'label' => $f['label'], 'type' => $f['type'], 'unit' => $f['unit'], 'group' => $f['group'],
+            'range' => ['min' => $n['min'] + 0, 'max' => $n['max'] + 0, 'buckets' => $n['buckets']],
+            'selected' => $sel !== null ? ['min' => $sel['min'] ?? null, 'max' => $sel['max'] ?? null] : null];
     }
 
     private function shape(array $f, array $rows, mixed $sel): ?array
@@ -142,51 +202,9 @@ class CatalogService
                     }
                 }
                 return $opts === [] ? null : $base + ['options' => $opts];
-            case 'number':
-            case 'range':
-                $nums = [];
-                foreach ($rows as $r) {
-                    if ($r['num'] !== null) {
-                        $nums[] = [(float) $r['num'], (int) $r['c']];
-                    }
-                }
-                if ($nums === []) {
-                    return null;
-                }
-                sort($nums);
-                $min = $nums[0][0];
-                $max = end($nums)[0];
-
-                return $base + [
-                    'range'    => ['min' => $min + 0, 'max' => $max + 0, 'buckets' => self::buckets($nums, $min, $max)],
-                    'selected' => $sel !== null ? ['min' => $sel['min'] ?? null, 'max' => $sel['max'] ?? null] : null,
-                ];
             default:
                 return null;
         }
-    }
-
-    /** At most 5 buckets; few distinct values get one bucket each. @param list<array{0:float,1:int}> $nums */
-    private static function buckets(array $nums, float $min, float $max): array
-    {
-        if (count($nums) <= 5 || $max <= $min) {
-            return array_map(static fn ($n) => ['min' => $n[0] + 0, 'max' => $n[0] + 0, 'count' => $n[1]], $nums);
-        }
-        $step = ($max - $min) / 5;
-        $out = [];
-        for ($i = 0; $i < 5; $i++) {
-            $lo = $min + $step * $i;
-            $hi = $i === 4 ? $max : $min + $step * ($i + 1);
-            $c = 0;
-            foreach ($nums as [$v, $n]) {
-                if ($v >= $lo && ($i === 4 ? $v <= $hi : $v < $hi)) {
-                    $c += $n;
-                }
-            }
-            $out[] = ['min' => round($lo, 2) + 0, 'max' => round($hi, 2) + 0, 'count' => $c];
-        }
-
-        return $out;
     }
 
     // ------------------------------------------------------------------ suggestions
