@@ -82,4 +82,38 @@ final class RetentionTest extends CIUnitTestCase
             putenv('CI_ENVIRONMENT');
         }
     }
+
+    /** HOSTING-LIMITS rule 4: app logs 14 days, cache purge keeps index.html. */
+    public function testAppLogsAndCacheAreTrimmed(): void
+    {
+        $oldLog = WRITEPATH . 'logs/log-1999-01-01.log';
+        file_put_contents($oldLog, 'x');
+        touch($oldLog, time() - 20 * 86400);
+        $newLog = WRITEPATH . 'logs/log-2999-01-01.log';
+        file_put_contents($newLog, 'x');
+        $cacheOld = WRITEPATH . 'cache/zz_retention_probe';
+        file_put_contents($cacheOld, 'x');
+        touch($cacheOld, time() - 5 * 3600);
+        $svc = new RetentionService();
+        $r = $svc->sweep();
+        $this->assertGreaterThanOrEqual(1, $r['log_files']);
+        $this->assertFileDoesNotExist($oldLog);
+        $this->assertFileExists($newLog);
+        @unlink($newLog);
+        $this->assertGreaterThanOrEqual(1, $svc->purgeCache());
+        $this->assertFileDoesNotExist($cacheOld);
+        $this->assertFileExists(WRITEPATH . 'cache/index.html');
+    }
+
+    public function testSweepIsBoundedPerTick(): void
+    {
+        $db = \Config\Database::connect();
+        for ($i = 0; $i < 7; $i++) {
+            $db->table('otp_codes')->insert(['email' => "bound$i@x.test", 'code_hash' => 'h', 'expires_at' => $this->ago(9), 'created_at' => $this->ago(9)]);
+        }
+        $r = (new RetentionService())->sweep(3);
+        $this->assertSame(3, $r['otp_codes'], 'one tick deletes at most the chunk');
+        (new RetentionService())->sweep(500);
+        $this->assertSame(0, $db->table('otp_codes')->like('email', 'bound', 'after')->countAllResults());
+    }
 }

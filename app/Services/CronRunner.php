@@ -30,6 +30,7 @@ class CronRunner
             'cache:suggestions' => static fn () => CatalogService::purgeSuggestionCache(3600),
             'accounts:purge'   => static fn () => (new AccountPurgeService())->purgeDue(10),
             'mail:send'        => static fn () => (new MailService())->processOutbox(20),
+            'cache:purge'      => static fn () => (new RetentionService())->purgeCache(),
             'retention:sweep'  => static fn () => (new RetentionService())->sweep(),
             'integrity:check'  => static fn () => (new IntegrityService())->checkIntegrity()['total_violations'] ?? null,
         ];
@@ -54,6 +55,9 @@ class CronRunner
 
         try {
             foreach ($this->tasks as $name => $task) {
+                if ($name === 'cache:purge' && ($state['cache_hour'] ?? '') === gmdate('Y-m-d H')) {
+                    continue; // hourly task already done this hour
+                }
                 if ($name === 'retention:sweep' && ($state['retention_day'] ?? '') === gmdate('Y-m-d')) {
                     continue; // daily task already done today
                 }
@@ -66,6 +70,9 @@ class CronRunner
                 }
                 try {
                     $ran[$name] = $task();
+                    if ($name === 'cache:purge') {
+                        $state['cache_hour'] = gmdate('Y-m-d H');
+                    }
                     if ($name === 'retention:sweep') {
                         $state['retention_day'] = gmdate('Y-m-d');
                     }
