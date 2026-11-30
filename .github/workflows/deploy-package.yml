@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/wex-web
-          ref: feat/navy-v3   # TEMP: restore to stabilize on merge
+          ref: feat/release-v1   # TEMP: restore to stabilize on merge
           path: wex-web
       - uses: shivammathur/setup-php@v2
         with:
