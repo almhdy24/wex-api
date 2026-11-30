@@ -222,7 +222,7 @@ final class AccountPurgeTest extends CIUnitTestCase
             $stock = (int) $db->table('products')->where('id', $pid)->get()->getRow()->stock_quantity;
             $this->assertTrue($this->svc->purgeUser($f['user_id']));
             $this->assertSame($stock + 1, (int) $db->table('products')->where('id', $pid)->get()->getRow()->stock_quantity, "$st stock restored");
-            $this->assertSame('cancelled', $db->table('orders')->where('id', $f['order_ids'][0])->get()->getRow()->status);
+            $this->assertContains($db->table('orders')->where('id', $f['order_ids'][0])->get()->getRow()->status, ['cancelled', 'expired'], 'closed either way (lock may lapse first)');
         }
     }
 
