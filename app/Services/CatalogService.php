@@ -346,7 +346,7 @@ class CatalogService
             $raws = [];
             foreach ($cells as $cell) {
                 $values[] = $cell[$key]['display'] ?? null;
-                $raws[] = $cell[$key]['raw'] ?? null;
+                $raws[] = $cell[$key]['display'] ?? null; // display text: two different custom ("other") values must differ
             }
             unset($r['order']);
             $out[] = $r + ['values' => $values, 'different' => count(array_unique(array_map(static fn ($x) => $x ?? "\0", $raws))) > 1];

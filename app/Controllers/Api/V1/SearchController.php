@@ -15,7 +15,7 @@ class SearchController extends BaseApiController
     public function suggestions(): ResponseInterface
     {
         $req = SuggestionsRequest::validated($this->request->getGet());
-        $res = $this->respondSuccess((new CatalogService())->suggestions($req['q']), 'اقتراحات البحث');
+        $res = $this->respondSuccess((new CatalogService())->suggestions($req['q']), lang('Catalog.msg_suggestions'));
 
         return HttpCache::apply($this->request, $res, 60);
     }

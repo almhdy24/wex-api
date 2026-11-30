@@ -45,7 +45,7 @@ class ProductController extends BaseApiController
             if ($r['total'] !== null) {
                 $meta['total'] = $r['total'];
             }
-            $res = $this->respondSuccess(PublicProductPresenter::presentCollection($r['items']), 'قائمة الأجهزة والمنتجات', 200, $meta);
+            $res = $this->respondSuccess(PublicProductPresenter::presentCollection($r['items']), lang('Catalog.msg_products'), 200, $meta);
 
             return HttpCache::apply($this->request, $res, 60);
         }
@@ -57,7 +57,7 @@ class ProductController extends BaseApiController
             page: $page,
             perPage: $perPage,
             total: $result['total'],
-            message: 'قائمة الأجهزة والمنتجات'
+            message: lang('Catalog.msg_products')
         );
 
         return HttpCache::apply($this->request, $res, 60);
@@ -67,7 +67,7 @@ class ProductController extends BaseApiController
     public function facets(): ResponseInterface
     {
         $req = ProductFilterRequest::validated($this->request->getGet());
-        $res = $this->respondSuccess($this->catalog->facets($req), 'فلاتر المنتجات');
+        $res = $this->respondSuccess($this->catalog->facets($req), lang('Catalog.msg_facets'));
 
         return HttpCache::apply($this->request, $res, 60);
     }
@@ -76,7 +76,7 @@ class ProductController extends BaseApiController
     public function compare(): ResponseInterface
     {
         $req = CompareRequest::validated($this->request->getGet());
-        $res = $this->respondSuccess($this->catalog->compare($req['ids']), 'مقارنة المنتجات');
+        $res = $this->respondSuccess($this->catalog->compare($req['ids']), lang('Catalog.msg_compare'));
 
         return HttpCache::apply($this->request, $res, 60);
     }
@@ -85,7 +85,7 @@ class ProductController extends BaseApiController
     public function related(string $slug): ResponseInterface
     {
         $limit = (int) $this->request->getGet('limit');
-        $res = $this->respondSuccess($this->catalog->related($slug, $limit > 0 ? $limit : 8), 'منتجات مشابهة');
+        $res = $this->respondSuccess($this->catalog->related($slug, $limit > 0 ? $limit : 8), lang('Catalog.msg_related'));
 
         return HttpCache::apply($this->request, $res, 120);
     }

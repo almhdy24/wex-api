@@ -462,4 +462,15 @@ final class CatalogApiTest extends CIUnitTestCase
         $this->assertSame(200, $numeric['status'], 'numeric category resolves for spec validation');
         $this->assertCount(3, $numeric['body']['data']);
     }
+
+    public function testCompareFlagsDifferingCustomOtherValues(): void
+    {
+        $db = \Config\Database::connect();
+        $db->table('products')->where('id', $this->lap[0])->update(['spec_data' => json_encode(['cpu_family' => 'other', 'cpu_family_other' => 'Ryzen 5'])]);
+        $db->table('products')->where('id', $this->lap[1])->update(['spec_data' => json_encode(['cpu_family' => 'other', 'cpu_family_other' => 'Ryzen 7'])]);
+        $r = $this->get2('/api/v1/products/compare?ids=' . $this->lap[0] . ',' . $this->lap[1]);
+        $rows = array_column($r['body']['data']['rows'], null, 'key');
+        $this->assertSame(['Ryzen 5', 'Ryzen 7'], $rows['cpu_family']['values']);
+        $this->assertTrue($rows['cpu_family']['different']);
+    }
 }
