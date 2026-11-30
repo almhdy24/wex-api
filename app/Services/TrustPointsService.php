@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Libraries\ArabicPlural;
+use App\Libraries\ArabicDuration;
 
 /**
  * Trust points shown under the price on the product screen (GET /app-config -> trust_points).
@@ -39,7 +39,7 @@ final class TrustPointsService
             if (!is_array($p)) {
                 continue;
             }
-            $sub = strtr((string) ($p['sub'] ?? ''), ['{duration}' => ArabicPlural::hours($hours), '{address}' => $address]);
+            $sub = strtr((string) ($p['sub'] ?? ''), ['{duration}' => ArabicDuration::hours($hours), '{address}' => $address]);
             $out[] = [
                 'icon'   => (string) ($p['icon'] ?? ''),
                 'title'  => (string) ($p['title'] ?? ''),
