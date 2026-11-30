@@ -16,14 +16,15 @@ class AdminProductPresenter
     /**
      * Formats a single product for admin responses.
      */
-    public static function present(array|Product $data, ?int $rateSdg = null, ?array $brandNames = null): array
+    public static function present(array|Product $data, ?int $rateSdg = null, ?array $brandNames = null, ?PricingService $pricing = null): array
     {
         $arr = is_array($data) ? $data : $data->toArray();
         $brandId = isset($arr['brand_id']) ? (int) $arr['brand_id'] : null;
         if ($brandNames === null && $brandId) {
             $brandNames = self::brandNames([$brandId]);
         }
-        $pricing = new PricingService();
+        // One shared instance per list: it caches the rounding step, a fresh one per row re-queries settings (N+1).
+        $pricing ??= new PricingService();
         $rate = $rateSdg ?? $pricing->getCurrentRateSdg();
 
         $priceAed = (int) ($arr['price_aed'] ?? 0);
@@ -82,7 +83,7 @@ class AdminProductPresenter
         }
         $brandNames = self::brandNames(array_values(array_unique($ids)));
 
-        return array_map(static fn($item) => self::present($item, $rate, $brandNames), $items);
+        return array_map(static fn($item) => self::present($item, $rate, $brandNames, $pricing), $items);
     }
 
     /**
