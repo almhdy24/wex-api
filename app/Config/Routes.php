@@ -153,6 +153,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         // Operational Dashboard (Admin & Staff)
         $routes->get('dashboard', 'Admin\DashboardController::index');
         $routes->get('activity', 'Admin\ActivityController::feed');
+        $routes->post('exports/log', 'Admin\ExportAdminController::log', ['filter' => 'throttle:10,60,export_log']);
         $routes->get('alerts', 'Admin\AlertAdminController::index');
         $routes->get('customers', 'Admin\CustomerAdminController::index');
 
