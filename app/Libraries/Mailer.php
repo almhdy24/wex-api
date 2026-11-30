@@ -27,6 +27,14 @@ final class Mailer
         self::$httpOverride = $fn;
     }
 
+    /** RESEND_API_URL (CI sandboxes only) or the Resend endpoint. */
+    public static function endpoint(): string
+    {
+        $custom = trim((string) env('RESEND_API_URL', ''));
+
+        return $custom !== '' ? $custom : self::RESEND_URL;
+    }
+
     /** 'resend_api' or 'smtp'. */
     public static function transport(): string
     {
@@ -119,7 +127,7 @@ final class Mailer
                 $res = (self::$httpOverride)($payload, $headers);
             } else {
                 $client   = service('curlrequest', ['timeout' => 10, 'connect_timeout' => 5, 'http_errors' => false]);
-                $response = $client->post(self::RESEND_URL, ['headers' => $headers, 'json' => $payload]);
+                $response = $client->post(self::endpoint(), ['headers' => $headers, 'json' => $payload]);
                 $res      = ['status' => $response->getStatusCode(), 'body' => (string) $response->getBody()];
             }
         } catch (Throwable $e) {

@@ -24,7 +24,7 @@ final class MailerTest extends CIUnitTestCase
     protected function tearDown(): void
     {
         Mailer::useHttpOverride(null);
-        foreach (['MAIL_TRANSPORT', 'RESEND_API_KEY', 'MAIL_FROM', 'MAIL_FROM_NAME'] as $k) {
+        foreach (['MAIL_TRANSPORT', 'RESEND_API_KEY', 'MAIL_FROM', 'MAIL_FROM_NAME', 'RESEND_API_URL'] as $k) {
             $this->env($k, null);
         }
         parent::tearDown();
@@ -128,5 +128,14 @@ final class MailerTest extends CIUnitTestCase
     public function testUnsubscribeAddressUsesFromDomain(): void
     {
         $this->assertSame('unsubscribe@mail.wex.test', Mailer::unsubscribeAddress());
+    }
+
+    public function testEndpointDefaultsToResendAndHonoursTheSandboxOverride(): void
+    {
+        $this->env('RESEND_API_URL', null);
+        $this->assertSame('https://api.resend.com/emails', Mailer::endpoint());
+        $this->env('RESEND_API_URL', 'http://127.0.0.1:8025/emails');
+        $this->assertSame('http://127.0.0.1:8025/emails', Mailer::endpoint());
+        $this->env('RESEND_API_URL', null);
     }
 }

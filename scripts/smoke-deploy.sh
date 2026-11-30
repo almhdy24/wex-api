@@ -78,9 +78,14 @@ expect_code "403" "${API[@]}" -X POST "$BASE/api/v1/internal/cron"
 expect_code "200" "${API[@]}" -X POST -H "X-Cron-Token: $CRON_TOKEN" "$BASE/api/v1/internal/cron"
 
 # 7. Receipts: only the owner (and admins) may stream them
-login() { # email -> access token via the real email-OTP flow (MAIL_DRIVER=log)
+login() { # email -> access token via the real email-OTP flow (production mail path: resend_api -> local fake, see scripts/ci/fake-resend.py)
+  local before; before=$(wc -l < /tmp/resend-capture.jsonl 2>/dev/null || echo 0)   # only mail that arrives after the request counts
   curl -sk "${API[@]}" -H 'Content-Type: application/json' -d "{\"email\":\"$1\"}" "$BASE/api/v1/auth/email/request" >/dev/null
-  local otp; otp=$(docker exec "$CT" sh -c "grep -l '$1' $WR/logs/emails/*.log | xargs ls -t | head -1 | xargs grep -o 'code-box\">[0-9]\{6\}' | grep -o '[0-9]\{6\}'")
+  local otp="" i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    otp=$(jq -rs --arg e "$1" --argjson b "$before" '[.[$b:][] | select(.to[0]==$e)] | last | .text // empty' /tmp/resend-capture.jsonl 2>/dev/null | grep -o '[0-9]\{6\}' | head -1)
+    [[ -n "$otp" ]] && break; sleep 1
+  done
   curl -sk "${API[@]}" -D /tmp/verify_headers -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"code\":\"$otp\",\"name\":\"عميل تجريبي\"}" "$BASE/api/v1/auth/email/verify" | jq -r '.data.access_token'
 }
 # 6b. First run: ordering is CLOSED until the admin completes setup (real admin API flow)
