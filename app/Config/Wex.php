@@ -90,6 +90,8 @@ class Wex extends BaseConfig
     public const EMAIL_STATUS_PENDING = 'pending';
     public const EMAIL_STATUS_SENT    = 'sent';
     public const EMAIL_STATUS_FAILED  = 'failed';
+    public const EMAIL_STATUS_SKIPPED_DISABLED = 'skipped_disabled'; // template or master switch off
+    public const EMAIL_STATUS_SKIPPED_QUOTA    = 'skipped_quota';    // over the daily/hourly cap, never retried
 
     // Stock Statuses (for public API)
     public const STOCK_STATUS_IN_STOCK     = 'in_stock';

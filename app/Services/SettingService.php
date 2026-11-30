@@ -80,6 +80,10 @@ class SettingService
         'reviewer_account',
         'account_deletion_grace_days',
         'order_retention_days',
+        'email_enabled',
+        'email_templates_enabled',
+        'email_daily_limit',
+        'email_hourly_limit',
     ];
 
     public function __construct(
@@ -143,6 +147,14 @@ class SettingService
             }
             $result[$row->key] = $val;
         }
+
+        // Effective email controls and hosting budget (defaults when never saved), see docs/HOSTING-LIMITS.md.
+        $ctl = new EmailControlService($this);
+        $lim = $ctl->limits();
+        $result['email_enabled']           = $ctl->masterEnabled();
+        $result['email_templates_enabled'] = $ctl->templates();
+        $result['email_daily_limit']       = $lim['daily'];
+        $result['email_hourly_limit']      = $lim['hourly'];
 
         return $result;
     }
@@ -254,9 +266,24 @@ class SettingService
             }
         }
 
+        // Email controls (HOSTING-LIMITS): own validation class, templates merge into the stored map.
+        $emailCtl = new EmailControlService($this);
+        [$emailClean, $emailErrors] = \App\Validation\Store\EmailSettingsRequest::check(
+            $data,
+            $emailCtl->templates(),
+            ['daily' => $emailCtl->limits()['daily'], 'hourly' => $emailCtl->limits()['hourly']]
+        );
+        $errors += $emailErrors;
+
         foreach ($data as $key => $value) {
             if (!in_array($key, self::ALLOWED_SETTING_KEYS, true)) {
                 continue; // Ignore keys outside whitelist
+            }
+            if (in_array($key, \App\Validation\Store\EmailSettingsRequest::KEYS, true)) {
+                if (isset($emailClean[$key])) {
+                    $updates[$key] = $emailClean[$key];
+                }
+                continue;
             }
             if ($key === 'reviewer_account') {
                 [$json, $err] = \App\Validation\Store\ReviewerAccountRequest::check($value, $this->get('reviewer_account'));

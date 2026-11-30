@@ -5057,6 +5057,48 @@ paths:
         '403': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/email/status:
+    get:
+      operationId: adminEmail_status
+      summary: "Email quota status (sent today/hour, queue, skipped, last error)"
+      tags: [admin-email]
+      description: "Roles: admin. Data: enabled, templates map, today{sent,otp,other,limit,otp_reserve,resets_at}, hour{...}, queue_depth, skipped{disabled,quota}, failed, last_error."
+      x-routes-line: 297
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/email/test:
+    post:
+      operationId: adminEmail_test
+      summary: "Send a test mail to the admin's own address (3 per UTC hour)"
+      tags: [admin-email]
+      description: "Roles: admin. 429 after 3 attempts per hour; 422 when the quota is exhausted."
+      x-routes-line: 298
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
   /api/v1/admin/push/broadcast:
     post:
       operationId: adminPushAdmin_broadcast

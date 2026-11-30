@@ -123,6 +123,7 @@ final class NotificationTest extends CIUnitTestCase
 
     public function testOrderCreationDispatchesNotificationAndEmailOutbox(): void
     {
+        (new \App\Services\SettingService())->set('email_templates_enabled', json_encode(['order_created' => true]));
         $productModel = new ProductModel();
         $productModel->update(1, ['stock_quantity' => 10]);
 
@@ -170,6 +171,7 @@ final class NotificationTest extends CIUnitTestCase
 
     public function testMailServiceProcessesOutboxAndLogsEmail(): void
     {
+        (new \App\Services\SettingService())->set('email_templates_enabled', json_encode(['order_created' => true]));
         $mailService = new MailService();
 
         // Enqueue email

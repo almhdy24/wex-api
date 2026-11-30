@@ -106,7 +106,8 @@ final class PaymentAccountsTest extends CIUnitTestCase
     {
         $db = Database::connect();
         $db->table('email_outbox')->emptyTable();
-
+        (new \App\Services\SettingService())->set('email_templates_enabled', json_encode(['payment_accounts_changed' => true]));
+        
         $payload = [
             'bank_name'      => 'بنك فيصل الإسلامي',
             'account_name'   => 'ويكس تكنولوجي - فيصل',

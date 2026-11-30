@@ -19,12 +19,14 @@ class MailService
     protected string $fromEmail;
     protected string $fromName;
     protected EmailOutboxModel $outbox;
+    protected EmailControlService $controls;
 
     /** True while a mail that carries a one-time code is being sent (log driver then redacts it in production). */
     protected bool $codeMail = false;
 
-    public function __construct(?EmailOutboxModel $outbox = null)
+    public function __construct(?EmailOutboxModel $outbox = null, ?EmailControlService $controls = null)
     {
+        $this->controls = $controls ?? new EmailControlService();
         $this->driver    = env('MAIL_DRIVER', 'log');
         $this->fromEmail = \App\Libraries\SiteIdentity::fromEmail();
         $this->fromName  = env('MAIL_FROM_NAME', 'Wex Technology');
@@ -88,7 +90,12 @@ class MailService
     {
         $this->codeMail = true;
         try {
-            return $this->send($to, $subject, $html, $alt);
+            $ok = $this->send($to, $subject, $html, $alt);
+            if ($ok) {
+                $this->controls->record('otp'); // counted, never blocked: code mails are exempt from the caps
+            }
+
+            return $ok;
         } finally {
             $this->codeMail = false;
         }
@@ -106,13 +113,17 @@ class MailService
     ): int {
         $now = gmdate('Y-m-d H:i:s');
 
+        // Master switch / per-template switch (HOSTING-LIMITS email quota): keep a row for the admin counters, never send it.
+        // In-app notifications and push are separate channels and are unaffected.
+        $allowed = $this->controls->templateAllowed($template);
+
         $outboxItem = new EmailOutbox([
             'user_id'      => $userId,
             'to_email'     => $toEmail,
             'subject'      => $subject,
             'template'     => $template,
             'payload'      => $payload,
-            'status'       => Wex::EMAIL_STATUS_PENDING,
+            'status'       => $allowed ? Wex::EMAIL_STATUS_PENDING : Wex::EMAIL_STATUS_SKIPPED_DISABLED,
             'attempts'     => 0,
             'available_at' => $now,
             'created_at'   => $now,
@@ -125,7 +136,7 @@ class MailService
      * Processes pending emails in the outbox.
      * Retries failed items up to 5 times with exponential backoff.
      *
-     * @return array{sent: int, failed: int}
+     * @return array{sent: int, failed: int, skipped: int}
      */
     public function processOutbox(int $batchSize = 20): array
     {
@@ -142,7 +153,19 @@ class MailService
         $sentCount   = 0;
         $failedCount = 0;
 
+        $skipped = 0;
         foreach ($pending as $item) {
+            // Switches may have changed since enqueue; quota is checked per mail so a burst stops at the cap.
+            if (!$this->controls->templateAllowed((string) $item->template)) {
+                $this->markSkipped($item, Wex::EMAIL_STATUS_SKIPPED_DISABLED);
+                $skipped++;
+                continue;
+            }
+            if (!$this->controls->quotaAllows()) {
+                $this->markSkipped($item, Wex::EMAIL_STATUS_SKIPPED_QUOTA);
+                $skipped++;
+                continue;
+            }
             // Lease the row first: overlapping mail:send runs (cron + slow SMTP) must not
             // both send it. A crashed run's row becomes available again after the lease.
             if (!$this->claim((int) $item->id)) {
@@ -168,6 +191,7 @@ class MailService
                         'sent_at'    => gmdate('Y-m-d H:i:s'),
                         'last_error' => null,
                     ]);
+                    $this->controls->record('other');
                     $sentCount++;
                 } else {
                     $this->markFailed($item, 'تعذر إرسال البريد عبر الخادم');
@@ -179,7 +203,12 @@ class MailService
             }
         }
 
-        return ['sent' => $sentCount, 'failed' => $failedCount];
+        return ['sent' => $sentCount, 'failed' => $failedCount, 'skipped' => $skipped];
+    }
+
+    protected function markSkipped(EmailOutbox $item, string $status): void
+    {
+        $this->outbox->update($item->id, ['status' => $status, 'last_error' => null]);
     }
 
     public const CLAIM_LEASE_SECONDS = 600;

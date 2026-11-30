@@ -24,6 +24,7 @@ final class MailOutboxClaimTest extends CIUnitTestCase
 
     public function testOverlappingWorkerDoesNotResendInFlightEmail(): void
     {
+        (new \App\Services\SettingService())->set('email_templates_enabled', json_encode(['order_expired' => true]));
         $db = \Config\Database::connect();
         $db->table('email_outbox')->where('status', 'pending')->update(['status' => 'sent']);
 

@@ -51,10 +51,12 @@ class RetentionService
             ->where('expires_at <', $cut($w['refresh_tokens_days']))->orGroupStart()->where('revoked_at IS NOT NULL')->where('revoked_at <', $cut($w['refresh_tokens_days']))->groupEnd()
             ->groupEnd());
         $del('otp_codes', 'otp_codes', fn ($q) => $q->where('created_at <', $cut($w['otp_codes_days'])));
-        $del('email_outbox', 'email_outbox', fn ($q) => $q->whereIn('status', ['sent', 'failed'])->where('created_at <', $cut($w['email_outbox_days'])));
+        $del('email_outbox', 'email_outbox', fn ($q) => $q->whereIn('status', ['sent', 'failed', 'skipped_disabled', 'skipped_quota'])->where('created_at <', $cut($w['email_outbox_days'])));
         $del('push_outbox', 'push_outbox', fn ($q) => $q->whereIn('status', ['sent', 'failed'])->where('created_at <', $cut($w['push_outbox_days'])));
         $del('push_subscriptions', 'push_subscriptions', fn ($q) => $q->where('is_active', 0)->where('updated_at <', $cut($w['push_subscriptions_days'])));
         $del('notifications', 'notifications', fn ($q) => $q->where('read_at IS NOT NULL')->where('created_at <', $cut($w['notifications_days'])));
+
+        $out['email_usage'] = $db->tableExists('email_usage') ? (new \App\Models\EmailUsageModel())->purgeBefore(gmdate('Y-m-d', time() - 14 * 86400)) : 0;
 
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $db->table('audit_logs')->select('id')->where('ip IS NOT NULL')
             ->where('created_at <', $cut($w['audit_ip_days']))->limit($chunk)->get()->getResultArray());
