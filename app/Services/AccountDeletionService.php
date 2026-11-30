@@ -86,17 +86,30 @@ class AccountDeletionService
      */
     public function publicRequestCode(string $email, ?string $ip = null): void
     {
-        $user = $this->users->where('email', $email)->first();
-        if ($user === null || !$user->isCustomer() || !$user->is_active) {
+        // SEC-04: the response never waits for the code/mail work, so timing is the same for known and unknown
+        // emails. Under php-fpm the work runs after the response is flushed; CLI (tests, spark) runs it inline.
+        $work = function () use ($email, $ip): void {
+            $user = $this->users->where('email', $email)->first();
+            if ($user === null || !$user->isCustomer() || !$user->is_active) {
+                return;
+            }
+            try {
+                $this->mail->sendDeletionOtp($email, $this->otp->generate('delete:' . $email, $ip));
+            } catch (TooManyRequestsException) {
+                // swallowed on purpose: a cooldown message would confirm the account exists
+            } catch (\Throwable $e) {
+                log_message('error', 'deletion code mail failed: {msg}', ['msg' => $e->getMessage()]);
+            }
+        };
+        if (PHP_SAPI === 'cli' || !function_exists('fastcgi_finish_request')) {
+            $work();
+
             return;
         }
-        try {
-            $this->mail->sendDeletionOtp($email, $this->otp->generate('delete:' . $email, $ip));
-        } catch (TooManyRequestsException) {
-            // swallowed on purpose: a cooldown message would confirm the account exists
-        } catch (\Throwable $e) {
-            log_message('error', 'deletion code mail failed: {msg}', ['msg' => $e->getMessage()]);
-        }
+        register_shutdown_function(static function () use ($work): void {
+            fastcgi_finish_request();
+            $work();
+        });
     }
 
     /**
