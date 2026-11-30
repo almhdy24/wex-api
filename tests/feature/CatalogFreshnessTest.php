@@ -132,9 +132,38 @@ final class CatalogFreshnessTest extends CIUnitTestCase
     public function testIndexFailureDoesNotTurnASuccessfulSaveInto500(): void
     {
         $db = \Config\Database::connect();
-        $db->query('DROP TABLE spec_index'); // rolled back with the test transaction
-        $r = $this->adminPatch("/api/v1/admin/products/{$this->pid}", ['short_description' => 'تحديث بسيط']);
-        $r->assertStatus(200);
-        $this->assertNull($db->table('products')->select('search_text')->where('id', $this->pid)->get()->getRow()->search_text, 'row stays marked for the cron repair');
+        $svc = new class () extends \App\Services\ProductService {
+            protected function indexer(): \App\Services\CatalogIndexService
+            {
+                throw new \RuntimeException('index table unavailable');
+            }
+        };
+        $svc->updateProduct($this->pid, ['short_description' => 'تحديث بسيط']);
+        $row = $db->table('products')->select('short_description, search_text')->where('id', $this->pid)->get()->getRow();
+        $this->assertSame('تحديث بسيط', $row->short_description, 'the save itself succeeded');
+        $this->assertNull($row->search_text, 'row stays marked for the cron repair');
+    }
+
+    public function testFocalEditOnAnUnbackfilledImageBuildsTheFullVariantSetAndClamps(): void
+    {
+        $db = \Config\Database::connect();
+        $dir = FCPATH . 'uploads/products';
+        @mkdir($dir, 0755, true);
+        $base = 'zz_focal_' . bin2hex(random_bytes(4));
+        imagepng(imagecreatetruecolor(1000, 700), "{$dir}/{$base}.png");
+        $db->table('product_images')->insert(['product_id' => $this->pid, 'path' => "uploads/products/{$base}.png", 'thumb_path' => null, 'is_primary' => 0, 'sort_order' => 99, 'created_at' => gmdate('Y-m-d H:i:s')]);
+        $id = (int) $db->insertID();
+        try {
+            $img = $db->table('product_images')->where('id', $id)->get()->getRow();
+            (new \App\Services\ImageService())->applyFocalPoint($img, 3.0, -2.0);
+            $row = $db->table('product_images')->where('id', $id)->get()->getRow();
+            $this->assertSame(1.0, (float) $row->focal_x);
+            $this->assertSame(0.0, (float) $row->focal_y);
+            $this->assertSame(['w480', 'w960', 'card_webp'], array_keys(json_decode($row->variants, true)), 'complete set, not a partial map');
+        } finally {
+            foreach (glob("{$dir}/{$base}*") as $f) {
+                @unlink($f);
+            }
+        }
     }
 }

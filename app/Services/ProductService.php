@@ -817,11 +817,16 @@ class ProductService
         return (new CatalogIndexService())->reindexPending($limit);
     }
 
+    protected function indexer(): CatalogIndexService
+    {
+        return new CatalogIndexService();
+    }
+
     /** Recomputes products.search_text and the spec filter index of one product. */
     public function refreshSearchText(int $productId): void
     {
         try {
-            (new CatalogIndexService())->reindexProducts([$productId]);
+            $this->indexer()->reindexProducts([$productId]);
         } catch (\Throwable $e) {
             // The save already succeeded: never turn it into a 500. Leave the row marked (search_text NULL)
             // so the cron task `search:reindex` repairs it; until then search falls back to the name.

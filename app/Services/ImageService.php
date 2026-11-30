@@ -35,12 +35,14 @@ class ImageService
         $this->maxSizeBytes = max(1, $maxMb) * 1024 * 1024;
     }
 
+    public const VARIANT_WIDTHS = [480, 960, 1600];
+    private const EXT_BY_MIME = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
     /**
-     * Processes and stores a product image:
-     * - Re-encodes with GD to strip EXIF data.
-     * - Resizes to max 1600px width/height.
-     * - Generates a 400px thumbnail.
-     * - Saves into public/uploads/products/.
+     * Processes and stores a product image. The upload is decoded ONCE (EXIF orientation applied, then
+     * metadata dropped by re-encoding) and every file is derived from that in-memory image:
+     * main (max 1600px), 400px thumb, 4:3 JPEG card, WebP width variants and a WebP card.
+     * The file extension comes from the real MIME type. If anything fails, files already written are removed.
      *
      * @return array{path: string, thumb_path: string, card_path: string, variants: ?string}
      * @throws ValidationFailedException
@@ -54,101 +56,141 @@ class ImageService
             mkdir($uploadDir, 0755, true);
         }
 
-        $extension = strtolower($file->getExtension());
-        if ($extension === 'jpeg') {
-            $extension = 'jpg';
+        [$img, $mime, $w, $h] = $this->openGd($file->getTempName(), 'image', true);
+        $ext      = self::EXT_BY_MIME[$mime] ?? 'jpg';
+        $baseName = bin2hex(random_bytes(16));
+        $written  = [];
+        try {
+            $put = function (string $name, \GdImage $gd, string $fmt) use ($uploadDir, &$written): string {
+                $target = $uploadDir . '/' . $name;
+                $written[] = $target;
+                if (!$this->encode($gd, $target, $fmt)) {
+                    throw new ValidationFailedException(['image' => 'تعذّر حفظ الصورة، يرجى المحاولة مرة أخرى.']);
+                }
+
+                return 'uploads/products/' . $name;
+            };
+            $fmt = $ext === 'jpg' ? 'jpeg' : $ext;
+            $main = $this->scale($img, $w, $h, 1600, 1600, $mime);
+            $thumb = $this->scale($img, $w, $h, 400, 400, $mime);
+            $result = [
+                'path'       => $put("{$baseName}.{$ext}", $main, $fmt),
+                'thumb_path' => $put("{$baseName}_thumb.{$ext}", $thumb, $fmt),
+            ];
+            imagedestroy($main);
+            imagedestroy($thumb);
+            $card = $this->cropCard($img, $w, $h, 640, 480, 0.5, 0.5);
+            $result['card_path'] = $put("{$baseName}_card.jpg", $card, 'jpeg');
+            imagedestroy($card);
+
+            $variants = [];
+            foreach ($this->variantsFrom($img, $w, $h, $uploadDir, $baseName, null, null, $written) as $k => $name) {
+                $variants[$k] = 'uploads/products/' . $name;
+            }
+            $result['variants'] = $variants === [] ? null : json_encode($variants);
+        } catch (\Throwable $e) {
+            foreach ($written as $f) {
+                @unlink($f);
+            }
+            throw $e;
+        } finally {
+            imagedestroy($img);
         }
 
-        $baseName  = bin2hex(random_bytes(16));
-        $mainName  = $baseName . '.' . $extension;
-        $thumbName = $baseName . '_thumb.' . $extension;
-
-        $mainPath  = $uploadDir . '/' . $mainName;
-        $thumbPath = $uploadDir . '/' . $thumbName;
-
-        // Process with GD: Re-encode, resize main (max 1600px), create thumb (max 400px)
-        $this->reencodeAndResize($file->getTempName(), $mainPath, 1600, 1600);
-        $this->reencodeAndResize($file->getTempName(), $thumbPath, 400, 400);
-
-        $cardName = $baseName . '_card.jpg';
-        $this->makeCard($file->getTempName(), $uploadDir . '/' . $cardName);
-
-        $variants = $this->makeVariants($file->getTempName(), $uploadDir, $baseName);
-
-        return [
-            'path'       => 'uploads/products/' . $mainName,
-            'thumb_path' => 'uploads/products/' . $thumbName,
-            'card_path'  => 'uploads/products/' . $cardName,
-            'variants'   => $variants === [] ? null : json_encode($variants),
-        ];
+        return $result;
     }
 
-    public const VARIANT_WIDTHS = [480, 960, 1600];
-
     /**
-     * WebP width variants (never upscaled: widths above the source are skipped) plus a 640x480 WebP
-     * card crop around the focal point. Written next to the original as {base}_{w}.webp / {base}_card.webp.
-     * Returns relative paths keyed w480/w960/w1600/card_webp; [] when GD/WebP is unavailable.
+     * WebP width variants plus a 640x480 WebP card around the focal point, from a file on disk (backfill,
+     * focal edits). Decodes once. Returns paths relative to FCPATH, or [] when GD/WebP or the file is unusable.
      *
      * @return array<string,string>
      */
     public function makeVariants(string $sourcePath, string $dir, string $baseName, ?float $fx = null, ?float $fy = null): array
     {
-        if (!extension_loaded('gd') || !function_exists('imagewebp')) {
+        if (!function_exists('imagewebp')) {
             return [];
         }
-        $info = @getimagesize($sourcePath);
-        if (!$info || empty($info[0])) {
+        $opened = $this->openGd($sourcePath, 'image', false);
+        if ($opened === null) {
             return [];
         }
-        $rel = trim(str_replace(rtrim(FCPATH, '/'), '', rtrim($dir, '/')), '/');
+        [$img, , $w, $h] = $opened;
+        $written = [];
+        try {
+            $rel = trim(str_replace(rtrim(FCPATH, '/'), '', rtrim($dir, '/')), '/');
+
+            return array_map(static fn (string $n) => $rel . '/' . $n, $this->variantsFrom($img, $w, $h, $dir, $baseName, $fx, $fy, $written));
+        } finally {
+            imagedestroy($img);
+        }
+    }
+
+    /**
+     * Writes the variants of an already decoded image. Widths larger than the source are skipped (never
+     * upscaled); a source narrower than the smallest width gets one variant named by its real width.
+     * The WebP card is skipped when the source is smaller than the card (it would be an upscale): clients
+     * then use card_path. Returns file names (not paths) keyed w{N}/card_webp.
+     *
+     * @param list<string> $written collects every file written (for cleanup)
+     * @return array<string,string>
+     */
+    private function variantsFrom(\GdImage $img, int $w, int $h, string $dir, string $baseName, ?float $fx, ?float $fy, array &$written): array
+    {
+        if (!function_exists('imagewebp')) {
+            return [];
+        }
         $out = [];
-        foreach (self::VARIANT_WIDTHS as $w) {
-            if ($w > (int) $info[0] && $w !== self::VARIANT_WIDTHS[0]) {
-                continue;
-            }
-            $name = "{$baseName}_{$w}.webp";
-            try {
-                $this->reencodeAndResize($sourcePath, $dir . '/' . $name, $w, $w * 4, 'image', true);
-                $out['w' . $w] = $rel . '/' . $name;
-            } catch (\Throwable) {
-                // a failed variant is simply absent; clients fall back to the original
-            }
+        $widths = array_values(array_filter(self::VARIANT_WIDTHS, static fn (int $x) => $x <= $w));
+        if ($widths === []) {
+            $widths = [$w];
         }
-        $card = "{$baseName}_card.webp";
-        if ($this->makeCard($sourcePath, $dir . '/' . $card, 640, 480, self::clamp01($fx), self::clamp01($fy))) {
-            $out['card_webp'] = $rel . '/' . $card;
+        foreach ($widths as $tw) {
+            $name = "{$baseName}_{$tw}.webp";
+            $g = $this->scale($img, $w, $h, $tw, $tw * 4, 'image/webp');
+            $written[] = $dir . '/' . $name;
+            if ($this->encode($g, $dir . '/' . $name, 'webp')) {
+                $out['w' . $tw] = $name;
+            }
+            imagedestroy($g);
+        }
+        if ($w >= 640 && $h >= 480) {
+            $card = $this->cropCard($img, $w, $h, 640, 480, self::clamp01($fx), self::clamp01($fy));
+            $name = "{$baseName}_card.webp";
+            $written[] = $dir . '/' . $name;
+            if ($this->encode($card, $dir . '/' . $name, 'webp')) {
+                $out['card_webp'] = $name;
+            }
+            imagedestroy($card);
         }
 
         return $out;
     }
 
     /**
-     * Re-crops the 4:3 card (JPEG and WebP) of a stored image around a focal point (0..1) and saves the
-     * point. Works from the stored 1600px original, so repeated edits never degrade quality.
+     * Re-crops the 4:3 cards of a stored image around a focal point (0..1, clamped) from the stored
+     * original and saves the point. Rebuilds the COMPLETE variant set (so a not-yet-backfilled image is
+     * never left with a partial map).
      */
     public function applyFocalPoint(object $image, ?float $fx, ?float $fy): bool
     {
+        $fx = $fx === null ? null : self::clamp01($fx);
+        $fy = $fy === null ? null : self::clamp01($fy);
         $src = FCPATH . ltrim((string) $image->path, '/');
-        $model = new \App\Models\ProductImageModel();
         $upd = ['focal_x' => $fx, 'focal_y' => $fy];
         if (is_file($src)) {
             $base = pathinfo($src, PATHINFO_FILENAME);
             $dir  = dirname($src);
-            $x = self::clamp01($fx);
-            $y = self::clamp01($fy);
-            if ($this->makeCard($src, $dir . '/' . $base . '_card.jpg', 640, 480, $x, $y)) {
+            if ($this->makeCard($src, $dir . '/' . $base . '_card.jpg', 640, 480, self::clamp01($fx), self::clamp01($fy))) {
                 $upd['card_path'] = 'uploads/products/' . $base . '_card.jpg';
             }
-            $v = json_decode((string) ($image->variants ?? ''), true);
-            $v = is_array($v) ? $v : [];
-            if (function_exists('imagewebp') && $this->makeCard($src, $dir . '/' . $base . '_card.webp', 640, 480, $x, $y)) {
-                $v['card_webp'] = 'uploads/products/' . $base . '_card.webp';
+            $v = $this->makeVariants($src, $dir, $base, $fx, $fy);
+            if ($v !== []) {
                 $upd['variants'] = json_encode($v);
             }
         }
 
-        return (bool) $model->update((int) $image->id, $upd);
+        return (bool) (new \App\Models\ProductImageModel())->update((int) $image->id, $upd);
     }
 
     public static function clamp01(?float $v): float
@@ -175,29 +217,27 @@ class ImageService
     }
 
     /**
-     * 4:3 "cover" crop (default 640x480, centered or around a focal point 0..1) saved as JPEG.
-     * Product cards show this crop so photos fill the tile instead of floating letterboxed.
+     * 4:3 "cover" crop (default 640x480, centered or around a focal point 0..1) saved as JPEG (or WebP when the
+     * target ends in .webp). Product cards show this crop so photos fill the tile instead of floating letterboxed.
      * Returns false (and writes nothing) when GD cannot read the file; callers fall back to the original.
      */
     public function makeCard(string $sourcePath, string $targetPath, int $w = 640, int $h = 480, float $fx = 0.5, float $fy = 0.5): bool
     {
-        if (!extension_loaded('gd')) {
+        $opened = $this->openGd($sourcePath, 'image', false);
+        if ($opened === null) {
             return false;
         }
-        $info = @getimagesize($sourcePath);
-        if (!$info || empty($info[0]) || empty($info[1])) {
-            return false;
-        }
-        $src = match ($info['mime']) {
-            'image/jpeg' => @imagecreatefromjpeg($sourcePath),
-            'image/png'  => @imagecreatefrompng($sourcePath),
-            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($sourcePath) : false,
-            default      => false,
-        };
-        if (!$src) {
-            return false;
-        }
-        [$sw, $sh] = [(int) $info[0], (int) $info[1]];
+        [$src, , $sw, $sh] = $opened;
+        $dst = $this->cropCard($src, $sw, $sh, $w, $h, $fx, $fy);
+        $ok = $this->encode($dst, $targetPath, str_ends_with(strtolower($targetPath), '.webp') ? 'webp' : 'jpeg');
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        return $ok;
+    }
+
+    protected function cropCard(\GdImage $src, int $sw, int $sh, int $w, int $h, float $fx, float $fy): \GdImage
+    {
         $scale = max($w / $sw, $h / $sh);
         $cw = (int) min($sw, round($w / $scale));
         $ch = (int) min($sh, round($h / $scale));
@@ -206,13 +246,8 @@ class ImageService
         $dst = imagecreatetruecolor($w, $h);
         imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255)); // flatten transparency on white
         imagecopyresampled($dst, $src, 0, 0, $cx, $cy, $w, $h, $cw, $ch);
-        $ok = str_ends_with(strtolower($targetPath), '.webp') && function_exists('imagewebp')
-            ? imagewebp($dst, $targetPath, 80)
-            : imagejpeg($dst, $targetPath, 82);
-        imagedestroy($src);
-        imagedestroy($dst);
 
-        return (bool) $ok;
+        return $dst;
     }
 
     /**
@@ -319,81 +354,128 @@ class ImageService
     }
 
     /**
-     * Reads image dimensions WITHOUT decoding, rejects oversized pixel counts
-     * (decompression bombs), then re-encodes with GD (strips EXIF and any payload).
-     * There is deliberately no "copy the original" fallback: a file GD cannot decode
-     * is rejected, never stored as-is.
+     * Reads image dimensions WITHOUT decoding, rejects oversized pixel counts (decompression bombs) and
+     * images that would not fit in the PHP memory limit, then re-encodes with GD (strips EXIF and any payload).
+     * There is deliberately no "copy the original" fallback: a file GD cannot decode is rejected, never stored as-is.
      */
     protected function reencodeAndResize(string $sourcePath, string $targetPath, int $maxWidth, int $maxHeight, string $field = 'image', bool $forceWebp = false): void
     {
-        $reject = static function (string $msg) use ($field): void {
-            throw new ValidationFailedException([$field => $msg], $msg);
+        [$src, $mime, $w, $h] = $this->openGd($sourcePath, $field, true);
+        $dst = $this->scale($src, $w, $h, $maxWidth, $maxHeight, $mime);
+        $fmt = $forceWebp ? 'webp' : match ($mime) {
+            'image/png'  => 'png',
+            'image/webp' => 'webp',
+            default      => 'jpeg',
         };
-
-        $imageInfo = @getimagesize($sourcePath);
-        if (!$imageInfo || empty($imageInfo[0]) || empty($imageInfo[1])) {
-            $reject('تعذّرت قراءة الصورة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP.');
-        }
-
-        $maxPixels = max(1, (int) env('UPLOAD_MAX_PIXELS', 40_000_000));
-        if ((int) $imageInfo[0] * (int) $imageInfo[1] > $maxPixels) {
-            $reject('أبعاد الصورة كبيرة جداً، يرجى رفع صورة أصغر.');
-        }
-
-        if (!extension_loaded('gd')) {
-            log_message('critical', 'GD extension is not loaded; image uploads are rejected.');
-            $reject('تعذّرت معالجة الصورة على الخادم حالياً، يرجى المحاولة لاحقاً.');
-        }
-
-        $srcWidth  = $imageInfo[0];
-        $srcHeight = $imageInfo[1];
-        $mime      = $imageInfo['mime'];
-
-        // Create GD resource from source
-        $srcImg = match ($mime) {
-            'image/jpeg' => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($sourcePath) : null,
-            'image/png'  => function_exists('imagecreatefrompng') ? @imagecreatefrompng($sourcePath) : null,
-            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($sourcePath) : null,
-            default      => null,
-        };
-
-        if (!$srcImg) {
-            log_message('warning', 'GD could not decode an uploaded {mime} image; rejected.', ['mime' => $mime]);
-            $reject('تعذّرت قراءة الصورة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP.');
-        }
-
-        // Calculate aspect-ratio preserving dimensions
-        $ratio = min($maxWidth / $srcWidth, $maxHeight / $srcHeight, 1.0);
-        $dstWidth  = max(1, (int) round($srcWidth * $ratio));
-        $dstHeight = max(1, (int) round($srcHeight * $ratio));
-
-        $dstImg = imagecreatetruecolor($dstWidth, $dstHeight);
-
-        // Preserve PNG / WebP transparency
-        if ($mime === 'image/png' || $mime === 'image/webp') {
-            imagealphablending($dstImg, false);
-            imagesavealpha($dstImg, true);
-            $transparent = imagecolorallocatealpha($dstImg, 255, 255, 255, 127);
-            imagefilledrectangle($dstImg, 0, 0, $dstWidth, $dstHeight, $transparent);
-        }
-
-        imagecopyresampled($dstImg, $srcImg, 0, 0, 0, 0, $dstWidth, $dstHeight, $srcWidth, $srcHeight);
-
-        // Save re-encoded target
-        $saved = $forceWebp ? (function_exists('imagewebp') ? @imagewebp($dstImg, $targetPath, 80) : false) : match ($mime) {
-            'image/jpeg' => function_exists('imagejpeg') ? @imagejpeg($dstImg, $targetPath, 85) : false,
-            'image/png'  => function_exists('imagepng') ? @imagepng($dstImg, $targetPath, 8) : false,
-            'image/webp' => function_exists('imagewebp') ? @imagewebp($dstImg, $targetPath, 85) : (function_exists('imagejpeg') ? @imagejpeg($dstImg, $targetPath, 85) : false),
-            default      => false,
-        };
-
-        imagedestroy($srcImg);
-        imagedestroy($dstImg);
-
+        $saved = $this->encode($dst, $targetPath, $fmt);
+        imagedestroy($src);
+        imagedestroy($dst);
         if (!$saved) {
             log_message('error', 'GD failed to write re-encoded {mime} image; rejected.', ['mime' => $mime]);
             @unlink($targetPath);
-            $reject('تعذّر حفظ الصورة، يرجى المحاولة مرة أخرى.');
+            throw new ValidationFailedException([$field => 'تعذّر حفظ الصورة، يرجى المحاولة مرة أخرى.'], 'تعذّر حفظ الصورة، يرجى المحاولة مرة أخرى.');
         }
+    }
+
+    /**
+     * Decodes an image once: validates it, applies the EXIF orientation of JPEGs (phone photos) and returns
+     * [GdImage, mime, width, height] of the upright image. $strict=true throws 422s with the field name;
+     * false returns null instead.
+     *
+     * @return array{0:\GdImage,1:string,2:int,3:int}|null
+     */
+    protected function openGd(string $path, string $field, bool $strict): ?array
+    {
+        $reject = static function (string $msg) use ($field, $strict): ?array {
+            if ($strict) {
+                throw new ValidationFailedException([$field => $msg], $msg);
+            }
+
+            return null;
+        };
+        $info = @getimagesize($path);
+        if (!$info || empty($info[0]) || empty($info[1])) {
+            return $reject('تعذّرت قراءة الصورة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP.');
+        }
+        $w = (int) $info[0];
+        $h = (int) $info[1];
+        // GD keeps ~4 bytes/pixel plus working copies: refuse what cannot fit before decoding (a fatal OOM is not catchable)
+        $maxPixels = max(1, (int) env('UPLOAD_MAX_PIXELS', 24_000_000));
+        if ($w * $h > $maxPixels || $w * $h * 5 > self::memoryHeadroom()) {
+            return $reject('أبعاد الصورة كبيرة جداً، يرجى رفع صورة أصغر.');
+        }
+        if (!extension_loaded('gd')) {
+            log_message('critical', 'GD extension is not loaded; image uploads are rejected.');
+            return $reject('تعذّرت معالجة الصورة على الخادم حالياً، يرجى المحاولة لاحقاً.');
+        }
+        $mime = (string) $info['mime'];
+        $img = match ($mime) {
+            'image/jpeg' => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($path) : null,
+            'image/png'  => function_exists('imagecreatefrompng') ? @imagecreatefrompng($path) : null,
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : null,
+            default      => null,
+        };
+        if (!$img) {
+            log_message('warning', 'GD could not decode an uploaded {mime} image; rejected.', ['mime' => $mime]);
+            return $reject('تعذّرت قراءة الصورة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP.');
+        }
+        if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
+            $o = (int) (@exif_read_data($path)['Orientation'] ?? 1);
+            $angle = [3 => 180, 6 => -90, 8 => 90][$o] ?? 0;
+            if ($angle !== 0) {
+                $rot = imagerotate($img, $angle, 0);
+                if ($rot) {
+                    imagedestroy($img);
+                    $img = $rot;
+                    [$w, $h] = [imagesx($img), imagesy($img)];
+                }
+            }
+        }
+
+        return [$img, $mime, $w, $h];
+    }
+
+    /** Bytes still available to this request under memory_limit (PHP_INT_MAX when unlimited). */
+    private static function memoryHeadroom(): int
+    {
+        $raw = trim((string) ini_get('memory_limit'));
+        if ($raw === '' || $raw === '-1') {
+            return PHP_INT_MAX;
+        }
+        $n = (int) $raw;
+        $n *= match (strtolower(substr($raw, -1))) {
+            'g' => 1024 ** 3,
+            'm' => 1024 ** 2,
+            'k' => 1024,
+            default => 1,
+        };
+
+        return max(0, $n - memory_get_usage(true));
+    }
+
+    /** Aspect-preserving downscale (never upscales). Transparency is kept for PNG/WebP sources. */
+    protected function scale(\GdImage $src, int $sw, int $sh, int $maxW, int $maxH, string $mime): \GdImage
+    {
+        $ratio = min($maxW / $sw, $maxH / $sh, 1.0);
+        $dw = max(1, (int) round($sw * $ratio));
+        $dh = max(1, (int) round($sh * $ratio));
+        $dst = imagecreatetruecolor($dw, $dh);
+        if ($mime === 'image/png' || $mime === 'image/webp') {
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+            imagefilledrectangle($dst, 0, 0, $dw, $dh, imagecolorallocatealpha($dst, 255, 255, 255, 127));
+        }
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $dw, $dh, $sw, $sh);
+
+        return $dst;
+    }
+
+    protected function encode(\GdImage $gd, string $target, string $fmt): bool
+    {
+        return match ($fmt) {
+            'png'   => function_exists('imagepng') && @imagepng($gd, $target, 8),
+            'webp'  => function_exists('imagewebp') ? @imagewebp($gd, $target, 80) : (function_exists('imagejpeg') && @imagejpeg($gd, $target, 85)),
+            default => function_exists('imagejpeg') && @imagejpeg($gd, $target, 85),
+        };
     }
 }
