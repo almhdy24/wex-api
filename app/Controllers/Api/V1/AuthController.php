@@ -175,6 +175,13 @@ class AuthController extends BaseApiController
         if (($base !== '' && $origin === $base) || (new \App\Filters\CorsFilter())->isOriginAllowed($origin)) {
             return;
         }
+        // Same-site: the Origin host is the host this request was sent to (the page and the API share a site),
+        // so it is not a cross-site request. A CSRF attempt carries the attacker's origin and still fails here.
+        $originHost = strtolower((string) parse_url($origin, PHP_URL_HOST));
+        $requestHost = strtolower($this->request->getUri()->getHost());
+        if ($originHost !== '' && $originHost === $requestHost) {
+            return;
+        }
         throw new \App\Exceptions\ForbiddenException('Origin not allowed.');
     }
     /**

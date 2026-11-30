@@ -293,7 +293,8 @@ class CatalogService
             $b->orderBy('CASE WHEN subcategory = ' . $this->productModel->db->escape($sub) . ' THEN 0 ELSE 1 END', 'ASC', false);
         }
         $rows = $b->orderBy('CASE WHEN brand_id = ' . $brand . ' THEN 0 ELSE 1 END', 'ASC', false)
-            ->orderBy('ABS(price_aed - ' . $price . ')', 'ASC', false)
+            // distance without a negative intermediate: price_aed is UNSIGNED and MySQL rejects `price_aed - N` below zero
+            ->orderBy('CASE WHEN price_aed > ' . $price . ' THEN price_aed - ' . $price . ' ELSE ' . $price . ' - price_aed END', 'ASC', false)
             ->orderBy('id', 'DESC')
             ->findAll($limit);
 

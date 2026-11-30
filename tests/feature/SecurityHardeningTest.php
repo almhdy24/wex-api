@@ -77,6 +77,17 @@ final class SecurityHardeningTest extends CIUnitTestCase
         $this->assertSame('FORBIDDEN', json_decode($r->getJSON(), true)['error']['code'] ?? null);
     }
 
+    /** A browser on the site's own address is same-site: the guard must not refuse it (found by the package smoke test). */
+    public function testRefreshFromTheSitesOwnOriginIsNotRefusedByTheCsrfGuard(): void
+    {
+        $this->setCors('');
+        $host = (string) parse_url((string) config('App')->baseURL, PHP_URL_HOST);
+        $r = $this->withHeaders(['Origin' => 'https://' . $host, 'Cookie' => 'wex_refresh_token=not-a-real-token'])
+            ->post('api/v1/auth/refresh');
+        $this->assertNotSame(403, $r->response()->getStatusCode(), 'same-site origin must reach the token check');
+        $this->assertSame(401, $r->response()->getStatusCode(), 'an invalid cookie is a plain 401');
+    }
+
     public function testLogoutFromForeignOriginWithCookieIsRefused(): void
     {
         $this->setCors('https://shop.example');
