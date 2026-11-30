@@ -378,6 +378,24 @@ class PushService
         return $count;
     }
 
+    /**
+     * Dry-run numbers for the composer: users the segment targets and how many of them have an active push device.
+     * No row is written and nothing is sent.
+     *
+     * @return array{targeted_users:int,push_reachable_users:int}
+     */
+    public function previewSegment(string $segment): array
+    {
+        $ids = $this->resolveSegmentUserIds($segment);
+        $reachable = 0;
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $rows = $this->subscriptions->select('user_id')->distinct()->where('is_active', 1)->whereIn('user_id', $chunk)->findAll();
+            $reachable += count($rows);
+        }
+
+        return ['targeted_users' => count($ids), 'push_reachable_users' => $reachable];
+    }
+
     public function broadcast(string $segment, array $event): array
     {
         $userIds = $this->resolveSegmentUserIds($segment);

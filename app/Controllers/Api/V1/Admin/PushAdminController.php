@@ -3,7 +3,8 @@
 namespace App\Controllers\Api\V1\Admin;
 
 use App\Controllers\Api\V1\BaseApiController;
-use App\Exceptions\ValidationFailedException;
+use App\Services\IdempotencyService;
+use App\Validation\Admin\PushBroadcastRequest;
 use App\Services\PushService;
 use App\Services\SettingService;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -21,46 +22,46 @@ class PushAdminController extends BaseApiController
 
     /**
      * POST /api/v1/admin/push/broadcast
+     *
+     * ?dry_run=1 validates and returns the segment recipient counts without sending or consuming the key.
+     * Idempotency-Key header: same key + same body replays the first result (Idempotent-Replayed: true),
+     * same key + different body is 409 IDEMPOTENCY_KEY_REUSED. Keys last 24 hours.
      */
     public function broadcast(): ResponseInterface
     {
-        $body = $this->getJsonBody();
-        $title = trim((string) ($body['title'] ?? ''));
-        $msg   = trim((string) ($body['body'] ?? ''));
-        $link  = trim((string) ($body['link'] ?? '/notifications'));
-        $segment = trim((string) ($body['segment'] ?? 'customers'));
-        $scheduledAt = !empty($body['scheduled_at']) ? (string) $body['scheduled_at'] : null;
+        $in = PushBroadcastRequest::validated($this->getJsonBody());
 
-        $errors = [];
-        if ($title === '' || mb_strlen($title) > 120) {
-            $errors['title'] = 'عنوان الإشعار مطلوب (بحد أقصى 120 حرفاً).';
-        }
-        if ($msg === '' || mb_strlen($msg) > 500) {
-            $errors['body'] = 'نص الإشعار مطلوب (بحد أقصى 500 حرف).';
-        }
-        if (!in_array($segment, ['all', 'customers', 'with-open-orders'], true)) {
-            $errors['segment'] = 'الفئة المستهدفة غير صالحة.';
-        }
-        if ($link !== '' && (!str_starts_with($link, '/') || str_starts_with($link, '//'))) {
-            $errors['link'] = 'الرابط يجب أن يكون مساراً نسبياً داخلياً يبدأ بعلامة /';
-        }
-        if ($scheduledAt !== null && strtotime($scheduledAt) === false) {
-            $errors['scheduled_at'] = 'تاريخ الجدولة غير صالح.';
+        if (in_array(strtolower((string) $this->request->getGet('dry_run')), ['1', 'true'], true)) {
+            return $this->respondSuccess(
+                ['dry_run' => true, 'segment' => $in['segment']] + $this->pushService->previewSegment($in['segment']),
+                lang('AdminList.broadcast_preview')
+            );
         }
 
-        if (!empty($errors)) {
-            throw new ValidationFailedException($errors);
-        }
-
-        $result = $this->pushService->broadcast($segment, [
+        $send = fn (): array => $this->pushService->broadcast($in['segment'], [
             'type'         => 'announcement',
-            'title'        => $title,
-            'body'         => $msg,
-            'url'          => $link !== '' ? $link : '/notifications',
-            'scheduled_at' => $scheduledAt,
+            'title'        => $in['title'],
+            'body'         => $in['body'],
+            'url'          => $in['link'],
+            'scheduled_at' => $in['scheduled_at'],
         ]);
 
-        return $this->respondSuccess($result, 'تم إرسال الإشعار الجماعي بنجاح');
+        $key = trim($this->request->getHeaderLine('Idempotency-Key'));
+        if ($key === '') {
+            return $this->respondSuccess($send(), lang('AdminList.broadcast_sent'));
+        }
+
+        $user = $this->currentUser();
+        [$result, $replayed] = (new IdempotencyService())->run(
+            (int) $user->id,
+            'push_broadcast',
+            $key,
+            hash('sha256', json_encode($in, JSON_UNESCAPED_UNICODE)),
+            $send
+        );
+        $res = $this->respondSuccess($result, lang($replayed ? 'AdminList.broadcast_replayed' : 'AdminList.broadcast_sent'));
+
+        return $replayed ? $res->setHeader('Idempotent-Replayed', 'true') : $res;
     }
 
     /**

@@ -56,6 +56,7 @@ class RetentionService
         $del('push_subscriptions', 'push_subscriptions', fn ($q) => $q->where('is_active', 0)->where('updated_at <', $cut($w['push_subscriptions_days'])));
         $del('notifications', 'notifications', fn ($q) => $q->where('read_at IS NOT NULL')->where('created_at <', $cut($w['notifications_days'])));
 
+        $out['admin_idempotency'] = $db->tableExists('admin_idempotency_keys') ? (new \App\Models\AdminIdempotencyKeyModel())->purgeExpired(gmdate('Y-m-d H:i:s'), $chunk) : 0;
         $out['email_usage'] = $db->tableExists('email_usage') ? (new \App\Models\EmailUsageModel())->purgeBefore(gmdate('Y-m-d', time() - 14 * 86400)) : 0;
 
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $db->table('audit_logs')->select('id')->where('ip IS NOT NULL')

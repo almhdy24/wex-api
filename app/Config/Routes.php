@@ -311,7 +311,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->post('email/test', 'Admin\EmailAdminController::test', ['filter' => 'role:admin']);
 
         // Push Notifications Admin (Admin only)
-        $routes->post('push/broadcast', 'Admin\PushAdminController::broadcast', ['filter' => 'role:admin']);
+        $routes->post('push/broadcast', 'Admin\PushAdminController::broadcast', ['filter' => ['role:admin', 'throttle:20,60,push_broadcast']]);
         $routes->get('push/stats', 'Admin\PushAdminController::stats', ['filter' => 'role:admin']);
         $routes->get('push/log', 'Admin\PushAdminController::log', ['filter' => 'role:admin']);
         $routes->put('push/settings', 'Admin\PushAdminController::updateSettings', ['filter' => 'role:admin']);
