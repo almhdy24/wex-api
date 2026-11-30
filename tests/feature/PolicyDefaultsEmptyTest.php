@@ -22,7 +22,7 @@ final class PolicyDefaultsEmptyTest extends CIUnitTestCase
     protected $refresh     = false;
     protected $seed        = DatabaseSeeder::class;
 
-    private const KEYS = ['policy_return', 'delivery_notes', 'policy_pickup', 'returns_note', 'extra_delivery_note'];
+    private const KEYS = ['policy_return', 'delivery_notes', 'policy_pickup', 'returns_note', 'extra_delivery_note', 'policy_inspection', 'policy_inspection_title', 'inspection_note'];
 
     protected function setUp(): void
     {
@@ -33,7 +33,7 @@ final class PolicyDefaultsEmptyTest extends CIUnitTestCase
     public function testPublicSettingsEmptyWhenUnset(): void
     {
         $d = $this->json($this->api('GET', '/api/v1/shop'))['data'];
-        foreach (['policy_return', 'delivery_notes', 'policy_pickup'] as $k) {
+        foreach (['policy_return', 'delivery_notes', 'policy_pickup', 'policy_inspection', 'policy_inspection_title'] as $k) {
             $this->assertSame('', (string) ($d[$k] ?? ''), $k);
         }
     }
@@ -42,7 +42,7 @@ final class PolicyDefaultsEmptyTest extends CIUnitTestCase
     {
         $admin = $this->tokenFor((new \App\Models\UserModel())->where('role', 'admin')->first());
         $d = $this->json($this->api('GET', '/api/v1/admin/settings', $admin))['data'];
-        foreach (['policy_return', 'delivery_notes', 'policy_pickup'] as $k) {
+        foreach (['policy_return', 'delivery_notes', 'policy_pickup', 'policy_inspection', 'policy_inspection_title'] as $k) {
             $this->assertSame('', (string) ($d[$k] ?? ''), $k);
         }
     }
