@@ -66,6 +66,7 @@ class RetentionService
             $out['audit_ip'] = max(0, $db->affectedRows());
         }
 
+        $out['media_purged']   = $db->tableExists('media_assets') ? (new MediaService())->purgeTrashed(20) : 0;
         $out['mail_log_files'] = MailService::purgeLogFiles($w['mail_log_files_days'] * 86400, $chunk);
         $out['log_files']      = self::purgeFiles(WRITEPATH . 'logs', 'log-*.log', $w['log_files_days'] * 86400, $chunk);
 

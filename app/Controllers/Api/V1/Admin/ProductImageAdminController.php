@@ -43,6 +43,11 @@ class ProductImageAdminController extends BaseApiController
             throw new NotFoundException(lang('Api.product_not_found'));
         }
 
+        $json = str_contains((string) $this->request->getHeaderLine('Content-Type'), 'json') ? ($this->request->getJSON(true) ?? []) : [];
+        if (is_array($json) && isset($json['media_ids'])) {
+            return $this->attachFromLibrary($id, $json['media_ids']);
+        }
+
         $files = $this->request->getFiles();
 
         if (empty($files) || !isset($files['images'])) {
@@ -203,13 +208,15 @@ class ProductImageAdminController extends BaseApiController
 
         $wasPrimary = (bool) $image->is_primary;
 
-        // Delete files from disk (containment-checked)
-        foreach ([$image->path ?? null, $image->thumb_path ?? null, $image->card_path ?? null] as $rel) {
-            \App\Services\ImageService::unlinkPublicUpload($rel);
-        }
-        foreach ((array) json_decode((string) ($image->variants ?? ''), true) as $v) {
-            if (is_string($v)) {
-                \App\Services\ImageService::unlinkPublicUpload($v);
+        // Delete files from disk (containment-checked). Library-backed images share files with media_assets: keep them.
+        if (empty($image->media_id)) {
+            foreach ([$image->path ?? null, $image->thumb_path ?? null, $image->card_path ?? null] as $rel) {
+                \App\Services\ImageService::unlinkPublicUpload($rel);
+            }
+            foreach ((array) json_decode((string) ($image->variants ?? ''), true) as $v) {
+                if (is_string($v)) {
+                    \App\Services\ImageService::unlinkPublicUpload($v);
+                }
             }
         }
 
@@ -229,5 +236,40 @@ class ProductImageAdminController extends BaseApiController
         }
 
         return $this->respondSuccess(null, lang('Api.image_deleted'));
+    }
+
+    /** Attaches library assets (media_ids) as product images: no upload, the files stay shared. */
+    private function attachFromLibrary(int $id, mixed $ids): ResponseInterface
+    {
+        if (!is_array($ids) || $ids === [] || !array_is_list($ids)) {
+            throw new ValidationFailedException(['media_ids' => lang('Media.media_invalid')]);
+        }
+        $current = $this->imageModel->where('product_id', $id)->countAllResults();
+        if ($current + count($ids) > 10) {
+            throw new ValidationFailedException(['media_ids' => 'الحد الأقصى للصور لكل جهاز هو 10 صور']);
+        }
+        $media   = new \App\Services\MediaService();
+        $assets  = array_map(static fn ($m) => $media->requireLive($m), $ids);
+        $primary = $this->imageModel->where('product_id', $id)->where('is_primary', 1)->countAllResults() > 0;
+        $sort    = (int) $this->imageModel->where('product_id', $id)->selectMax('sort_order')->first()?->sort_order;
+        $out     = [];
+        foreach ($assets as $a) {
+            $imgId = $this->imageModel->insert([
+                'product_id' => $id,
+                'media_id'   => (int) $a['id'],
+                'path'       => $a['original_path'],
+                'thumb_path' => $a['thumb_path'],
+                'card_path'  => $a['card_path'],
+                'variants'   => $a['variants'],
+                'sort_order' => ++$sort,
+                'is_primary' => $primary ? 0 : 1,
+                'alt'        => $a['alt_ar'],
+                'created_at' => gmdate('Y-m-d H:i:s'),
+            ]);
+            $primary = true;
+            $out[]   = $this->imageModel->find($imgId);
+        }
+
+        return $this->respondCreated($out, lang('Api.image_uploaded'));
     }
 }

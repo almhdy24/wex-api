@@ -57,14 +57,17 @@ class ImageService
      * main (max 1600px), 400px thumb, 4:3 JPEG card, WebP width variants and a WebP card.
      * The file extension comes from the real MIME type. If anything fails, files already written are removed.
      *
-     * @return array{path: string, thumb_path: string, card_path: string, variants: ?string}
+     * @return array{path: string, thumb_path: string, card_path: string, variants: ?string, width: int, height: int, bytes: int}
      * @throws ValidationFailedException
      */
-    public function storeProductImage(UploadedFile $file): array
+    public function storeProductImage(UploadedFile $file, string $subdir = 'products'): array
     {
         $this->validateFile($file);
+        if (!in_array($subdir, ['products', 'media'], true)) {
+            throw new \InvalidArgumentException('unsupported upload folder');
+        }
 
-        $uploadDir = FCPATH . 'uploads/products';
+        $uploadDir = FCPATH . 'uploads/' . $subdir;
         if (!is_dir($uploadDir)) {
             mkdir($uploadDir, 0755, true);
         }
@@ -74,14 +77,14 @@ class ImageService
         $baseName = bin2hex(random_bytes(16));
         $written  = [];
         try {
-            $put = function (string $name, \GdImage $gd, string $fmt) use ($uploadDir, &$written): string {
+            $put = function (string $name, \GdImage $gd, string $fmt) use ($uploadDir, $subdir, &$written): string {
                 $target = $uploadDir . '/' . $name;
                 $written[] = $target;
                 if (!$this->encode($gd, $target, $fmt)) {
                     throw new ValidationFailedException(['image' => 'تعذّر حفظ الصورة، يرجى المحاولة مرة أخرى.']);
                 }
 
-                return 'uploads/products/' . $name;
+                return 'uploads/' . $subdir . '/' . $name;
             };
             $fmt = $ext === 'jpg' ? 'jpeg' : $ext;
             $main = $this->scale($img, $w, $h, 1600, 1600, $mime);
@@ -98,9 +101,12 @@ class ImageService
 
             $variants = [];
             foreach ($this->variantsFrom($img, $w, $h, $uploadDir, $baseName, null, null, $written) as $k => $name) {
-                $variants[$k] = 'uploads/products/' . $name;
+                $variants[$k] = 'uploads/' . $subdir . '/' . $name;
             }
             $result['variants'] = $variants === [] ? null : json_encode($variants);
+            $result['width']    = $w;
+            $result['height']   = $h;
+            $result['bytes']    = (int) array_sum(array_map(static fn (string $f): int => (int) @filesize($f), $written));
         } catch (\Throwable $e) {
             foreach ($written as $f) {
                 @unlink($f);
@@ -191,7 +197,8 @@ class ImageService
         $fy = $fy === null ? null : self::clamp01($fy);
         $src = FCPATH . ltrim((string) $image->path, '/');
         $upd = ['focal_x' => $fx, 'focal_y' => $fy];
-        if (is_file($src)) {
+        // Library-backed images share their files with media_assets: only the focal values are stored.
+        if (is_file($src) && empty($image->media_id)) {
             $base = pathinfo($src, PATHINFO_FILENAME);
             $dir  = dirname($src);
             if ($this->makeCard($src, $dir . '/' . $base . '_card.jpg', 640, 480, self::clamp01($fx), self::clamp01($fy))) {

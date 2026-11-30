@@ -290,6 +290,15 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->patch('brands/(:num)', 'Admin\BrandAdminController::update/$1', ['filter' => 'role:admin']);
         $routes->delete('brands/(:num)', 'Admin\BrandAdminController::delete/$1', ['filter' => 'role:admin']);
 
+        // Media library: staff may upload/browse/edit (hero slides and products need the picker); delete/restore are admin only
+        $routes->get('media', 'Admin\MediaAdminController::index');
+        $routes->post('media', 'Admin\MediaAdminController::upload');
+        $routes->get('media/(:num)', 'Admin\MediaAdminController::show/$1');
+        $routes->patch('media/(:num)', 'Admin\MediaAdminController::update/$1');
+        $routes->get('media/(:num)/usage', 'Admin\MediaAdminController::usage/$1');
+        $routes->delete('media/(:num)', 'Admin\MediaAdminController::delete/$1', ['filter' => 'role:admin']);
+        $routes->post('media/(:num)/restore', 'Admin\MediaAdminController::restore/$1', ['filter' => 'role:admin']);
+
         // Settings & Operational Configuration (Admin only)
         $routes->get('settings', 'Admin\SettingAdminController::index', ['filter' => 'role:admin']);
         $routes->patch('settings', 'Admin\SettingAdminController::update', ['filter' => 'role:admin']);

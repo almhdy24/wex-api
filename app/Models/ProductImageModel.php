@@ -23,6 +23,7 @@ class ProductImageModel extends Model
         'sort_order',
         'is_primary',
         'alt',
+        'media_id',
         'created_at',
     ];
 

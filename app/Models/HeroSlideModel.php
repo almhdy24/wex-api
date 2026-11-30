@@ -16,6 +16,7 @@ class HeroSlideModel extends Model
         'title',
         'subtitle',
         'image',
+        'media_id',
         'button_label',
         'link',
         'sort_order',

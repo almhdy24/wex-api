@@ -17,6 +17,7 @@ class PageModel extends Model
         'title',
         'body',
         'is_active',
+        'media_id',
         'created_at',
         'updated_at',
     ];

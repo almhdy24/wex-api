@@ -160,9 +160,10 @@ class PromotionService
 
     public function create(array $d): array
     {
-        $errors = PromotionRules::validate($d + ['layout' => 'text'], $this->ctx(null) + ['hasImage' => fn () => ($d['layout'] ?? 'text') === 'text']);
-        // A new promo has no image yet: image layouts are created as 'text' until an image is uploaded.
-        if (in_array($d['layout'] ?? 'text', ['image', 'split'], true)) {
+        $asset = !empty($d['media_id']) ? (new MediaService())->requireLive($d['media_id']) : null;
+        $errors = PromotionRules::validate($d + ['layout' => 'text'], $this->ctx(null) + ['hasImage' => fn () => $asset !== null || ($d['layout'] ?? 'text') === 'text']);
+        // A new promo has no image yet: image layouts are created as 'text' until an image is uploaded or picked.
+        if ($asset === null && in_array($d['layout'] ?? 'text', ['image', 'split'], true)) {
             $errors['image'] = 'ارفع الصورة بعد الحفظ ثم غيّر الشكل';
         }
         if ($errors) {
@@ -170,6 +171,10 @@ class PromotionService
         }
         $now = $this->now();
         $row = $this->clean($d) + ['created_at' => $now, 'updated_at' => $now, 'views' => 0, 'clicks' => 0];
+        if ($asset !== null) {
+            $row['image_path'] = $asset['original_path'];
+            $row['media_id']   = (int) $asset['id'];
+        }
         $id  = $this->model->insert($row);
 
         return $this->get((int) $id);
@@ -181,13 +186,23 @@ class PromotionService
         if (!$cur) {
             throw new NotFoundException('العرض غير موجود');
         }
+        $asset = !empty($d['media_id']) ? (new MediaService())->requireLive($d['media_id']) : null;
         $merged = array_merge($cur, $d);
+        if ($asset !== null) {
+            $merged['image_path'] = $asset['original_path'];
+        }
         $errors = PromotionRules::validate($merged, $this->ctx($cur), $id);
         if ($errors) {
             throw new ValidationFailedException($errors);
         }
         $row = $this->clean($merged);
         $row['updated_at'] = $this->now();
+        if ($asset !== null) {
+            $row['image_path'] = $asset['original_path'];
+            $row['media_id']   = (int) $asset['id'];
+        } elseif (array_key_exists('media_id', $d) && empty($d['media_id'])) {
+            $row['media_id'] = null; // detached from the library (the stored image_path stays until replaced)
+        }
         $this->model->update($id, $row);
 
         return $this->get($id);
@@ -239,7 +254,7 @@ class PromotionService
             throw new ValidationFailedException(['image' => 'حجم الصورة يجب ألا يزيد عن 600 كيلوبايت']);
         }
         $stored = (new ImageService())->storePromoImage($file);
-        $this->model->update($id, ['image_path' => $stored, 'updated_at' => $this->now()]);
+        $this->model->update($id, ['image_path' => $stored, 'media_id' => null, 'updated_at' => $this->now()]);
 
         return $this->get($id);
     }

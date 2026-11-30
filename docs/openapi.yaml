@@ -5057,6 +5057,168 @@ paths:
         '403': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/media:
+    get:
+      operationId: adminMedia_index
+      summary: "List library images (cursor, q, tag, usage=all|unused|used, sort, trash)"
+      tags: [admin-media]
+      description: "Roles: admin,staff. Query: limit<=50, cursor, q, tag, usage, sort=newest|oldest|largest, trash=1. meta: next_cursor, has_more, library{count,bytes,max_assets}."
+      x-routes-line: 294
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: adminMedia_upload
+      summary: "Upload images (multipart files[]); sha256 duplicates return the existing asset"
+      tags: [admin-media]
+      description: "Roles: admin,staff. Same safety as product images (real MIME, EXIF strip, 24 MP cap, WebP variants). Max files per call from media_max_upload_files. data: {items[{...,duplicate}], errors[{name,message}]}."
+      x-routes-line: 295
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {type: object}
+      responses:
+        '201':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/media/{id}:
+    get:
+      operationId: adminMedia_show
+      summary: "One asset with its usage list"
+      tags: [admin-media]
+      description: "Roles: admin,staff."
+      x-routes-line: 296
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: adminMedia_update
+      summary: "Edit alt_ar, title, tags"
+      tags: [admin-media]
+      description: "Roles: admin,staff."
+      x-routes-line: 297
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: adminMedia_delete
+      summary: "Soft delete; 409 with usage list while in use"
+      tags: [admin-media]
+      description: "Roles: admin. Soft-deleted assets are purged after 30 days by retention:sweep."
+      x-routes-line: 299
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/media/{id}/usage:
+    get:
+      operationId: adminMedia_usage
+      summary: "Where an asset is used (product, hero_slide, promotion, announcement, brand, page)"
+      tags: [admin-media]
+      description: "Roles: admin,staff."
+      x-routes-line: 298
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/media/{id}/restore:
+    post:
+      operationId: adminMedia_restore
+      summary: "Restore a soft-deleted asset"
+      tags: [admin-media]
+      description: "Roles: admin."
+      x-routes-line: 300
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
   /api/v1/admin/email/status:
     get:
       operationId: adminEmail_status

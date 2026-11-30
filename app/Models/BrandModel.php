@@ -16,6 +16,7 @@ class BrandModel extends Model
         'name',
         'slug',
         'is_active',
+        'media_id',
     ];
 
     protected $useTimestamps = true;

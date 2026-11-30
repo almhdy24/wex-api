@@ -72,10 +72,12 @@ class ContentService
             throw new ValidationFailedException('عنوان الشريحة مطلوب.', ['title' => 'عنوان الشريحة مطلوب.']);
         }
 
+        $mediaRef = $this->mediaRef($data);
         $slide = new HeroSlide([
             'title'        => $title,
             'subtitle'     => isset($data['subtitle']) ? trim((string) $data['subtitle']) : null,
-            'image'        => isset($data['image']) ? trim((string) $data['image']) : null,
+            'image'        => $mediaRef['image'] ?? (isset($data['image']) ? trim((string) $data['image']) : null),
+            'media_id'     => $mediaRef['media_id'] ?? null,
             'button_label' => isset($data['button_label']) ? trim((string) $data['button_label']) : null,
             'link'         => isset($data['link']) ? trim((string) $data['link']) : null,
             'sort_order'   => isset($data['sort_order']) ? (int) $data['sort_order'] : 0,
@@ -105,8 +107,12 @@ class ContentService
         if (array_key_exists('subtitle', $data)) {
             $update['subtitle'] = $data['subtitle'] !== null ? trim((string) $data['subtitle']) : null;
         }
-        if (array_key_exists('image', $data)) {
-            $update['image'] = $data['image'] !== null ? trim((string) $data['image']) : null;
+        if (array_key_exists('media_id', $data) || array_key_exists('image', $data)) {
+            $ref = $this->mediaRef($data);
+            if ($ref !== []) {
+                $update['image']    = $ref['image'] ?? (array_key_exists('image', $data) ? ($data['image'] !== null ? trim((string) $data['image']) : null) : $existing->image);
+                $update['media_id'] = $ref['media_id'];
+            }
         }
         if (array_key_exists('button_label', $data)) {
             $update['button_label'] = $data['button_label'] !== null ? trim((string) $data['button_label']) : null;
@@ -558,5 +564,25 @@ class ContentService
         $updated = $this->getPageById($id);
         $this->auditLogs->log($userId, 'page_toggled', 'page', $id, ['is_active' => $newActive], $ip);
         return $updated;
+    }
+
+    /**
+     * Library reference of a hero slide payload. media_id (library asset) wins and fills the image URL, so admins never
+     * type paths; a hand-written image without media_id clears the reference. [] = payload does not touch the image.
+     *
+     * @return array{image?:?string,media_id?:?int}
+     */
+    private function mediaRef(array $data): array
+    {
+        if (array_key_exists('media_id', $data) && $data['media_id'] !== null && $data['media_id'] !== '') {
+            $asset = (new MediaService())->requireLive($data['media_id']);
+
+            return ['image' => base_url($asset['original_path']), 'media_id' => (int) $asset['id']];
+        }
+        if (array_key_exists('media_id', $data) || array_key_exists('image', $data)) {
+            return ['media_id' => null];
+        }
+
+        return [];
     }
 }

@@ -24,6 +24,7 @@ class AnnouncementModel extends Model
         'is_active',
         'is_dismissible',
         'sort_order',
+        'media_id',
         'created_at',
         'updated_at',
     ];
