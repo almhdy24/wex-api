@@ -112,9 +112,13 @@ class DashboardController extends BaseApiController
             ];
         }, $lowStockProducts);
 
-        // 5. Pricing context
-        $rateSdg       = $this->pricingService->getCurrentRateSdg();
-        $rateUpdatedAt = $this->pricingService->getRateUpdatedAt();
+        // 5. Pricing context (rate only read for admins)
+        $rateSdg       = null;
+        $rateUpdatedAt = null;
+        if ($this->isAdminCaller()) {
+            $rateSdg       = $this->pricingService->getCurrentRateSdg();
+            $rateUpdatedAt = $this->pricingService->getRateUpdatedAt();
+        }
         $lockHours     = (int) $this->settingService->get('lock_hours', 4);
 
         // 6. Data consistency check (cheap query)
@@ -132,13 +136,24 @@ class DashboardController extends BaseApiController
             ],
             'low_stock_threshold'       => $lowStockThreshold,
             'low_stock_products'        => $formattedLowStock,
-            'exchange_rate'             => [
-                'rate_sdg'   => $rateSdg,
-                'updated_at' => $rateUpdatedAt,
-            ],
             'price_lock_hours'          => $lockHours,
         ];
 
+        // The exchange rate is admin-only data: staff payloads do not carry the key at all.
+        if ($this->isAdminCaller()) {
+            $data['exchange_rate'] = [
+                'rate_sdg'   => $rateSdg,
+                'updated_at' => $rateUpdatedAt,
+            ];
+        }
+
         return $this->respondSuccess($data, 'مؤشرات لوحة التحكم');
+    }
+
+    private function isAdminCaller(): bool
+    {
+        $u = $this->currentUser();
+
+        return $u !== null && (string) ($u->role ?? '') === Wex::ROLE_ADMIN;
     }
 }

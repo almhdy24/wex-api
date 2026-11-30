@@ -114,6 +114,10 @@ final class AdminTest extends CIUnitTestCase
         ])->get('/api/v1/admin/dashboard');
 
         $staffRes->assertStatus(200);
+        $staffData = json_decode($staffRes->getJSON(), true)['data'];
+        $this->assertArrayNotHasKey('exchange_rate', $staffData);
+        $this->assertArrayHasKey('orders_by_status', $staffData);
+        $this->assertStringNotContainsString('rate_sdg', (string) $staffRes->getJSON());
     }
 
     public function testAdminCanListUsersWithFilters(): void
