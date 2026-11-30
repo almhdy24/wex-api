@@ -15,9 +15,20 @@ class AppConfigService
 {
     public const DEFAULT_MAINTENANCE_AR = 'المتجر في صيانة قصيرة. نعود قريباً.';
 
-    public function __construct(protected ?SettingModel $settings = null)
+    /** Web policy pages: key => [path on the site, settings key that overrides it]. */
+    public const POLICY_PAGES = [
+        'privacy'        => ['/privacy', 'policy_url_privacy'],
+        'terms'          => ['/terms', 'policy_url_terms'],
+        'returns'        => ['/returns', 'policy_url_returns'],
+        'delivery'       => ['/delivery', 'policy_url_delivery'],
+        'delete_account' => ['/delete-account', 'policy_url_delete_account'],
+        'contact'        => ['/contact', 'policy_url_contact'],
+    ];
+
+    public function __construct(protected ?SettingModel $settings = null, protected ?string $siteBase = null)
     {
         $this->settings ??= new SettingModel();
+        $this->siteBase ??= \App\Libraries\SiteIdentity::baseUrl();
     }
 
     /** @return array<string,mixed> */
@@ -45,11 +56,8 @@ class AppConfigService
             'whatsapp_number'       => preg_replace('/\D+/', '', (string) ($map['shop_whatsapp'] ?? '')) ?? '',
             'price_lock_hours'      => isset($map['lock_hours']) ? max(1, (int) $map['lock_hours']) : 4,
             'feature_flags'         => $this->flags($map['feature_flags'] ?? null),
-            'policy_urls'           => [
-                'privacy' => $this->url($map['policy_url_privacy'] ?? null, '/privacy-policy'),
-                'terms'   => $this->url($map['policy_url_terms'] ?? null, '/terms'),
-                'returns' => $this->url($map['policy_url_returns'] ?? null, '/returns'),
-            ],
+            'store_url'             => $this->storeUrl($map['store_url'] ?? null),
+            'policy_urls'           => $this->policyUrls($map),
         ];
     }
 
@@ -74,6 +82,24 @@ class AppConfigService
         }
 
         return $out;
+    }
+
+    /** @param array<string,mixed> $map @return array<string,string> */
+    private function policyUrls(array $map): array
+    {
+        $out = [];
+        foreach (self::POLICY_PAGES as $name => [$path, $key]) {
+            $out[$name] = $this->url($map[$key] ?? null, rtrim((string) $this->siteBase, '/') . $path);
+        }
+
+        return $out;
+    }
+
+    private function storeUrl(mixed $v): string
+    {
+        $s = is_string($v) ? trim($v) : '';
+
+        return AppConfigSettingsRequest::isHttpsUrl($s) ? $s : '';
     }
 
     private function url(mixed $v, string $default): string

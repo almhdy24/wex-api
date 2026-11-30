@@ -15,7 +15,8 @@ final class AppConfigSettingsRequest
     public const KEYS = [
         'min_supported_version', 'latest_version', 'maintenance_message_ar',
         'store_hours', 'feature_flags',
-        'policy_url_privacy', 'policy_url_terms', 'policy_url_returns',
+        'policy_url_privacy', 'policy_url_terms', 'policy_url_returns', 'policy_url_delivery', 'policy_url_delete_account', 'policy_url_contact',
+        'store_url',
     ];
 
     /** Flags clients understand; unknown flags are rejected so typos do not silently do nothing. */
@@ -26,6 +27,12 @@ final class AppConfigSettingsRequest
     public static function isVersion(string $v): bool
     {
         return preg_match('/\A\d{1,3}\.\d{1,3}\.\d{1,3}\z/', $v) === 1;
+    }
+
+    public static function isHttpsUrl(string $s): bool
+    {
+        return strlen($s) <= 255 && preg_match('#\Ahttps://[^\s/]+(/\S*)?\z#i', $s) === 1
+            && filter_var($s, FILTER_VALIDATE_URL) !== false;
     }
 
     /**
@@ -66,6 +73,14 @@ final class AppConfigSettingsRequest
                 case 'feature_flags':
                     $r = self::flags($v);
                     $r === null ? $errors[$k] = lang('Store.cfg_flags') : $clean[$k] = $r;
+                    break;
+                case 'store_url':
+                    $s = is_string($v) ? trim($v) : '';
+                    if ($s !== '' && !self::isHttpsUrl($s)) {
+                        $errors[$k] = lang('Store.cfg_store_url');
+                    } else {
+                        $clean[$k] = $s;
+                    }
                     break;
                 default: // policy_url_*
                     $s = is_string($v) ? trim($v) : '';

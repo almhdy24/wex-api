@@ -154,9 +154,9 @@ paths:
   /api/v1/app-config:
     get:
       operationId: appConfig_index
-      summary: "List app config"
+      summary: "Public app config"
       tags: [app-config]
-      description: "Rate limit: 120 requests per 60 s per client (bucket app_config)."
+      description: "Rate limit: 120 requests per 60 s per client (bucket app_config). Cacheable (ETag). data.store_url: Play listing https URL, empty string when unset (app hides the update button). data.policy_urls: privacy, terms, returns, delivery, delete_account, contact; default <site base URL>/privacy|terms|returns|delivery|delete-account|contact, overridden by settings policy_url_*. Admin sets store_url (https or empty) and policy_url_* through PATCH /admin/settings."
       x-routes-line: 17
       x-rate-limit: "120,60,app_config"
       security: []

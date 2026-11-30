@@ -16,6 +16,13 @@ final class SiteIdentity
         return in_array($host, ['', 'localhost', '127.0.0.1'], true) ? '' : strtolower($host);
     }
 
+    /** https://<host> of the configured site, or '' when unset/localhost. */
+    public static function baseUrl(): string
+    {
+        $host = self::host();
+        return $host !== '' ? 'https://' . $host : '';
+    }
+
     /** MAIL_FROM_EMAIL, else noreply@<site host>, else '' (mail is then not sendable). */
     public static function fromEmail(): string
     {

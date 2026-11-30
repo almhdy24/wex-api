@@ -31,6 +31,7 @@ final class AppConfigTest extends CIUnitTestCase
         \Config\Database::connect()->table('settings')->whereIn('key', [
             'min_supported_version', 'latest_version', 'maintenance_enabled', 'maintenance_message_ar',
             'store_hours', 'feature_flags', 'policy_url_privacy', 'policy_url_terms', 'policy_url_returns',
+            'policy_url_delivery', 'policy_url_delete_account', 'policy_url_contact', 'store_url',
         ])->delete();
     }
 
@@ -46,11 +47,44 @@ final class AppConfigTest extends CIUnitTestCase
         $this->assertFalse($d['maintenance']['enabled']);
         $this->assertNotSame('', $d['maintenance']['message_ar']);
         $this->assertSame(['wishlist' => true, 'alerts' => true, 'coupons' => true, 'compare' => true, 'reorder' => true], $d['feature_flags']);
-        $this->assertSame(['privacy', 'terms', 'returns'], array_keys($d['policy_urls']));
+        $this->assertSame(['privacy', 'terms', 'returns', 'delivery', 'delete_account', 'contact'], array_keys($d['policy_urls']));
         $this->assertIsInt($d['price_lock_hours']);
         $this->assertMatchesRegularExpression('/\A\d*\z/', $d['whatsapp_number']);
         $this->assertStringContainsString('public', $r->response()->getHeaderLine('Cache-Control'));
         $this->assertNotSame('', $r->response()->getHeaderLine('ETag'));
+    }
+
+    public function testStoreUrlDefaultsEmptyAndPolicyUrlsDeriveFromSite(): void
+    {
+        $d = $this->json($this->api('GET', '/api/v1/app-config'))['data'];
+        $this->assertSame('', $d['store_url']);
+        $this->assertSame(['privacy', 'terms', 'returns', 'delivery', 'delete_account', 'contact'], array_keys($d['policy_urls']));
+
+        $svc = new \App\Services\AppConfigService(null, 'https://shop.example');
+        $u = $svc->build()['policy_urls'];
+        $this->assertSame('https://shop.example/privacy', $u['privacy']);
+        $this->assertSame('https://shop.example/terms', $u['terms']);
+        $this->assertSame('https://shop.example/returns', $u['returns']);
+        $this->assertSame('https://shop.example/delivery', $u['delivery']);
+        $this->assertSame('https://shop.example/delete-account', $u['delete_account']);
+        $this->assertSame('https://shop.example/contact', $u['contact']);
+    }
+
+    public function testStoreUrlAndOverrides(): void
+    {
+        $this->api('PATCH', '/api/v1/admin/settings', $this->admin, [
+            'store_url' => 'https://play.google.com/store/apps/details?id=sd.wex', 'policy_url_delivery' => 'https://x.example/d',
+        ])->assertStatus(200);
+        $d = $this->json($this->api('GET', '/api/v1/app-config'))['data'];
+        $this->assertSame('https://play.google.com/store/apps/details?id=sd.wex', $d['store_url']);
+        $this->assertSame('https://x.example/d', $d['policy_urls']['delivery']);
+        $this->api('PATCH', '/api/v1/admin/settings', $this->admin, ['store_url' => ''])->assertStatus(200);
+        $this->assertSame('', $this->json($this->api('GET', '/api/v1/app-config'))['data']['store_url']);
+        foreach (['http://play.example/x', 'javascript:alert(1)', '/relative'] as $bad) {
+            $r = $this->api('PATCH', '/api/v1/admin/settings', $this->admin, ['store_url' => $bad]);
+            $r->assertStatus(422);
+            $this->assertArrayHasKey('store_url', $this->json($r)['error']['fields'], $bad);
+        }
     }
 
     public function testNoSecretsLeak(): void

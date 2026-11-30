@@ -60,13 +60,13 @@ class SettingsController extends BaseApiController
             'orders_enabled'          => \App\Services\SettingService::isOn($map['orders_enabled'] ?? null, true),
             'orders_disabled_message' => $map['orders_disabled_message'] ?? 'استقبال الطلبات متوقف مؤقتاً في الوقت الحالي، نعتذر عن الإزعاج.',
             'ticker_enabled'          => \App\Services\SettingService::isOn($map['ticker_enabled'] ?? null, false),
-            'delivery_notes'          => $map['delivery_notes'] ?? ($map['extra_delivery_note'] ?? 'التوصيل حسب المناطق المتاحة في صفحة الطلب'),
+            'delivery_notes'          => $map['delivery_notes'] ?? ($map['extra_delivery_note'] ?? ''),
             'extra_delivery_note'     => $map['extra_delivery_note'] ?? ($map['delivery_notes'] ?? null),
             'policy_inspection_title' => $map['policy_inspection_title'] ?? 'استلام الأجهزة',
             'policy_inspection'       => $map['policy_inspection'] ?? ($map['inspection_note'] ?? 'أجهزة مستوردة؛ يتأكد المشتري من مطابقة الجهاز ومواصفاته الفنية عند الاستلام.'),
             'inspection_note'         => $map['inspection_note'] ?? ($map['policy_inspection'] ?? null),
-            'policy_pickup'           => $map['policy_pickup'] ?? 'يمكنك استلام الجهاز من المحل بعد تأكيد الطلب.',
-            'policy_return'           => $map['policy_return'] ?? ($map['returns_note'] ?? 'افحص الجهاز وتأكد من مواصفاته عند الاستلام.'),
+            'policy_pickup'           => $map['policy_pickup'] ?? '',
+            'policy_return'           => $map['policy_return'] ?? ($map['returns_note'] ?? ''),
             'returns_note'            => $map['returns_note'] ?? ($map['policy_return'] ?? null),
         ];
 
