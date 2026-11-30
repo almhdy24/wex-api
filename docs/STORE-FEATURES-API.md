@@ -29,3 +29,15 @@ Setting `reviewer_account` = `{enabled, email, code}` through PATCH /admin/setti
 
 ## Migrations (additive, down() provided, existence pre-checks)
 `2026-12-02-000001` wishlist_items, `-000002` product_alerts, `-000003` coupons, coupon_redemptions and orders.coupon_id/coupon_code/coupon_discount_sdg.
+
+## Account deletion and data rights (Phase 1.5)
+| Endpoint | Auth | Notes |
+|---|---|---|
+| POST `/account/deletion-code` | customer | mails a fresh code (key `delete:<email>`, never in subject) |
+| DELETE `/account/request-deletion` | customer | body `{code}` or `{id_token}` (Google, must match the account); sets `deletion_requested_at`, `deletion_scheduled_at = now + account_deletion_grace_days` (default 14), revokes sessions; repeat keeps the first date; staff/admin get 403 |
+| POST `/account/cancel-deletion` | customer | 409 when nothing is pending; signing in (OTP or Google) cancels too and notifies in-app and by email |
+| POST `/account/deletion-request` {email} then `/account/deletion-request/confirm` {email, code} | public | throttled 5/h and 10/10min; step 1 answers 200 with the same body for known, unknown and staff emails; wrong code and unknown email fail identically (422 `fields.code`) |
+| GET `/account/export` | customer | own profile, orders summary, addresses (from orders), wishlist, alerts, notification prefs; throttled 5/h; no hashes/tokens/push keys |
+| DELETE `/me` | customer | legacy: same purge routine, immediate |
+
+`GET /me` gains `deletion_scheduled_at` (null normally). `php spark accounts:purge [--limit=25]` and cron task `accounts:purge` purge accounts past the grace period (locked, chunked, idempotent), then reduce anonymised orders older than `order_retention_days` (default 365, placeholder) to totals. Orders stay as anonymised records; the user row stays as a PII-free tombstone while orders reference it. Migration `2026-12-03-000001` (users.deletion_requested_at/deletion_scheduled_at/purged_at, orders.anonymized_at/totals_only_at). Settings (admin PATCH /admin/settings): `account_deletion_grace_days` 1-90, `order_retention_days` 30-3650.
