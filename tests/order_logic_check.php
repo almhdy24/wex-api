@@ -86,7 +86,9 @@ foreach ($all as $s) {
 
 // ---- Money (characterization of PricingService pure methods; no DB) ----
 $pricing = (new ReflectionClass(\App\Services\PricingService::class))->newInstanceWithoutConstructor();
-check('roundSdg rounds UP to the step', $pricing->roundSdg(1234, 100) === 1300);
+check('roundSdg rounds to the NEAREST step (down)', $pricing->roundSdg(1234, 100) === 1200);
+check('roundSdg half rounds up', $pricing->roundSdg(1250, 100) === 1300);
+check('roundSdg a positive amount is never below one step', $pricing->roundSdg(30, 100) === 100);
 check('roundSdg exact multiple unchanged', $pricing->roundSdg(1300, 100) === 1300);
 check('roundSdg step 1 is identity', $pricing->roundSdg(1234, 1) === 1234);
 check('convertAedToSdg rate * aed then round up', $pricing->convertAedToSdg(1000, 1475, 100) === 1475000);

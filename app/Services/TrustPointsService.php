@@ -70,6 +70,6 @@ final class TrustPointsService
             $cut = mb_substr($cut, 0, $sp);
         }
 
-        return rtrim($cut, " ،,");
+        return rtrim($cut, " \u{060C}\x2C");
     }
 }
