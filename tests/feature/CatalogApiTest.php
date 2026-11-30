@@ -306,7 +306,7 @@ final class CatalogApiTest extends CIUnitTestCase
         $a = $this->get2($url);
         $etag = $a['res']->getHeaderLine('ETag');
         $this->assertStringStartsWith('W/"', $etag);
-        $this->assertStringContainsString('max-age', $a['res']->getHeaderLine('Cache-Control'));
+        $this->assertSame('public, max-age=60, stale-while-revalidate=120', $a['res']->getHeaderLine('Cache-Control'));
         $b = $this->get2($url, ['If-None-Match' => $etag, 'Origin' => 'http://localhost:5173']);
         $this->assertSame(304, $b['status']);
         $this->assertSame('', $b['raw']);
@@ -388,7 +388,5 @@ final class CatalogApiTest extends CIUnitTestCase
         $cc = $r['res']->getHeaderLine('Cache-Control');
         $this->assertStringNotContainsString('public', $cc);
         $this->assertStringContainsString('no-', $cc);
-        $pub = $this->get2('/api/v1/products/facets?category=laptops');
-        $this->assertSame('public, max-age=60, stale-while-revalidate=120', $pub['res']->getHeaderLine('Cache-Control'));
     }
 }
