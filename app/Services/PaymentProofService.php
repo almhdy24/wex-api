@@ -121,6 +121,7 @@ class PaymentProofService
         try {
             $relativePath = $this->imageService->savePaymentProof($uploadedFile);
 
+            $db->resetTransStatus(); // a rollback earlier in this process leaves the strict-mode flag false
             $db->transBegin();
 
             if ($isReplacement) {
@@ -366,6 +367,7 @@ class PaymentProofService
         $reviewNote = $note ? mb_substr(trim($note), 0, 500) : null;
 
         $db = Database::connect();
+        $db->resetTransStatus(); // a rollback earlier in this process leaves the strict-mode flag false
         $db->transBegin();
 
         try {

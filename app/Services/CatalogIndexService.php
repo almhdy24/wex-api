@@ -52,6 +52,7 @@ class CatalogIndexService
 
         $indexRows = [];
         $db = $this->products->db;
+        $db->resetTransStatus();
         $db->transStart();
         foreach ($rows as $p) {
             $data = $p->getSpecData();
