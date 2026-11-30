@@ -7,15 +7,14 @@ namespace App\Database\Migrations;
 use CodeIgniter\Database\Migration;
 
 /**
- * Policy texts the code once invented are not served as the owner's facts: rows still holding exactly those
+ * Policy texts the code once seeded are not served as the owner's facts: rows still holding exactly those
  * default texts become empty. Owner-edited values are untouched. Additive data change; down() restores them.
  */
 class BlankSeededPolicyTexts extends Migration
 {
     private const DEFAULTS = [
-        'delivery_notes' => ['التوصيل حسب المنطقة المختارة عند الطلب.', 'التوصيل متاح داخل ولاية الخرطوم والولايات المحددة.'],
+        'delivery_notes' => ['التوصيل حسب المنطقة المختارة عند الطلب.'],
         'policy_pickup'  => ['يمكنك استلام الجهاز من المحل بعد تأكيد الطلب.'],
-        'policy_return'  => ['نظراً لطبيعة الأجهزة المستوردة، يتم الاستلام والتأكد من الجهاز عند الاستلام.', 'افحص الجهاز وتأكد من مواصفاته عند الاستلام.'],
     ];
 
     public function up()
