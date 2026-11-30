@@ -381,6 +381,155 @@ class SpecSchemaService
         return $data;
     }
 
+    /**
+     * Rows for the spec_index table: one per (filterable, public, active, visible) field value.
+     * Private fields are never indexed.
+     *
+     * @return list<array{key:string,value:string,num:?float}>
+     */
+    public function indexEntries(string $type, array $data, ?string $subtype = null): array
+    {
+        $schema = $this->schemaFor($type, $subtype);
+        if ($schema === null) {
+            return [];
+        }
+        $out = [];
+        foreach ($schema['fields'] as $f) {
+            if (!$f['filterable'] || $f['is_private'] || !$f['is_active'] || !$this->visible($f, $data)) {
+                continue;
+            }
+            $v = $data[$f['key']] ?? null;
+            if ($v === null || $v === '' || $v === []) {
+                continue;
+            }
+            $add = static function (string $val, ?float $num = null) use (&$out, $f): void {
+                $out[$f['key'] . "\0" . $val] = ['key' => $f['key'], 'value' => mb_substr($val, 0, 120), 'num' => $num];
+            };
+            switch (SpecFieldType::tryFrom($f['type'])) {
+                case SpecFieldType::Select:
+                    if (is_scalar($v) && (string) $v !== SpecValidator::OTHER) {
+                        $add((string) $v);
+                    }
+                    break;
+                case SpecFieldType::Multiselect:
+                    foreach (is_array($v) ? $v : [$v] as $x) {
+                        if (is_scalar($x) && (string) $x !== '' && (string) $x !== SpecValidator::OTHER) {
+                            $add((string) $x);
+                        }
+                    }
+                    break;
+                case SpecFieldType::Boolean:
+                    $b = SpecValidator::toBool($v);
+                    if ($b !== null) {
+                        $add($b ? '1' : '0');
+                    }
+                    break;
+                case SpecFieldType::Number:
+                    if (is_numeric($v)) {
+                        $add((string) ((float) $v + 0), (float) $v);
+                    }
+                    break;
+                case SpecFieldType::Range:
+                    if (is_array($v) && isset($v['min']) && is_numeric($v['min'])) {
+                        $add((string) ((float) $v['min'] + 0), (float) $v['min']);
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+        return array_values($out);
+    }
+
+    /**
+     * Search text of the structured specs: the model plus every searchable, public, active, visible field.
+     * Private fields are never included. Legacy products (no schema) fall back to their public label map.
+     */
+    public function searchText(string $type, array $data, ?string $subtype = null): string
+    {
+        $schema = $this->schemaFor($type, $subtype);
+        if ($schema === null) {
+            return implode(' ', SpecSchema::labelMap($type, $data));
+        }
+        $parts = [];
+        foreach ($schema['fields'] as $f) {
+            if ($f['is_private'] || !$f['is_active'] || !$this->visible($f, $data)) {
+                continue;
+            }
+            if (!$f['searchable'] && $f['key'] !== 'model') {
+                continue;
+            }
+            $t = $this->formatValue($f, $data);
+            if ($t !== '') {
+                $parts[] = $t;
+            }
+        }
+        return implode(' ', $parts);
+    }
+
+    /**
+     * Public comparison cells keyed by field key (private/inactive/hidden fields excluded).
+     * Legacy products without a schema contribute label-keyed cells.
+     *
+     * @return array<string,array{label:string,group:string,unit:?string,order:int,display:string,raw:string}>
+     */
+    public function comparable(string $type, array $data, ?string $subtype = null): array
+    {
+        $schema = $this->schemaFor($type, $subtype);
+        $out = [];
+        if ($schema === null) {
+            foreach (SpecSchema::labelMap($type, $data) as $label => $text) {
+                $out['legacy:' . $label] = ['label' => (string) $label, 'group' => 'extra', 'unit' => null, 'order' => 9999 + count($out), 'display' => (string) $text, 'raw' => (string) $text];
+            }
+            return $out;
+        }
+        foreach ($schema['fields'] as $i => $f) {
+            if ($f['is_private'] || !$f['is_active'] || !$this->visible($f, $data)) {
+                continue;
+            }
+            $text = $this->formatValue($f, $data);
+            if ($text === '') {
+                continue;
+            }
+            $v = $data[$f['key']] ?? null;
+            if (is_array($v) && array_is_list($v)) {
+                $v = array_map('strval', array_filter($v, 'is_scalar'));
+                sort($v);
+            }
+            $out[$f['key']] = [
+                'label' => $f['label'], 'group' => $f['group'], 'unit' => $f['unit'], 'order' => $i,
+                'display' => $text, 'raw' => is_scalar($v) ? (string) $v : (string) json_encode($v, JSON_UNESCAPED_UNICODE),
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * Filterable, public, active fields for a category slug (optionally one legacy type / product type key),
+     * deduplicated by key.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function filterableFields(?string $categorySlug, ?string $typeKey = null): array
+    {
+        $out = [];
+        foreach ($this->catalog()['categories'] as $slug => $cat) {
+            if ($categorySlug !== null && $slug !== $categorySlug) {
+                continue;
+            }
+            foreach ($cat['fields'] as $f) {
+                if (!$f['filterable'] || $f['is_private'] || !$f['is_active']) {
+                    continue;
+                }
+                if ($typeKey !== null && $f['product_type'] !== null && $f['product_type'] !== self::resolveSubtype($typeKey)) {
+                    continue;
+                }
+                $out[$f['key']] ??= $f;
+            }
+        }
+        return array_values($out);
+    }
+
     private function visible(array $f, array $data): bool
     {
         if (empty($f['when'])) {

@@ -67,106 +67,57 @@ class ProductService
      */
     public function listPublicProducts(array $filters = [], int $page = 1, int $perPage = 20): array
     {
-        $builder = $this->productModel->where('is_active', 1);
-
-        // Filter by Product Type
-        if (!empty($filters['type']) && in_array($filters['type'], Wex::PRODUCT_TYPES, true)) {
-            $builder->where('type', $filters['type']);
-        }
-
-        // Filter by Category (slug or ID)
-        if (!empty($filters['category'])) {
-            if (is_numeric($filters['category'])) {
-                $builder->where('category_id', (int) $filters['category']);
-            } else {
-                $cat = $this->categoryModel->where('slug', $filters['category'])->first();
-                if ($cat) {
-                    $builder->where('category_id', $cat->id);
-                } else {
-                    $builder->where('category_id', 0); // No match
-                }
-            }
-        }
-
-        // Filter by Brand (slug, name, or ID)
-        if (!empty($filters['brand'])) {
-            if (is_numeric($filters['brand'])) {
-                $builder->where('brand_id', (int) $filters['brand']);
-            } else {
-                $brandInput = trim((string) $filters['brand']);
-                $brand = $this->brandModel
-                    ->groupStart()
-                        ->where('slug', strtolower($brandInput))
-                        ->orWhere('name', $brandInput)
-                    ->groupEnd()
-                    ->first();
-                if ($brand) {
-                    $builder->where('brand_id', (int) $brand->id);
-                } else {
-                    $builder->where('brand_id', 0);
-                }
-            }
-        }
-
-        // Filter by Condition
-        if (!empty($filters['condition']) && in_array($filters['condition'], Wex::CONDITIONS, true)) {
-            $builder->where('condition', $filters['condition']);
-        }
-        if (!empty($filters['deal'])) {
-            $builder->where('compare_at_price IS NOT NULL', null, false)->where('compare_at_price > price_aed', null, false);
-        }
-
-        // Filter by Price Range in SDG (internal conversion to AED)
-        if (isset($filters['min_price_sdg']) && is_numeric($filters['min_price_sdg'])) {
-            $minPriceSdg = (int) $filters['min_price_sdg'];
-            $rate = $this->pricingService->getCurrentRateSdg();
-            $minPriceAed = (int) floor($minPriceSdg / $rate);
-            $builder->where('price_aed >=', $minPriceAed);
-        }
-        if (isset($filters['max_price_sdg']) && is_numeric($filters['max_price_sdg'])) {
-            $maxPriceSdg = (int) $filters['max_price_sdg'];
-            $rate = $this->pricingService->getCurrentRateSdg();
-            $maxPriceAed = (int) ceil($maxPriceSdg / $rate);
-            $builder->where('price_aed <=', $maxPriceAed);
-        }
-
-        // Backward compatibility for AED filter if ever used internally
-        if (isset($filters['min_price_aed']) && is_numeric($filters['min_price_aed'])) {
-            $builder->where('price_aed >=', (int) $filters['min_price_aed']);
-        }
-        if (isset($filters['max_price_aed']) && is_numeric($filters['max_price_aed'])) {
-            $builder->where('price_aed <=', (int) $filters['max_price_aed']);
-        }
-
-        // Filter by Featured
-        if (isset($filters['featured'])) {
-            $isFeatured = filter_var($filters['featured'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
-            $builder->where('is_featured', $isFeatured);
-        }
-
-        // Filter by In-Stock
-        if (isset($filters['in_stock']) && filter_var($filters['in_stock'], FILTER_VALIDATE_BOOLEAN)) {
-            $builder->where('stock_quantity >', 0);
-        }
-
-        // Search Query (q): Arabic-normalised, cross-script, every word must match.
-        if (!empty($filters['q'])) {
-            $this->applySearch($builder, (string) $filters['q']);
-        }
-
-        // Sorting (whitelist allowed sorts only)
-        $sort = $filters['sort'] ?? 'newest';
-        match ($sort) {
-            'price_asc'  => $builder->orderBy('price_aed', 'ASC'),
-            'price_desc' => $builder->orderBy('price_aed', 'DESC'),
-            default      => $builder->orderBy('created_at', 'DESC'),
-        };
+        $builder = $this->productModel->where('products.is_active', 1);
+        $this->applyCatalogFilters($builder, $filters);
+        $sort = $this->applySort($builder, (string) ($filters['sort'] ?? 'newest'));
 
         $total = $builder->countAllResults(false);
 
         $offset = ($page - 1) * $perPage;
         $products = $builder->findAll($perPage, $offset);
 
+        return [
+            'items' => $this->formatList($products),
+            'total' => $total,
+            'sort'  => $sort,
+        ];
+    }
+
+    /**
+     * Keyset ("cursor") pagination: stable under inserts, no OFFSET scan, opaque signed cursor.
+     *
+     * @return array{items:array,total:?int,next_cursor:?string,has_more:bool}
+     */
+    public function listPublicProductsCursor(array $filters, ?string $cursor, int $limit): array
+    {
+        $limit = max(1, min(50, $limit));
+        $sort  = in_array($filters['sort'] ?? 'newest', \App\Validation\Catalog\ProductListRequest::SORTS, true) ? $filters['sort'] ?? 'newest' : 'newest';
+        $builder = $this->productModel->where('products.is_active', 1);
+        $this->applyCatalogFilters($builder, $filters);
+
+        // The total is only computed for the first page (one extra COUNT, then clients keep it).
+        $total = $cursor === null ? $builder->countAllResults(false) : null;
+
+        if ($cursor !== null) {
+            $dec = \App\Libraries\CatalogCursor::decode($cursor, $sort, $filters);
+            $last = $dec ? $this->productModel->withDeleted()->select('id, created_at, price_aed, is_featured')->find($dec['id']) : null;
+            if (!$last) {
+                throw new ValidationFailedException(['cursor' => lang('Catalog.q_bad_cursor')]);
+            }
+            $this->applyKeyset($builder, $sort, $last);
+        }
+        $this->applySort($builder, $sort);
+        $rows = $builder->findAll($limit + 1);
+        $hasMore = count($rows) > $limit;
+        $rows = array_slice($rows, 0, $limit);
+        $next = $hasMore && $rows !== [] ? \App\Libraries\CatalogCursor::encode((int) end($rows)->id, $sort, $filters) : null;
+
+        return ['items' => $this->formatList($rows), 'total' => $total, 'next_cursor' => $next, 'has_more' => $hasMore];
+    }
+
+    /** @param list<Product> $products */
+    protected function formatList(array $products): array
+    {
         $rateSdg       = $this->pricingService->getCurrentRateSdg();
         $rateUpdatedAt = $this->pricingService->getRateUpdatedAt();
         $lowThreshold  = $this->getLowStockThreshold();
@@ -179,10 +130,133 @@ class ProductService
             $items[] = $this->formatProductListItem($prod, $rateSdg, $rateUpdatedAt, $lowThreshold, $imagesByProduct);
         }
 
-        return [
-            'items' => $items,
-            'total' => $total,
-        ];
+        return $items;
+    }
+
+    /** Sort whitelist: every order ends with the id so pages never overlap or skip rows. */
+    private const SORT_COLUMNS = [
+        'newest'     => [['products.created_at', 'DESC'], ['products.id', 'DESC']],
+        'price_asc'  => [['products.price_aed', 'ASC'], ['products.id', 'ASC']],
+        'price_desc' => [['products.price_aed', 'DESC'], ['products.id', 'DESC']],
+        'featured'   => [['products.is_featured', 'DESC'], ['products.created_at', 'DESC'], ['products.id', 'DESC']],
+    ];
+
+    protected function applySort($builder, string $sort): string
+    {
+        $sort = isset(self::SORT_COLUMNS[$sort]) ? $sort : 'newest';
+        foreach (self::SORT_COLUMNS[$sort] as [$col, $dir]) {
+            $builder->orderBy($col, $dir);
+        }
+
+        return $sort;
+    }
+
+    /** (c1 > v1) OR (c1 = v1 AND c2 > v2) ... in the direction of each sort column. */
+    protected function applyKeyset($builder, string $sort, object $last): void
+    {
+        $cols = self::SORT_COLUMNS[$sort];
+        $builder->groupStart();
+        foreach ($cols as $i => [$col, $dir]) {
+            $builder->orGroupStart();
+            for ($j = 0; $j < $i; $j++) {
+                $c = self::SORT_COLUMNS[$sort][$j][0];
+                $builder->where($c, $last->{substr($c, 9)});
+            }
+            $builder->where($col . ($dir === 'ASC' ? ' >' : ' <'), $last->{substr($col, 9)});
+            $builder->groupEnd();
+        }
+        $builder->groupEnd();
+    }
+
+    /**
+     * Applies the public catalog filters (base filters + spec[] filters) to a builder on `products`.
+     * $exceptSpec leaves one spec field out (disjunctive facet counting).
+     *
+     * @param \CodeIgniter\Model|\CodeIgniter\Database\BaseBuilder $builder
+     */
+    public function applyCatalogFilters($builder, array $filters, ?string $exceptSpec = null): void
+    {
+        // Filter by Product Type: legacy type (laptop/phone/accessory) or an accessory product type key
+        if (!empty($filters['type'])) {
+            if (in_array($filters['type'], Wex::PRODUCT_TYPES, true)) {
+                $builder->where('products.type', $filters['type']);
+            } elseif (in_array(SpecSchemaService::resolveSubtype((string) $filters['type']), $this->specs->subtypeValues(), true)) {
+                $builder->where('products.subcategory', SpecSchemaService::resolveSubtype((string) $filters['type']));
+            }
+        }
+
+        // Filter by Category (slug or ID)
+        if (!empty($filters['category'])) {
+            if (is_numeric($filters['category'])) {
+                $builder->where('products.category_id', (int) $filters['category']);
+            } else {
+                $cat = $this->categoryModel->where('slug', $filters['category'])->first();
+                $builder->where('products.category_id', $cat ? (int) $cat->id : 0);
+            }
+        }
+
+        // Filter by Brand (slug, name, or ID)
+        if (!empty($filters['brand'])) {
+            if (is_numeric($filters['brand'])) {
+                $builder->where('products.brand_id', (int) $filters['brand']);
+            } else {
+                $brandInput = trim((string) $filters['brand']);
+                $brand = $this->brandModel
+                    ->groupStart()
+                        ->where('slug', strtolower($brandInput))
+                        ->orWhere('name', $brandInput)
+                    ->groupEnd()
+                    ->first();
+                $builder->where('products.brand_id', $brand ? (int) $brand->id : 0);
+            }
+        }
+
+        if (!empty($filters['condition']) && in_array($filters['condition'], Wex::CONDITIONS, true)) {
+            $builder->where('products.condition', $filters['condition']);
+        }
+        if (!empty($filters['deal'])) {
+            $builder->where('products.compare_at_price IS NOT NULL', null, false)->where('products.compare_at_price > products.price_aed', null, false);
+        }
+
+        // Price range in SDG (internal conversion to AED)
+        if (isset($filters['min_price_sdg']) && is_numeric($filters['min_price_sdg'])) {
+            $builder->where('products.price_aed >=', (int) floor((int) $filters['min_price_sdg'] / $this->pricingService->getCurrentRateSdg()));
+        }
+        if (isset($filters['max_price_sdg']) && is_numeric($filters['max_price_sdg'])) {
+            $builder->where('products.price_aed <=', (int) ceil((int) $filters['max_price_sdg'] / $this->pricingService->getCurrentRateSdg()));
+        }
+        if (isset($filters['min_price_aed']) && is_numeric($filters['min_price_aed'])) {
+            $builder->where('products.price_aed >=', (int) $filters['min_price_aed']);
+        }
+        if (isset($filters['max_price_aed']) && is_numeric($filters['max_price_aed'])) {
+            $builder->where('products.price_aed <=', (int) $filters['max_price_aed']);
+        }
+
+        if (isset($filters['featured'])) {
+            $builder->where('products.is_featured', filter_var($filters['featured'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0);
+        }
+        if (isset($filters['in_stock']) && filter_var($filters['in_stock'], FILTER_VALIDATE_BOOLEAN)) {
+            $builder->where('products.stock_quantity >', 0);
+        }
+
+        // Search Query (q): Arabic-normalised, cross-script, every word must match.
+        if (!empty($filters['q'])) {
+            $this->applySearch($builder, (string) $filters['q']);
+        }
+
+        // Spec filters (already validated against the public filterable schema)
+        $index = new \App\Models\SpecIndexModel();
+        foreach ((array) ($filters['spec'] ?? []) as $key => $f) {
+            if ($key === $exceptSpec) {
+                continue;
+            }
+            $key = (string) $key;
+            if (isset($f['values'])) {
+                $builder->whereIn('products.id', static fn ($b) => $index->productsWithValues($b, $key, $f['values']));
+            } else {
+                $builder->whereIn('products.id', static fn ($b) => $index->productsInRange($b, $key, $f['min'] ?? null, $f['max'] ?? null));
+            }
+        }
     }
 
     /**
@@ -716,39 +790,27 @@ class ProductService
         }
         foreach ($tokens as $tok) {
             $builder->groupStart()
-                ->like('search_text', ' ' . $tok)          // word-start match
+                ->like('products.search_text', ' ' . $tok)          // word-start match
                 ->orGroupStart()
-                    ->where('search_text', null)            // rows not yet indexed
-                    ->like('name', $tok)
+                    ->where('products.search_text', null)            // rows not yet indexed
+                    ->like('products.name', $tok)
                 ->groupEnd()
                 ->groupEnd();
         }
     }
 
-    /** Recomputes products.search_text from the product and its brand/category names. */
-    /** Rebuilds search_text for up to $limit products whose index was cleared (NULL). */
+    /** Rebuilds search_text and spec_index for up to $limit products whose index was cleared (NULL). */
     public function reindexPending(int $limit = 100): int
     {
         $rows = $this->productModel->withDeleted()->select('id')->where('search_text', null)->limit($limit)->findAll();
-        foreach ($rows as $r) {
-            $this->refreshSearchText((int) $r->id);
-        }
-        return count($rows);
+
+        return (new CatalogIndexService())->reindexProducts(array_map(static fn ($r) => (int) $r->id, $rows));
     }
 
+    /** Recomputes products.search_text and the spec filter index of one product. */
     public function refreshSearchText(int $productId): void
     {
-        $p = $this->productModel->withDeleted()->find($productId);
-        if (!$p) {
-            return;
-        }
-        $brand = $p->brand_id ? $this->brandModel->find($p->brand_id) : null;
-        $cat   = $p->category_id ? $this->categoryModel->find($p->category_id) : null;
-        $specs = json_encode($this->publicSpecs($p), JSON_UNESCAPED_UNICODE);
-        $this->productModel->builder()->where('id', $productId)->update(['search_text' => \App\Libraries\ArabicSearch::index(
-            (string) $p->name, (string) ($p->short_description ?? ''), (string) ($p->description ?? ''), (string) $specs,
-            (string) ($brand->name ?? ''), trim(($cat->name_ar ?? '') . ' ' . ($cat->name_en ?? '')),
-        )]);
+        (new CatalogIndexService())->reindexProducts([$productId]);
     }
 
     /**
