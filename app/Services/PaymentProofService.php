@@ -164,11 +164,12 @@ class PaymentProofService
                 $note       = 'قام العميل برفع إشعار التحويل البنكي للمراجعة';
             }
 
+            // truncated and stripped like the stored values (R-07): the timeline note never holds raw input
             if ($senderName) {
-                $note .= " (اسم المحول: {$senderName})";
+                $note .= ' (اسم المحول: ' . \App\Validation\Store\StoreRequest::cleanText($senderName, 150) . ')';
             }
             if ($referenceNumber) {
-                $note .= " (رقم العملية: {$referenceNumber})";
+                $note .= ' (رقم العملية: ' . \App\Validation\Store\StoreRequest::cleanText($referenceNumber, 100) . ')';
             }
 
             $eventMeta = [

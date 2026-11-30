@@ -86,6 +86,20 @@ final class OrderLockAndTransitionTest extends CIUnitTestCase
         $this->assertSame('pending_payment', \Config\Database::connect()->table('orders')->where('order_number', $no)->get()->getRow()->status);
     }
 
+    /** R-07 */
+    public function testStatusPatchValidatesItsPayload(): void
+    {
+        $no = $this->place(1);
+        foreach ([['status' => ['x']], ['status' => 'bogus'], [], ['status' => 'cancelled', 'note' => ['a']], ['status' => 'cancelled', 'courier_phone' => 'abc']] as $bad) {
+            $r = $this->api('PATCH', "/api/v1/admin/orders/{$no}/status", $this->admin, $bad);
+            $r->assertStatus(422);
+            $this->assertSame('VALIDATION_FAILED', $this->json($r)['error']['code']);
+        }
+        $this->api('PATCH', "/api/v1/admin/orders/{$no}/status", $this->admin, ['status' => 'cancelled', 'note' => str_repeat('ن', 900)])->assertStatus(200);
+        $ev = \Config\Database::connect()->table('order_events')->where('event_type', 'status_changed')->orderBy('id', 'DESC')->get()->getRow();
+        $this->assertLessThanOrEqual(500, mb_strlen((string) $ev->note));
+    }
+
     public function testTerminalOrdersCannotBeReopened(): void
     {
         foreach (['cancelled', 'completed', 'expired'] as $terminal) {

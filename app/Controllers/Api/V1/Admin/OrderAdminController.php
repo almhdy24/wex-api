@@ -70,25 +70,13 @@ class OrderAdminController extends BaseApiController
      */
     public function updateStatus(string $orderNumber): ResponseInterface
     {
-        $payload = $this->request->getJSON(true) ?? $this->request->getRawInput();
-        if (!is_array($payload) || empty($payload['status'])) {
-            throw new ValidationFailedException('الحالة الجديدة للطلب مطلوبة.', [
-                'status' => 'حقل الحالة مطلوب.',
-            ]);
-        }
+        $raw = $this->request->getJSON(true) ?? $this->request->getRawInput();
+        $in  = \App\Validation\Order\UpdateOrderStatusRequest::validated(is_array($raw) ? $raw : []);
 
-        $newStatus = trim((string) $payload['status']);
-        if ($newStatus === 'delivered') {
-            $newStatus = Wex::ORDER_STATUS_COMPLETED;
-        }
-        if (!in_array($newStatus, Wex::ORDER_STATUSES, true)) {
-            throw new ValidationFailedException('حالة الطلب المحددة غير صحيحة.', [
-                'status' => 'الحالة المحددة غير معروفة.',
-            ]);
-        }
-
-        $user = $this->currentUser();
-        $note = isset($payload['note']) ? trim((string) $payload['note']) : null;
+        $newStatus = $in['status'];
+        $user      = $this->currentUser();
+        $note      = $in['note'];
+        $payload   = $in;
 
         $updated = $this->orderService->updateOrderStatus(
             orderNumber: $orderNumber,
