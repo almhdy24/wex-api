@@ -141,4 +141,23 @@ final class RoundCContentTest extends CIUnitTestCase
         $this->assertSame('آثار استخدام واضحة، والتفاصيل في ملاحظات الحالة.', $d['condition_grade_explain']);
         $this->assertArrayHasKey('included_items', $d);
     }
+
+    public function testBannedPhrasesAreRejectedOnEveryCustomerFacingAdminField(): void
+    {
+        $msg = static fn (array $r, string $f): string => (string) ($r['error']['fields'][$f][0] ?? '');
+        $p = $this->api('POST', '/api/v1/admin/promotions', $this->admin, ['title' => 'تسوق الآن', 'placement' => 'home_hero', 'action_type' => 'none', 'layout' => 'text']);
+        $p->assertStatus(422);
+        $this->assertSame('هذه العبارة غير مسموحة في النصوص التسويقية: تسوق الآن', $msg($this->json($p), 'title'));
+        $p2 = $this->api('POST', '/api/v1/admin/promotions', $this->admin, ['title' => 'خصم الحواسيب', 'subtitle' => 'عايز جهاز؟', 'placement' => 'home_hero', 'action_type' => 'none', 'layout' => 'text']);
+        $p2->assertStatus(422);
+        $this->assertStringContainsString('عايز', $msg($this->json($p2), 'subtitle'));
+
+        $a = $this->api('POST', '/api/v1/admin/announcements', $this->admin, ['title' => 'عرض مميز', 'body' => 'نص عادي', 'kind' => 'info']);
+        $a->assertStatus(422);
+        $this->assertStringContainsString('مميز', $msg($this->json($a), 'title'));
+
+        $b = $this->api('POST', '/api/v1/admin/push/broadcast', $this->admin, ['title' => 'تنبيه', 'body' => 'اكتشف الجديد', 'segment' => 'customers']);
+        $b->assertStatus(422);
+        $this->assertStringContainsString('اكتشف', $msg($this->json($b), 'body'));
+    }
 }

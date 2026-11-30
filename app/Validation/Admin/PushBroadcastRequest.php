@@ -26,6 +26,11 @@ final class PushBroadcastRequest extends StoreRequest
         if ($msg === '' || mb_strlen($msg) > 500) {
             $this->errors['body'] = lang('AdminList.broadcast_body_invalid');
         }
+        foreach (['title' => $title, 'body' => $msg] as $f => $text) {
+            if (!isset($this->errors[$f]) && ($m = \App\Libraries\BannedPhrases::check($text)) !== null) {
+                $this->errors[$f] = $m;
+            }
+        }
         if (!in_array($segment, self::SEGMENTS, true)) {
             $this->errors['segment'] = lang('AdminList.broadcast_segment_invalid');
         }

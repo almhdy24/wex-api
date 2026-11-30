@@ -95,6 +95,10 @@ final class PromotionRules
             $e['cta_label'] = 'نص الزر يجب ألا يزيد عن 24 حرفاً';
         }
 
+        foreach (BannedPhrases::checkFields($d, ['title', 'subtitle', 'badge_text', 'cta_label', 'image_alt']) as $f => $msg) {
+            $e[$f] ??= $msg;
+        }
+
         $placement = (string) ($d['placement'] ?? '');
         if (!in_array($placement, self::PLACEMENTS, true)) {
             $e['placement'] = 'اختر مكان ظهور العرض';

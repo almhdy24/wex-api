@@ -87,6 +87,7 @@ class AnnouncementService
         if ($body === '') {
             $errors['body'] = 'نص الإعلان مطلوب.';
         }
+        $errors += \App\Libraries\BannedPhrases::checkFields(['title' => $title, 'body' => $body, 'link_label' => (string) $linkLabel], ['title', 'body', 'link_label']);
         if (!\App\Libraries\SafeUrl::isSafeLink($linkUrl)) {
             $errors['link_url'] = 'رابط الإعلان غير صالح. استخدم رابطاً داخلياً أو رابطاً كاملاً.';
         }
