@@ -794,7 +794,7 @@ class ProductService
      * Every normalised query word must appear in search_text (or the raw name/slug, for
      * rows saved before search_text existed).
      */
-    protected function applySearch($builder, string $query): void
+    public function applySearch($builder, string $query): void
     {
         $tokens = \App\Libraries\ArabicSearch::tokens($query);
         if ($tokens === []) {

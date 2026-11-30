@@ -389,4 +389,31 @@ final class CatalogApiTest extends CIUnitTestCase
         $this->assertStringNotContainsString('public', $cc);
         $this->assertStringContainsString('no-', $cc);
     }
+
+    public function testSuggestionsBrandsAreNormalisedActiveOnlyAndNullIndexRowsStillMatch(): void
+    {
+        $db = \Config\Database::connect();
+        \App\Services\CatalogService::purgeSuggestionCache(0);
+        $r = $this->get2('/api/v1/search/suggestions?q=' . rawurlencode('ديل'));
+        $this->assertContains('Dell', array_column($r['body']['data']['brands'], 'name'), 'Arabic spelling finds the Latin brand');
+        $db->table('brands')->where('name', 'Dell')->update(['is_active' => 0]);
+        \App\Services\CatalogService::purgeSuggestionCache(0);
+        $r = $this->get2('/api/v1/search/suggestions?q=Dell');
+        $this->assertNotContains('Dell', array_column($r['body']['data']['brands'], 'name'), 'inactive brands are never suggested');
+        $db->table('products')->where('id', $this->lap[0])->update(['search_text' => null, 'name' => 'Zebrafish NullIndex']);
+        $r = $this->get2('/api/v1/search/suggestions?q=Zebrafish');
+        $this->assertSame([$this->lap[0]], array_column($r['body']['data']['products'], 'id'), 'rows awaiting reindex are found by name');
+    }
+
+    public function testEmptySuggestionsAreNotCachedAndOldCacheFilesArePurged(): void
+    {
+        $this->get2('/api/v1/search/suggestions?q=qqzzxx');
+        $this->assertNull(cache('sugg_' . md5(\App\Libraries\ArabicSearch::normalize('qqzzxx'))));
+        $dir = rtrim((string) (config('Cache')->storePath ?? WRITEPATH . 'cache'), '/');
+        $f = $dir . '/sugg_old_test';
+        file_put_contents($f, 'x');
+        touch($f, time() - 7200);
+        $this->assertGreaterThanOrEqual(1, \App\Services\CatalogService::purgeSuggestionCache(3600));
+        $this->assertFileDoesNotExist($f);
+    }
 }

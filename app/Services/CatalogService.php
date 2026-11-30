@@ -223,32 +223,55 @@ class CatalogService
             return $hit;
         }
 
-        $b = $this->productModel->select('products.id, products.slug, products.name, products.type')->where('products.is_active', 1);
         $tokens = ArabicSearch::tokens($norm);
-        foreach ($tokens as $tok) {
-            $b->like('products.search_text', ' ' . $tok);
-        }
-        $products = $tokens === [] ? [] : array_map(
-            static fn ($p) => ['id' => (int) $p->id, 'slug' => (string) $p->slug, 'name' => (string) $p->name, 'type' => (string) $p->type],
-            $b->orderBy('products.is_featured', 'DESC')->orderBy('products.id', 'DESC')->findAll(6),
-        );
+        $products = [];
         $brands = [];
         if ($tokens !== []) {
-            $bm = new BrandModel();
-            foreach ($tokens as $tok) {
-                $bm->like('name', $tok);
-            }
-            foreach ($bm->findAll(4) as $br) {
-                $brands[] = ['id' => (int) $br->id, 'name' => (string) $br->name, 'slug' => (string) $br->slug];
+            $b = $this->productModel->select('products.id, products.slug, products.name, products.type')->where('products.is_active', 1);
+            // same matching as the list search, including the name fallback for rows whose index is cleared
+            $this->products->applySearch($b, $norm);
+            $products = array_map(
+                static fn ($p) => ['id' => (int) $p->id, 'slug' => (string) $p->slug, 'name' => (string) $p->name, 'type' => (string) $p->type],
+                $b->orderBy('products.is_featured', 'DESC')->orderBy('products.id', 'DESC')->findAll(6),
+            );
+            // brands: active only, matched on the normalised name and its cross-script spellings (the table is tiny)
+            foreach ((new BrandModel())->where('is_active', 1)->orderBy('name', 'ASC')->findAll(500) as $br) {
+                $hay = ArabicSearch::index((string) $br->name);
+                $ok = true;
+                foreach ($tokens as $tok) {
+                    $ok = $ok && str_contains($hay, ' ' . $tok);
+                }
+                if ($ok) {
+                    $brands[] = ['id' => (int) $br->id, 'name' => (string) $br->name, 'slug' => (string) $br->slug];
+                    if (count($brands) >= 4) {
+                        break;
+                    }
+                }
             }
         }
         $out = ['products' => $products, 'brands' => $brands];
-        try {
-            cache()->save($key, $out, self::SUGGEST_TTL);
-        } catch (\Throwable) {
+        if ($products !== [] || $brands !== []) { // empty results are not cached: one file per random query would never be collected
+            try {
+                cache()->save($key, $out, self::SUGGEST_TTL);
+            } catch (\Throwable) {
+            }
         }
 
         return $out;
+    }
+
+    /** Deletes suggestion cache files older than $maxAgeSeconds (the file cache handler never collects expired entries). */
+    public static function purgeSuggestionCache(int $maxAgeSeconds = 3600): int
+    {
+        $dir = rtrim((string) (config('Cache')->storePath ?? WRITEPATH . 'cache'), '/');
+        $n = 0;
+        foreach (glob($dir . '/*sugg_*') ?: [] as $f) {
+            if (is_file($f) && filemtime($f) < time() - $maxAgeSeconds && @unlink($f)) {
+                $n++;
+            }
+        }
+
+        return $n;
     }
 
     // ------------------------------------------------------------------ related
