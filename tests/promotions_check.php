@@ -1,6 +1,7 @@
 <?php
 // Plain PHP assertions (no framework boot): php tests/promotions_check.php
 require __DIR__ . '/../app/Libraries/SafeUrl.php';
+require __DIR__ . '/../app/Libraries/BannedPhrases.php';
 require __DIR__ . '/../app/Libraries/PromotionRules.php';
 
 use App\Libraries\PromotionRules as R;

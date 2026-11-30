@@ -73,7 +73,7 @@ final class BannedPhrases
             return self::$terms;
         }
         $out  = [];
-        $path = APPPATH . 'Libraries/data/banned_phrases.txt';
+        $path = __DIR__ . '/data/banned_phrases.txt';
         foreach (is_file($path) ? (file($path, FILE_IGNORE_NEW_LINES) ?: []) : [] as $line) {
             $line = trim($line);
             if ($line === '' || $line[0] === '#') {
