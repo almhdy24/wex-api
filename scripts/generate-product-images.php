@@ -14,7 +14,7 @@ $products = [
         'specs' => 'Core i5-8350U | 8GB RAM | 256GB SSD',
         'bg1' => [235, 240, 248],
         'bg2' => [210, 222, 242],
-        'accent' => [11, 63, 191], // Royal blue
+        'accent' => [23, 53, 111], // Navy 600
     ],
     [
         'slug' => 'lenovo-thinkpad-t480',
@@ -165,7 +165,7 @@ function generateCardImage($prod, $width, $height, $isGallery = false) {
         imageline($img, 0, $y, $width, $y, $color);
     }
 
-    $navy = imagecolorallocate($img, 6, 26, 85);
+    $navy = imagecolorallocate($img, 10, 26, 51);
     $slate = imagecolorallocate($img, 100, 116, 139);
     $white = imagecolorallocate($img, 255, 255, 255);
     $accent = imagecolorallocate($img, $prod['accent'][0], $prod['accent'][1], $prod['accent'][2]);

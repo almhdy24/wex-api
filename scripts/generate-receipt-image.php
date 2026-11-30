@@ -18,7 +18,7 @@ $darkGreen = imagecolorallocate($img, 10, 80, 40);
 imagefilledrectangle($img, 0, 0, $width, 140, $green);
 
 $white = imagecolorallocate($img, 255, 255, 255);
-$navy = imagecolorallocate($img, 6, 26, 85);
+$navy = imagecolorallocate($img, 10, 26, 51);
 $slate = imagecolorallocate($img, 100, 116, 139);
 $border = imagecolorallocate($img, 226, 232, 240);
 
