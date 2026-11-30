@@ -1,0 +1,16 @@
+<?php
+
+// Wording of admin list filters (orders, alerts, customers, products). COPY-GUIDE rules apply.
+return [
+    'date_invalid'     => 'أدخل التاريخ بصيغة سنة-شهر-يوم، مثل 2026-12-31.',
+    'date_order'       => 'تاريخ البداية يجب أن يسبق تاريخ النهاية.',
+    'datetime_invalid' => 'أدخل وقتاً صحيحاً بصيغة ISO 8601 بتوقيت UTC.',
+    'sla_range'        => 'عدد الساعات يجب أن يكون بين 1 و720.',
+    'flag_invalid'     => 'القيمة يجب أن تكون 1 أو 0.',
+    'status_invalid'   => 'الحالة غير معروفة.',
+    'cursor_invalid'   => 'المؤشر غير صالح أو انتهت صلاحيته. أعد تحميل القائمة.',
+    'limit_range'      => 'عدد النتائج يجب أن يكون بين 1 و50.',
+    'q_long'           => 'نص البحث أطول من 60 حرفاً.',
+    'type_invalid'     => 'النوع غير معروف.',
+    'setting_range'    => 'القيمة يجب أن تكون عدداً صحيحاً بين %d و%d.',
+];

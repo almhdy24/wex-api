@@ -963,11 +963,21 @@ class OrderService
 
     /**
      * List all orders for Admin / Staff with filtering and search.
+     *
+     * Filters (all optional, validated by AdminOrderListRequest): status, delivery_type, q, created_from_utc,
+     * created_before_utc, lock_before_utc, sla_hours, has_coupon. Cursor mode (cursor_mode=true, id DESC, signed
+     * cursor) or page mode. meta.total is always present. Every filter hits an index: orders (status, created_at),
+     * lock_expires_at, created_at, user_id; payment_proofs (order_id, created_at); users.name_search LIKE only runs
+     * on the short users table inside a subquery.
      */
     public function listAdminOrders(array $filters, int $page = 1, int $perPage = 20): array
     {
         $page    = max(1, $page);
         $perPage = max(1, min(50, $perPage));
+        $cursorMode = !empty($filters['cursor_mode']);
+        if ($cursorMode) {
+            $perPage = max(1, min(50, (int) ($filters['limit'] ?? 20)));
+        }
 
         $builder = $this->orders;
 
@@ -979,18 +989,65 @@ class OrderService
             $builder->where('delivery_type', $filters['delivery_type']);
         }
 
-        if (!empty($filters['q'])) {
-            $q = trim($filters['q']);
-            $builder->groupStart()
-                ->like('order_number', $q)
-                ->orLike('delivery_phone', $q)
-                ->groupEnd();
+        if (!empty($filters['created_from_utc'])) {
+            $builder->where('created_at >=', $filters['created_from_utc']);
+        }
+        if (!empty($filters['created_before_utc'])) {
+            $builder->where('created_at <', $filters['created_before_utc']);
+        }
+        if (!empty($filters['lock_before_utc'])) {
+            $builder->where('status', Wex::ORDER_STATUS_PENDING_PAYMENT)->where('lock_expires_at <', $filters['lock_before_utc']);
+        }
+        if (isset($filters['has_coupon'])) {
+            $filters['has_coupon'] ? $builder->where('coupon_id IS NOT NULL') : $builder->where('coupon_id IS NULL');
+        }
+        if (!empty($filters['sla_hours'])) {
+            $cut = gmdate('Y-m-d H:i:s', time() - ((int) $filters['sla_hours']) * 3600);
+            $builder->where('status', Wex::ORDER_STATUS_PAYMENT_REVIEW)->whereIn('id', static function (\CodeIgniter\Database\BaseBuilder $b) use ($cut) {
+                return $b->select('order_id')->from('payment_proofs')->groupBy('order_id')->having('MAX(created_at) <', $cut);
+            });
         }
 
-        $total  = $builder->countAllResults(false);
-        $offset = ($page - 1) * $perPage;
+        if (!empty($filters['q'])) {
+            $q    = trim((string) $filters['q']);
+            $norm = \App\Libraries\ArabicSearch::normalize($q);
+            $builder->groupStart()
+                ->like('order_number', $q)
+                ->orLike('delivery_phone', $q);
+            if ($norm !== '') {
+                $builder->orWhereIn('user_id', static function (\CodeIgniter\Database\BaseBuilder $b) use ($norm, $q) {
+                    return $b->select('id')->from('users')->groupStart()
+                        ->like('name_search', $norm)
+                        ->orLike('phone', $q)
+                        ->groupEnd();
+                });
+            }
+            $builder->groupEnd();
+        }
 
-        $orders = $builder->orderBy('id', 'DESC')->findAll($perPage, $offset);
+        $total = $builder->countAllResults(false);
+
+        $hasMore    = false;
+        $nextCursor = null;
+        if ($cursorMode) {
+            $cursorFilters = array_diff_key($filters, ['cursor' => 1, 'limit' => 1, 'cursor_mode' => 1]);
+            if (!empty($filters['cursor'])) {
+                $dec = \App\Libraries\CatalogCursor::decode((string) $filters['cursor'], 'admin_orders', $cursorFilters);
+                if ($dec === null) {
+                    throw new ValidationFailedException(['cursor' => lang('AdminList.cursor_invalid')]);
+                }
+                $builder->where('id <', $dec['id']);
+            }
+            $orders  = $builder->orderBy('id', 'DESC')->findAll($perPage + 1);
+            $hasMore = count($orders) > $perPage;
+            $orders  = array_slice($orders, 0, $perPage);
+            if ($hasMore && $orders !== []) {
+                $nextCursor = \App\Libraries\CatalogCursor::encode((int) end($orders)->id, 'admin_orders', $cursorFilters);
+            }
+        } else {
+            $offset = ($page - 1) * $perPage;
+            $orders = $builder->orderBy('id', 'DESC')->findAll($perPage, $offset);
+        }
 
         $userIds = array_filter(array_unique(array_map(static fn($o) => (int) $o->user_id, $orders)));
         $usersById = [];
@@ -1089,12 +1146,14 @@ class OrderService
 
         return [
             'items' => $items,
-            'meta'  => [
-                'page'        => $page,
-                'per_page'    => $perPage,
-                'total'       => $total,
-                'total_pages' => (int) ceil($total / $perPage),
-            ],
+            'meta'  => $cursorMode
+                ? ['limit' => $perPage, 'next_cursor' => $nextCursor, 'has_more' => $hasMore, 'total' => $total]
+                : [
+                    'page'        => $page,
+                    'per_page'    => $perPage,
+                    'total'       => $total,
+                    'total_pages' => (int) ceil($total / $perPage),
+                ],
         ];
     }
 

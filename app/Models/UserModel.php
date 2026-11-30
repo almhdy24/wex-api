@@ -24,7 +24,11 @@ class UserModel extends Model
         'email_notifications',
         'is_active',
         'last_login_at',
+        'name_search',
     ];
+
+    protected $beforeInsert = ['fillNameSearch'];
+    protected $beforeUpdate = ['fillNameSearch'];
 
     protected bool $allowEmptyInserts = false;
 
@@ -34,4 +38,14 @@ class UserModel extends Model
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
     protected $deletedField  = 'deleted_at';
+
+    /** Keeps the normalised search copy of the name in step with every write made through the model. */
+    protected function fillNameSearch(array $data): array
+    {
+        if (isset($data['data']['name']) && is_string($data['data']['name'])) {
+            $data['data']['name_search'] = mb_substr(\App\Libraries\ArabicSearch::normalize($data['data']['name']), 0, 200);
+        }
+
+        return $data;
+    }
 }

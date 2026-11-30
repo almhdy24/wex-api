@@ -4,6 +4,7 @@ namespace App\Controllers\Api\V1\Admin;
 
 use App\Controllers\Api\V1\BaseApiController;
 use App\Exceptions\ValidationFailedException;
+use App\Validation\Order\AdminOrderListRequest;
 use App\Presenters\AdminOrderPresenter;
 use App\Services\OrderService;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -27,17 +28,13 @@ class OrderAdminController extends BaseApiController
     /**
      * GET /api/v1/admin/orders
      *
-     * List orders with optional filters (status, delivery_type, q) and pagination.
+     * Filters: status, delivery_type, q, date_from/date_to (Khartoum days), lock_before, sla_hours, has_coupon.
+     * Paging: page/per_page, or cursor/limit (meta.next_cursor). meta.total is always present.
      */
     public function index(): ResponseInterface
     {
         [$page, $perPage] = $this->getPaginationParams();
-
-        $filters = [
-            'status'        => $this->request->getGet('status'),
-            'delivery_type' => $this->request->getGet('delivery_type'),
-            'q'             => $this->request->getGet('q'),
-        ];
+        $filters = AdminOrderListRequest::validated($this->request->getGet() ?? []);
 
         $result = $this->orderService->listAdminOrders($filters, $page, $perPage);
         $presentedItems = AdminOrderPresenter::presentCollection($result['items']);
