@@ -156,7 +156,7 @@ paths:
       operationId: appConfig_index
       summary: "Public app config"
       tags: [app-config]
-      description: "Rate limit: 120 requests per 60 s per client (bucket app_config). Cacheable (ETag). data.store_url: Play listing https URL, empty string when unset (app hides the update button). data.policy_urls: privacy, terms, returns, delivery, delete_account, contact; default <site base URL>/privacy|terms|returns|delivery|delete-account|contact, overridden by settings policy_url_*. Admin sets store_url (https or empty) and policy_url_* through PATCH /admin/settings."
+      description: "Rate limit: 120 requests per 60 s per client (bucket app_config). Cacheable (ETag). data.store_url: Play listing https URL, empty string when unset (app hides the update button). data.policy_urls: privacy, terms, returns, delivery, delete_account, contact; default <site base URL>/privacy|terms|returns|delivery|delete-account|contact, overridden by settings policy_url_*. Admin sets store_url (https or empty) and policy_url_* through PATCH /admin/settings. Round C: data.trust_points (max 3 active points {icon,title<=18,sub<=30,active}; defaults: السعر بالجنيه السوداني / الدفع بالتحويل البنكي / الاستلام من المحل أو التوصيل, sub tokens {duration} from price_lock_hours with Arabic plural, address sub empty when the address is empty), data.store_address, data.price_lock_hours. The rounding step and the rate are never exposed. Admin edits trust_points (JSON list) through PATCH /admin/settings: 422 on >3 points, title>18, sub>30 or a banned phrase (docs/copy/banned_phrases.txt): 'هذه العبارة غير مسموحة في النصوص التسويقية: {term}'."
       x-routes-line: 17
       x-rate-limit: "120,60,app_config"
       security: []
@@ -1859,6 +1859,25 @@ paths:
         '404': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+  /api/v1/products/{id}/user-state:
+    get:
+      operationId: product_userState
+      summary: "Wishlist and alert state of one product for the caller"
+      tags: [products]
+      description: "Rate limit: 120 requests per 60 s (bucket product_user_state). Optional Bearer. Always 200 with data {wishlisted: bool, alert: bool}; guests, bad tokens and unknown products get both false (never an error). Cache-Control: private, no-store."
+      x-routes-line: 126
+      x-rate-limit: "120,60,product_user_state"
+      security: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}, description: "product id or slug"}
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
   /api/v1/search/suggestions:
     get:
       operationId: search_suggestions
@@ -2394,6 +2413,41 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/orders/{orderNumber}/extend-lock:
+    post:
+      operationId: adminOrderAdmin_extendLockStrict
+      summary: "Extend the price lock by 1, 2 or 4 hours"
+      tags: [admin-orders]
+      description: "Roles: admin,staff. Rate limit: 30 requests per 60 s (bucket order_extend_lock). Body {hours: 1|2|4}, otherwise 422 fields.hours. Only orders awaiting payment or in receipt review (409 otherwise). Audited (order_lock_extended) and the customer gets the notification notify.lockExtended: 'تم تمديد مدة تثبيت السعر حتى {time}.' (Khartoum clock, in-app and push, no email)."
+      x-routes-line: 167
+      x-rate-limit: "30,60,order_extend_lock"
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: orderNumber, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hours]
+              properties:
+                hours: {type: integer, enum: [1, 2, 4]}
+      responses:
+        '200':
+          description: Success envelope (admin order)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
@@ -5081,7 +5135,7 @@ paths:
       operationId: adminSettingAdmin_index
       summary: "List setting"
       tags: [admin-settings]
-      description: "Roles: admin,staff + admin."
+      description: "Roles: admin,staff + admin. Round C: price_rounding_step (integer SDG, default 5000), trust_points (effective list, defaults until saved), and PATCH accepts both; price_rounding_step must be 1..100000 (422 otherwise; legacy key rounding_step_sdg writes the same setting). A new step marks stored final prices stale and refills a first chunk; the rest is done by the cron task prices:recompute or php spark prices:recompute [--all] [--chunk=200] [--seconds=20]."
       x-routes-line: 295
       security:
         - bearerAuth: []
