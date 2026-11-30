@@ -60,18 +60,26 @@ final class AuthTest extends CIUnitTestCase
     public function testVerifyOtpRequiresNameForNewUser(): void
     {
         $email = 'noname@wex.sd';
-        $this->withBody(json_encode(['email' => $email]))
-            ->post('api/v1/auth/email/request');
+        $code  = (new \App\Services\OtpService())->generate($email);
 
-        $result = $this->withBody(json_encode([
-            'email' => $email,
-            'code'  => '123456',
-        ]))->post('api/v1/auth/email/verify');
+        $result = $this->withBody(json_encode(['email' => $email, 'code' => $code]))->post('api/v1/auth/email/verify');
 
         $result->assertStatus(422);
         $body = json_decode($result->getJSON(), true);
         $this->assertFalse($body['success']);
         $this->assertArrayHasKey('name', $body['errors']);
+    }
+
+    /** SEC-03: a wrong code gets the same answer for an unknown and a known email, and never mentions "name". */
+    public function testWrongCodeDoesNotRevealWhetherTheEmailExists(): void
+    {
+        $unknown = json_decode($this->withBody(json_encode(['email' => 'ghost_' . bin2hex(random_bytes(3)) . '@wex.sd', 'code' => '000000']))
+            ->post('api/v1/auth/email/verify')->getJSON(), true);
+        $known = json_decode($this->withBody(json_encode(['email' => 'admin@wextechnology.com', 'code' => '000000']))
+            ->post('api/v1/auth/email/verify')->getJSON(), true);
+        $this->assertArrayNotHasKey('name', $unknown['errors']);
+        $this->assertSame(array_keys($known['errors']), array_keys($unknown['errors']));
+        $this->assertSame($known['error']['code'], $unknown['error']['code']);
     }
 
     public function testMeEndpointRequiresBearerToken(): void

@@ -52,11 +52,11 @@ final class CatalogCursor
     {
         $secret = (string) env('encryption.key', env('JWT_SECRET', ''));
         if ($secret === '') {
-            if (ENVIRONMENT === 'production') {
+            if (RuntimeEnv::name() !== 'testing') {
                 // fail closed: an unsigned cursor would be forgeable
                 throw new \RuntimeException('JWT_SECRET / encryption.key is not configured');
             }
-            $secret = 'wex-catalog-cursor-dev';
+            $secret = 'catalog-cursor-testing';
         }
 
         return substr(hash_hmac('sha256', $payload, $secret), 0, 20);

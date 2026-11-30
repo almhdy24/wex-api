@@ -134,21 +134,23 @@ class AuthService
         $email = strtolower(trim($email));
         $now   = gmdate('Y-m-d H:i:s');
 
-        // Check if new user and require name before consuming OTP
         $user = $this->userModel->where('email', $email)->first();
-        if (!$user) {
-            $name = trim((string) $name);
-            if ($name === '') {
-                throw new ValidationFailedException([
-                    'name' => lang('Api.name_required_new_user'),
-                ]);
-            }
-        }
 
         // Reviewer account (disabled by default): replaces only the OTP check, never grants a role.
-        if (!(new ReviewerAccountService())->authorize($email, $code, $ip)) {
-            // Verify OTP (throws ValidationFailedException on failure)
-            $this->otpService->verify($email, $code);
+        $reviewer = (new ReviewerAccountService())->authorize($email, $code, $ip);
+
+        if (!$user) {
+            // SEC-03: the code is checked BEFORE telling anyone that a name is needed, so a wrong code
+            // always gets the same generic answer whether or not the email has an account.
+            if (!$reviewer) {
+                $this->otpService->verify($email, $code, false);
+            }
+            if (trim((string) $name) === '') {
+                throw new ValidationFailedException(['name' => lang('Api.name_required_new_user')]);
+            }
+        }
+        if (!$reviewer) {
+            $this->otpService->verify($email, $code); // throws ValidationFailedException on failure
         }
 
         if (!$user) {

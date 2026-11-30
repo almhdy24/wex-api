@@ -46,9 +46,9 @@ final class AccountDeletionTest extends CIUnitTestCase
             'is_active' => 1, 'created_at' => gmdate('Y-m-d H:i:s'), 'updated_at' => gmdate('Y-m-d H:i:s'),
         ]);
 
-        $this->withHeaders(['Authorization' => 'Bearer ' . $token])->delete('api/v1/me')->assertStatus(200);
+        (new \App\Services\AccountPurgeService())->purgeUser((int) $id);
 
-        // Phase 1.5: DELETE /me runs the purge routine; a user without orders leaves no row at all
+        // Phase 1.5: the purge routine (run by cron after the grace period); a user without orders leaves no row at all
         // (a user with orders keeps a PII-free tombstone, see AccountPurgeTest).
         $this->assertNull($users->withDeleted()->find($id));
         $this->assertSame(0, (int) $db->table('push_subscriptions')->where('user_id', $id)->where('is_active', 1)->countAllResults());

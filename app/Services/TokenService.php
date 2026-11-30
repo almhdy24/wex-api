@@ -28,13 +28,12 @@ class TokenService
     {
         $this->tokenModel = $tokenModel ?? new RefreshTokenModel();
 
-        $secret = env('JWT_SECRET', '');
-        if (ENVIRONMENT === 'production' && strlen($secret) < 32) {
-            throw new RuntimeException('JWT_SECRET must be at least 32 characters in production.');
+        $secret = (string) env('JWT_SECRET', '');
+        // Fail closed everywhere except the automated test environment: no literal fallback secret exists.
+        if (strlen($secret) < 32 && \App\Libraries\RuntimeEnv::name() !== 'testing') {
+            throw new RuntimeException('JWT_SECRET must be at least 32 characters.');
         }
-
-        // Fallback secret for local dev if unset
-        $this->jwtSecret = $secret !== '' ? $secret : 'wex-dev-secret-key-must-be-at-least-32-chars-long!';
+        $this->jwtSecret = $secret !== '' ? $secret : str_repeat('t', 32); // testing only
 
         $accessMinutes = (int) env('JWT_ACCESS_TTL_MINUTES', 15);
         $this->accessTtlSeconds = max(1, $accessMinutes) * 60;

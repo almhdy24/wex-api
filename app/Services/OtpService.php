@@ -26,7 +26,12 @@ class OtpService
     public function __construct(?OtpCodeModel $otpModel = null)
     {
         $this->otpModel  = $otpModel ?? new OtpCodeModel();
-        $this->secretKey = env('encryption.key', env('JWT_SECRET', 'wex-default-otp-secret-key'));
+        $key = (string) (env('encryption.key') ?: env('JWT_SECRET', ''));
+        if ($key === '' && \App\Libraries\RuntimeEnv::name() !== 'testing') {
+            // fail closed: never fall back to a literal secret that is public in the repository
+            throw new \RuntimeException('encryption.key or JWT_SECRET must be configured.');
+        }
+        $this->secretKey = $key;
     }
 
     /**
@@ -73,7 +78,7 @@ class OtpService
 
         // 3. Generate 6-digit cryptographically secure code
         $rawCode  = (string) random_int(100000, 999999);
-        $codeHash = hash_hmac('sha256', $rawCode, $this->secretKey);
+        $codeHash = $this->hash($email, $rawCode);
 
         $this->otpModel->insert([
             'email'       => $email,
@@ -102,7 +107,13 @@ class OtpService
      *
      * @throws ValidationFailedException
      */
-    public function verify(string $email, string $code): bool
+    /** HMAC bound to a purpose label and the email (the email key already carries the "delete:" namespace). */
+    protected function hash(string $email, string $code): string
+    {
+        return hash_hmac('sha256', 'wex-otp-v1|' . $email . '|' . $code, $this->secretKey);
+    }
+
+    public function verify(string $email, string $code, bool $consume = true): bool
     {
         $email = strtolower(trim($email));
         $code  = trim($code);
@@ -140,7 +151,7 @@ class OtpService
             throw new ValidationFailedException(['code' => lang('Api.otp_max_attempts')]);
         }
 
-        $expectedHash = hash_hmac('sha256', $code, $this->secretKey);
+        $expectedHash = $this->hash($email, $code);
 
         if (!hash_equals($record->code_hash, $expectedHash)) {
             if ((int) $record->attempts + 1 >= $this->maxAttempts) {
@@ -148,6 +159,10 @@ class OtpService
             }
 
             throw new ValidationFailedException(['code' => lang('Api.otp_invalid')]);
+        }
+
+        if (!$consume) {
+            return true; // peek only (used to check a code before asking a new user for their name)
         }
 
         // Mark code as consumed (single-use) atomically: a concurrent request with the same
