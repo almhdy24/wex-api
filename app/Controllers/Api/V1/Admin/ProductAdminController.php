@@ -48,6 +48,10 @@ class ProductAdminController extends BaseApiController
             }
         }
 
+        if (isset($filters['status']) && !in_array($filters['status'], ['published', 'draft', 'archived', 'hidden', 'out'], true)) {
+            throw new ValidationFailedException(['status' => lang('AdminList.status_invalid')]);
+        }
+
         $result = $this->productService->listAdminProducts($filters, $page, $perPage);
         $presentedItems = AdminProductPresenter::presentCollection($result['items']);
         // The admin list had no image at all: every row showed a placeholder. One preloaded
@@ -59,12 +63,12 @@ class ProductAdminController extends BaseApiController
         }
         unset($item);
 
-        return $this->respondPaginated(
-            items: $presentedItems,
-            page: $page,
-            perPage: $perPage,
-            total: $result['total'],
-            message: 'قائمة الأجهزة (إدارة)'
+        // meta.status_counts: totals per status for the tab badges, unaffected by the current filters
+        return $this->respondSuccess(
+            $presentedItems,
+            'قائمة الأجهزة (إدارة)',
+            200,
+            \App\Libraries\ApiResponse::pagination($page, $perPage, $result['total']) + ['status_counts' => $this->productService->adminStatusCounts()]
         );
     }
 

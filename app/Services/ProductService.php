@@ -494,6 +494,7 @@ class ProductService
             case 'draft':
                 $builder->where('is_draft', 1);
                 break;
+            case 'archived': // same flags as the legacy 'hidden' filter (ProductStatus::Archived)
             case 'hidden':
                 $builder->where('is_active', 0)->where('is_draft', 0);
                 break;
@@ -534,10 +535,26 @@ class ProductService
     }
 
     /** @return array<string,int> */
+    /**
+     * Products per lifecycle status (one query, soft-deleted rows excluded): published, draft, archived.
+     *
+     * @return array{published:int,draft:int,archived:int}
+     */
+    public function adminStatusCounts(): array
+    {
+        $row = (new ProductModel())->builder()
+            ->select('SUM(CASE WHEN is_draft = 0 AND is_active = 1 THEN 1 ELSE 0 END) AS published, '
+                . 'SUM(CASE WHEN is_draft = 1 THEN 1 ELSE 0 END) AS draft, '
+                . 'SUM(CASE WHEN is_draft = 0 AND is_active = 0 THEN 1 ELSE 0 END) AS archived', false)
+            ->where('deleted_at IS NULL')->get()->getRowArray() ?: [];
+
+        return ['published' => (int) ($row['published'] ?? 0), 'draft' => (int) ($row['draft'] ?? 0), 'archived' => (int) ($row['archived'] ?? 0)];
+    }
+
     public function adminCounts(): array
     {
         $count = fn (array $where) => (int) (new ProductModel())->where($where)->countAllResults();
-        return [
+        return $this->adminStatusCounts() + [
             'all'          => $count([]),
             'laptop'       => $count(['type' => Wex::PRODUCT_TYPE_LAPTOP]),
             'phone'        => $count(['type' => Wex::PRODUCT_TYPE_PHONE]),
