@@ -126,7 +126,7 @@ class NotificationService
     public const GROUPS = [
         'orders' => ['order_created', 'order_confirmed', 'order_ready_pickup', 'order_out_delivery', 'order_completed',
             'order_cancelled', 'order_expired', 'price_lock_expiring', 'payment_proof_uploaded', 'payment_approved', 'payment_rejected'],
-        'promos' => ['announcement', 'price_alert'],
+        'promos' => ['announcement', 'price_alert', 'back_in_stock'],
     ];
 
     /**

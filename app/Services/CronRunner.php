@@ -24,6 +24,7 @@ class CronRunner
             'orders:expire'    => static fn () => (new OrderService())->expireOverdueOrders(),
             'push:work'        => static fn () => (new PushService())->processOutbox(50),
             'push:reminders'   => static fn () => trim((string) command('push:reminders')),
+            'alerts:sweep'     => static fn () => (new AlertService())->sweep(200),
             'search:reindex'   => static fn () => (new ProductService())->reindexPending(100),
             'cache:suggestions' => static fn () => CatalogService::purgeSuggestionCache(3600),
             'mail:send'        => static fn () => (new MailService())->processOutbox(20),

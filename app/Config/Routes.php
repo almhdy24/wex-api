@@ -61,6 +61,13 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->delete('(:num)', 'WishlistController::remove/$1');
     });
 
+    // Product alerts (Authenticated)
+    $routes->group('alerts', ['filter' => ['auth', 'throttle:60,60,alerts']], static function (RouteCollection $routes) {
+        $routes->get('/', 'AlertController::index');
+        $routes->post('/', 'AlertController::create');
+        $routes->delete('(:num)', 'AlertController::delete/$1');
+    });
+
     // In-App Notifications (Authenticated)
     $routes->group('notifications', ['filter' => 'auth'], static function (RouteCollection $routes) {
         $routes->get('/', 'NotificationController::index');

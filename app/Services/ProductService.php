@@ -705,6 +705,9 @@ class ProductService
             }
             $this->refreshSearchText($id);
             $product = $this->productModel->find($id);
+            if (array_key_exists('price_aed', $updateFields) || array_key_exists('stock_quantity', $updateFields) || array_key_exists('is_active', $updateFields)) {
+                (new AlertService())->dispatchForProduct($id);
+            }
         }
 
         return $product;
@@ -744,6 +747,7 @@ class ProductService
             'stock_quantity' => max(0, $stockQuantity),
             'updated_at'     => gmdate('Y-m-d H:i:s'),
         ]);
+        (new AlertService())->dispatchForProduct($id);
 
         return $this->productModel->find($id);
     }

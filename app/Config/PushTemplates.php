@@ -22,6 +22,7 @@ class PushTemplates
         'payment_rejected'       => 'payment_updates',
         'announcement'           => 'announcements',
         'price_alert'            => 'price_alerts',
+        'back_in_stock'          => 'price_alerts',
         'admin_new_order'        => 'new_orders',
         'admin_receipt_uploaded' => 'receipts',
         'admin_payment_reminder' => 'receipts',
@@ -117,6 +118,14 @@ class PushTemplates
             'admin_low_stock' => [
                 'title' => 'انخفاض المخزون',
                 'body'  => "المنتج {$productName} وصل إلى حد المخزون المنخفض.",
+            ],
+            'back_in_stock' => [
+                'title' => 'عاد التوفر',
+                'body'  => "{$productName} متوفر الآن. اطلبه قبل نفاد الكمية.",
+            ],
+            'price_alert' => [
+                'title' => 'انخفض السعر',
+                'body'  => "انخفض سعر {$productName} إلى " . (string) ($vars['price_sdg'] ?? '') . ' ج.س.',
             ],
             'test' => [
                 'title' => 'إشعار تجريبي من ويكس',
