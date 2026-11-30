@@ -51,4 +51,5 @@ return [
     'admin_created'            => 'User assigned admin role successfully',
     'notification_read'        => 'Notification marked as read',
     'all_notifications_read'   => 'All notifications marked as read',
+    'idempotency_key_reused' => 'This idempotency key was already used with a different request.',
 ];

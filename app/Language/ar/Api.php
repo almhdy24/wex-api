@@ -130,4 +130,5 @@ return [
     // Recent Purchases
     'recent_purchase_hidden'   => 'تم تحديث حالة ظهور الطلب في شريط المشتريات',
     'ticker_settings_updated'  => 'تم تحديث إعدادات شريط المشتريات بنجاح',
+    'idempotency_key_reused' => 'مفتاح منع التكرار مستخدم مسبقاً مع طلب مختلف.',
 ];
