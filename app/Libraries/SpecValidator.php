@@ -223,13 +223,16 @@ final class SpecValidator
         return in_array((string) $cur, array_map('strval', $f['when']['in'] ?? []), true);
     }
 
-    /** Free-text value: trimmed; the Arabic transliteration normalizer runs only on spec text of the hardware groups. */
+    /**
+     * Free-text value: trimmed; the Arabic transliteration normalizer and the unit/generation format normalizer
+     * (SpecTextFormat) run only on spec text of the hardware groups, on save (never on read or backfill).
+     */
     private static function text(array $f, string $v): string
     {
         $v = trim($v);
         $type = (string) ($f['type'] ?? 'text');
         if ($type === 'text' && empty($f['is_private']) && in_array($f['group'] ?? '', self::NORMALIZE_GROUPS, true)) {
-            return SpecSchema::normalizeText($v);
+            return SpecTextFormat::normalize(SpecSchema::normalizeText($v));
         }
         return $v;
     }
