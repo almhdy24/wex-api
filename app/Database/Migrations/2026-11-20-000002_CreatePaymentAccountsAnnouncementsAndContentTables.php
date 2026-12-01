@@ -231,10 +231,10 @@ class CreatePaymentAccountsAnnouncementsAndContentTables extends Migration
         // Seed 3 default slides
         $defaultSlides = [
             [
-                'title'        => 'أجهزة لابتوب لأعمالك ودراستك',
-                'subtitle'     => 'أجهزة مستوردة بأسعار واضحة وتثبيت للسعر بعد الطلب',
+                'title'        => 'لابتوب يناسب شغلك ودراستك',
+                'subtitle'     => 'اختر من أجهزة HP وDell وLenovo بمواصفات مكتوبة بوضوح، وعاين جهازك عند الاستلام.',
                 'image'        => '/assets/hero/hero-1.webp',
-                'button_label' => 'تصفّح الأجهزة',
+                'button_label' => 'تصفّح اللابتوبات',
                 'link'         => '/catalog',
                 'sort_order'   => 1,
                 'is_active'    => 1,

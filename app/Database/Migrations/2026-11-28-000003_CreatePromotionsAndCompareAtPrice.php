@@ -58,8 +58,8 @@ class CreatePromotionsAndCompareAtPrice extends Migration
             $this->db->table('promotions')->insertBatch([
                 [
                     'placement' => 'home_hero', 'title' => 'لابتوب يناسب شغلك ودراستك',
-                    'subtitle' => 'أجهزة مستوردة بأسعار واضحة، ونثبّت لك السعر بعد الطلب',
-                    'cta_label' => 'تصفّح الحواسيب', 'action_type' => 'category', 'action_value' => 'laptops',
+                    'subtitle' => 'اختر من أجهزة HP وDell وLenovo بمواصفات مكتوبة بوضوح، وعاين جهازك عند الاستلام.',
+                    'cta_label' => 'تصفّح اللابتوبات', 'action_type' => 'category', 'action_value' => 'laptops',
                     'layout' => 'text', 'theme' => 'ink', 'platform' => 'all', 'priority' => 20, 'is_active' => 1,
                     'created_at' => $now, 'updated_at' => $now,
                 ],

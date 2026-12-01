@@ -24,6 +24,9 @@ final class PromotionRules
     }
     public const PLATFORMS  = ['all', 'app', 'web'];
     public const MAX_ACTIVE_PER_PLACEMENT = 5;
+    public const COPY_PREFIX  = 'نسخة:';
+    public const MAX_TITLE    = 40;
+    public const MAX_SUBTITLE = 90;
     public const MAX_IMAGE_BYTES = 614400; // 600 KB
 
     /** Is the promo visible at $now (UTC 'Y-m-d H:i:s')? Null bounds are open-ended. */
@@ -82,11 +85,15 @@ final class PromotionRules
         $title = trim((string) ($d['title'] ?? ''));
         if ($title === '') {
             $e['title'] = 'عنوان العرض مطلوب';
-        } elseif ($len($title) > 60) {
-            $e['title'] = 'العنوان يجب ألا يتجاوز 60 حرفاً';
+        } elseif ($len($title) > self::MAX_TITLE) {
+            $e['title'] = 'العنوان يجب ألا يتجاوز ' . self::MAX_TITLE . ' حرفاً';
         }
-        if (isset($d['subtitle']) && $len($d['subtitle']) > 120) {
-            $e['subtitle'] = 'الوصف يجب ألا يزيد عن 120 حرفاً';
+        // "نسخة:" is the prefix a duplicate gets: it must be renamed before it can go live.
+        if (!empty($d['is_active']) && str_starts_with($title, self::COPY_PREFIX)) {
+            $e['title'] ??= 'غيّر عنوان النسخة (يبدأ بـ «نسخة:») قبل التفعيل';
+        }
+        if (isset($d['subtitle']) && $len($d['subtitle']) > self::MAX_SUBTITLE) {
+            $e['subtitle'] = 'الوصف يجب ألا يزيد عن ' . self::MAX_SUBTITLE . ' حرفاً';
         }
         if (isset($d['badge_text']) && $len($d['badge_text']) > 24) {
             $e['badge_text'] = 'الشارة يجب ألا تزيد عن 24 حرفاً';

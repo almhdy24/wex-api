@@ -226,7 +226,7 @@ class PromotionService
         }
         $now = $this->now();
         unset($cur['id']);
-        $cur['title']      = mb_substr('نسخة: ' . $cur['title'], 0, 60);
+        $cur['title']      = mb_substr(PromotionRules::COPY_PREFIX . ' ' . $cur['title'], 0, \App\Libraries\PromotionRules::MAX_TITLE);
         $cur['is_active']  = 0;
         $cur['views']      = 0;
         $cur['clicks']     = 0;

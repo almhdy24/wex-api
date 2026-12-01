@@ -46,14 +46,17 @@ final class RoundCContentTest extends CIUnitTestCase
         $this->assertSame(4, $d['price_lock_hours']);
         $this->assertSame('', $d['store_address']);
         $this->assertCount(3, $d['trust_points']);
-        $this->assertSame('السعر بالجنيه', $d['trust_points'][0]['title']);
-        $this->assertSame('يُثبَّت 4 ساعات بعد الطلب', $d['trust_points'][0]['sub']);
-        $this->assertSame('الدفع بالتحويل', $d['trust_points'][1]['title']);
+        $this->assertSame('عاين الجهاز عند الاستلام', $d['trust_points'][0]['title']);
+        $this->assertSame('returns', $d['trust_points'][0]['target']);
+        $this->assertSame('ادفع بالتحويل البنكي', $d['trust_points'][1]['title']);
         $this->assertSame('يُؤكَّد بعد التحقق من الإشعار', $d['trust_points'][1]['sub']);
-        $this->assertSame('الاستلام والتوصيل', $d['trust_points'][2]['title']);
+        $this->assertSame('terms', $d['trust_points'][1]['target']);
+        $this->assertSame('استلام من المحل أو توصيل', $d['trust_points'][2]['title']);
+        $this->assertSame('delivery', $d['trust_points'][2]['target']);
+        $this->assertArrayNotHasKey('sub', $d['trust_points'][0], 'no sub key when there is nothing to say');
         $this->assertArrayNotHasKey('sub', $d['trust_points'][2], 'the sub key is omitted when the address is empty');
-        $this->assertSame(['icon', 'title', 'sub', 'active'], array_keys($d['trust_points'][0]));
-        $this->assertSame(['icon', 'title', 'active'], array_keys($d['trust_points'][2]));
+        $this->assertSame(['icon', 'title', 'sub', 'active', 'target'], array_keys($d['trust_points'][1]));
+        $this->assertStringNotContainsString('بالجنيه', json_encode($d['trust_points'], JSON_UNESCAPED_UNICODE));
         foreach ($d['trust_points'] as $p) {
             $this->assertTrue($p['active']);
         }
@@ -67,12 +70,14 @@ final class RoundCContentTest extends CIUnitTestCase
         $s->set('lock_hours', '2');
         $s->set('shop_address', 'الخرطوم، شارع الستين، بجوار برج الاتصالات الكبير جدا');
         $d = $this->cfg();
-        $this->assertSame('يُثبَّت ساعتين بعد الطلب', $d['trust_points'][0]['sub']);
         $this->assertSame('الخرطوم، شارع الستين، بجوار برج الاتصالات الكبير جدا', $d['store_address']);
         $this->assertLessThanOrEqual(30, mb_strlen($d['trust_points'][2]['sub']));
         $this->assertNotSame('', $d['trust_points'][2]['sub']);
+        // the {duration} token still renders for an admin-written point (Arabic plural)
+        $this->api('PATCH', '/api/v1/admin/settings', $this->admin, ['trust_points' => [['icon' => 'clock', 'title' => 'تثبيت السعر', 'sub' => 'يُثبَّت {duration}', 'active' => true]]])->assertStatus(200);
+        $this->assertSame('يُثبَّت ساعتين', $this->cfg()['trust_points'][0]['sub']);
         $s->set('lock_hours', '11');
-        $this->assertSame('يُثبَّت 11 ساعة بعد الطلب', $this->cfg()['trust_points'][0]['sub']);
+        $this->assertSame('يُثبَّت 11 ساعة', $this->cfg()['trust_points'][0]['sub']);
     }
 
     public function testAdminEditsTrustPointsAndInactiveOnesAreHidden(): void
@@ -105,7 +110,7 @@ final class RoundCContentTest extends CIUnitTestCase
         }
         $r = $this->api('PATCH', '/api/v1/admin/settings', $this->admin, ['trust_points' => [$mk('أفضل الأسعار')]]);
         $this->assertSame('هذه العبارة غير مسموحة في النصوص التسويقية: أفضل الأسعار', $this->json($r)['error']['fields']['trust_points'][0]);
-        // the default list satisfies the same caps, so it can be saved back unchanged (no exemptions)
+        // the default list (owner wording, titles over 18) can be saved back unchanged; any other long title is refused
         $this->api('PATCH', '/api/v1/admin/settings', $this->admin, ['trust_points' => \App\Services\TrustPointsService::DEFAULTS])->assertStatus(200);
     }
 

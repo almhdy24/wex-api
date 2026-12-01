@@ -65,12 +65,34 @@ class ContentService
         return $slide;
     }
 
+    /** Banner text rules shared with promotions: title <= 40, subtitle <= 90, button <= 24, no banned phrase. */
+    private function assertHeroText(array $data): void
+    {
+        $caps   = ['title' => \App\Libraries\PromotionRules::MAX_TITLE, 'subtitle' => \App\Libraries\PromotionRules::MAX_SUBTITLE, 'button_label' => 24];
+        $errors = [];
+        foreach ($caps as $field => $max) {
+            $v = isset($data[$field]) ? trim((string) $data[$field]) : '';
+            if ($v === '') {
+                continue;
+            }
+            if (mb_strlen($v) > $max) {
+                $errors[$field] = lang('Copy.too_long', [(string) $max]);
+            } elseif (($m = \App\Libraries\BannedPhrases::check($v)) !== null) {
+                $errors[$field] = $m;
+            }
+        }
+        if ($errors !== []) {
+            throw new ValidationFailedException($errors);
+        }
+    }
+
     public function createHeroSlide(array $data, int $userId, ?string $ip = null): HeroSlide
     {
         $title = trim((string) ($data['title'] ?? ''));
         if ($title === '') {
             throw new ValidationFailedException('عنوان الشريحة مطلوب.', ['title' => 'عنوان الشريحة مطلوب.']);
         }
+        $this->assertHeroText($data);
 
         $mediaRef = $this->mediaRef($data);
         $slide = new HeroSlide([
@@ -95,6 +117,7 @@ class ContentService
     {
         $existing = $this->getHeroSlideById($id);
         $oldData = $existing->toArray();
+        $this->assertHeroText($data);
 
         $update = [];
         if (isset($data['title'])) {

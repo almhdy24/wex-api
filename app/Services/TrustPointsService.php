@@ -14,16 +14,29 @@ use App\Libraries\ArabicDuration;
  */
 final class TrustPointsService
 {
-    /** Built-in defaults: sub '{duration}' / '{address}' tokens are filled at render time. */
+    /** Policy pages a trust point may open (the client maps the key to its own screen/URL). */
+    public const TARGETS = ['returns', 'terms', 'delivery', 'privacy', 'contact'];
+
+    /**
+     * Built-in defaults: sub '{duration}' / '{address}' tokens are filled at render time. Titles are the owner's
+     * wording and are longer than the 18-character cap for NEW admin input: TrustPointsRequest accepts exactly these
+     * titles unchanged (so the list can be saved back) and enforces the cap on every other title.
+     */
     public const DEFAULTS = [
-        ['icon' => 'banknote', 'title' => 'السعر بالجنيه', 'sub' => 'يُثبَّت {duration} بعد الطلب', 'active' => true],
-        ['icon' => 'landmark', 'title' => 'الدفع بالتحويل', 'sub' => 'يُؤكَّد بعد التحقق من الإشعار', 'active' => true],
-        ['icon' => 'map-pin', 'title' => 'الاستلام والتوصيل', 'sub' => '{address}', 'active' => true],
+        ['icon' => 'shield-check', 'title' => 'عاين الجهاز عند الاستلام', 'sub' => '', 'target' => 'returns', 'active' => true],
+        ['icon' => 'landmark', 'title' => 'ادفع بالتحويل البنكي', 'sub' => 'يُؤكَّد بعد التحقق من الإشعار', 'target' => 'terms', 'active' => true],
+        ['icon' => 'truck', 'title' => 'استلام من المحل أو توصيل', 'sub' => '{address}', 'target' => 'delivery', 'active' => true],
     ];
+
+    /** The titles shipped as defaults (exempt from the 18-character cap). @return list<string> */
+    public static function defaultTitles(): array
+    {
+        return array_column(self::DEFAULTS, 'title');
+    }
 
     /**
      * @param array<string,mixed> $settings key => raw value (trust_points, lock_hours, shop_address)
-     * @return list<array{icon:string,title:string,sub?:string,active:bool}> every stored point (active or not), tokens filled
+     * @return list<array{icon:string,title:string,sub?:string,active:bool,target?:string}> every stored point (active or not), tokens filled
      */
     public static function all(array $settings): array
     {
@@ -45,6 +58,9 @@ final class TrustPointsService
                 $point['sub'] = trim($sub); // the key is omitted when there is nothing to say (empty address)
             }
             $point['active'] = (bool) ($p['active'] ?? true);
+            if (in_array($p['target'] ?? null, self::TARGETS, true)) {
+                $point['target'] = (string) $p['target'];
+            }
             $out[] = $point;
         }
 

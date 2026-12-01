@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Validation\Store;
 
 use App\Libraries\BannedPhrases;
+use App\Services\TrustPointsService;
 
 /**
  * Validation of the `trust_points` setting (PATCH /admin/settings): up to 3 points, each
- * {icon, title (max 18), sub (max 30), active}. Text reaching customers goes through the banned-phrase check.
- * `sub` may contain the token {duration} (price lock time, Arabic plural). No exemptions: the built-in defaults
- * (TrustPointsService::DEFAULTS) satisfy the same caps (tests/unit/TrustPointsDefaultsTest.php).
+ * {icon, title (max 18; the shipped default titles are exempt), sub (max 30), active, target?}. Text reaching customers goes through the banned-phrase check.
+ * `sub` may contain the token {duration} (price lock time, Arabic plural). The only title exemption is the
+ * built-in default titles (TrustPointsService::defaultTitles()).
  */
 final class TrustPointsRequest
 {
@@ -39,21 +40,30 @@ final class TrustPointsRequest
             if ($icon === '' || preg_match('/\A[a-z0-9_-]{1,30}\z/', $icon) !== 1) {
                 return [null, lang('Store.trust_icon', [(string) ($i + 1)])];
             }
-            if ($title === '' || mb_strlen($title) > self::MAX_TITLE) {
-                return [null, lang('Store.trust_title', [(string) ($i + 1), (string) self::MAX_TITLE])];
-            }
-            if (mb_strlen($sub) > self::MAX_SUB) {
-                return [null, lang('Store.trust_sub', [(string) ($i + 1), (string) self::MAX_SUB])];
-            }
-            if (isset($p['active']) && !is_bool($p['active'])) {
-                return [null, lang('Store.trust_shape', [(string) self::MAX_POINTS])];
-            }
             foreach ([$title, $sub] as $text) {
                 if (($m = BannedPhrases::check($text)) !== null) {
                     return [null, $m];
                 }
             }
-            $out[] = ['icon' => $icon, 'title' => $title, 'sub' => $sub, 'active' => (bool) ($p['active'] ?? true)];
+            // The cap applies to new input; the shipped default titles (owner wording, longer) pass unchanged.
+            if ($title === '' || (mb_strlen($title) > self::MAX_TITLE && !in_array($title, TrustPointsService::defaultTitles(), true))) {
+                return [null, lang('Store.trust_title', [(string) ($i + 1), (string) self::MAX_TITLE])];
+            }
+            if (mb_strlen($sub) > self::MAX_SUB) {
+                return [null, lang('Store.trust_sub', [(string) ($i + 1), (string) self::MAX_SUB])];
+            }
+            $target = trim((string) ($p['target'] ?? ''));
+            if ($target !== '' && !in_array($target, TrustPointsService::TARGETS, true)) {
+                return [null, lang('Store.trust_target', [(string) ($i + 1)])];
+            }
+            if (isset($p['active']) && !is_bool($p['active'])) {
+                return [null, lang('Store.trust_shape', [(string) self::MAX_POINTS])];
+            }
+            $point = ['icon' => $icon, 'title' => $title, 'sub' => $sub, 'active' => (bool) ($p['active'] ?? true)];
+            if ($target !== '') {
+                $point['target'] = $target;
+            }
+            $out[] = $point;
         }
 
         return [json_encode($out, JSON_UNESCAPED_UNICODE), null];

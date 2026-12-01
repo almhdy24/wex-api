@@ -16,6 +16,10 @@
 لا تفوّت
 عروض لا تُقاوم
 مميز
+# Round C.1: retired hero/trust slogans
+أجهزة مستوردة بأسعار واضحة
+نثبّت لك السعر
+السعر بالجنيه
 # dialect words (colloquial Sudanese/Egyptian/Levantine): use MSA
 عايز
 عاوز
