@@ -16,6 +16,16 @@ use App\Models\UserModel;
  */
 class SettingService
 {
+    /** Owner-confirmed return policy (2026-12-01). Served whenever policy_return/returns_note is unset or blank. Same wording as the policy pages (wex-web values.json return_window + refund_method). */
+    public const DEFAULT_RETURN_POLICY = 'لا يوجد إرجاع بعد الاستلام. يعاين العميل الجهاز عند الاستلام، فإذا ظهر فيه عيب تقني واضح يمنع الاستخدام العادي ولم يُذكر في صفحة الجهاز، يُرد إليه المبلغ المدفوع فورًا. وفي غير هذه الحالة لا يُقبل الإرجاع ولا الاسترداد بعد الاستلام. يُرد المبلغ المدفوع كاملًا، بالتحويل إلى الحساب الذي حوّل منه العميل.';
+
+    public static function returnPolicy(?string $value): string
+    {
+        $v = trim((string) $value);
+
+        return $v !== '' ? $v : self::DEFAULT_RETURN_POLICY;
+    }
+
     protected SettingModel $settings;
     protected ExchangeRateModel $exchangeRates;
     protected AuditLogService $auditLogs;
@@ -211,8 +221,8 @@ class SettingService
             'policy_inspection'       => (string) ($all['policy_inspection'] ?? ($all['inspection_note'] ?? '')),
             'inspection_note'         => (string) ($all['inspection_note'] ?? ($all['policy_inspection'] ?? '')),
             'policy_pickup'           => (string) ($all['policy_pickup'] ?? ''),
-            'policy_return'           => (string) ($all['policy_return'] ?? ($all['returns_note'] ?? '')),
-            'returns_note'            => (string) ($all['returns_note'] ?? ($all['policy_return'] ?? '')),
+            'policy_return'           => self::returnPolicy($all['policy_return'] ?? ($all['returns_note'] ?? '')),
+            'returns_note'            => self::returnPolicy($all['returns_note'] ?? ($all['policy_return'] ?? '')),
             'lock_hours'              => (int) ($all['lock_hours'] ?? 4),
             'app_discount_percent'    => (int) ($all['app_discount_percent'] ?? 3),
             'orders_enabled'          => (bool) $ordersEnabled,

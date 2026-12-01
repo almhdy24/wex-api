@@ -66,8 +66,8 @@ class SettingsController extends BaseApiController
             'policy_inspection'       => $map['policy_inspection'] ?? ($map['inspection_note'] ?? ''),
             'inspection_note'         => $map['inspection_note'] ?? ($map['policy_inspection'] ?? null),
             'policy_pickup'           => $map['policy_pickup'] ?? '',
-            'policy_return'           => $map['policy_return'] ?? ($map['returns_note'] ?? ''),
-            'returns_note'            => $map['returns_note'] ?? ($map['policy_return'] ?? null),
+            'policy_return'           => \App\Services\SettingService::returnPolicy($map['policy_return'] ?? ($map['returns_note'] ?? '')),
+            'returns_note'            => \App\Services\SettingService::returnPolicy($map['returns_note'] ?? ($map['policy_return'] ?? '')),
         ];
 
         return $this->respondSuccess($data, 'معلومات المتجر');

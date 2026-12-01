@@ -16,7 +16,7 @@ use App\Models\AccountDataModel;
  */
 class AccountPurgeService
 {
-    public const DEFAULT_RETENTION_DAYS = 365; // placeholder until the owner confirms (docs/OWNER-INPUT.md)
+    public const DEFAULT_RETENTION_DAYS = 1825; // owner-confirmed 2026-12-01 (5 years); equals the policy value, pending the accountant
 
     public function __construct(
         protected ?AccountDataModel $data = null,

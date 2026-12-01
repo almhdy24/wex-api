@@ -33,16 +33,25 @@ final class PolicyDefaultsEmptyTest extends CIUnitTestCase
     public function testPublicSettingsEmptyWhenUnset(): void
     {
         $d = $this->json($this->api('GET', '/api/v1/shop'))['data'];
-        foreach (['policy_return', 'delivery_notes', 'policy_pickup', 'policy_inspection', 'policy_inspection_title'] as $k) {
+        foreach (['delivery_notes', 'policy_pickup', 'policy_inspection', 'policy_inspection_title'] as $k) {
             $this->assertSame('', (string) ($d[$k] ?? ''), $k);
         }
+    }
+
+    public function testReturnPolicyDefaultsToTheOwnerWording(): void
+    {
+        $d = $this->json($this->api('GET', '/api/v1/shop'))['data'];
+        $this->assertSame(\App\Services\SettingService::DEFAULT_RETURN_POLICY, $d['policy_return']);
+        $this->assertSame(\App\Services\SettingService::DEFAULT_RETURN_POLICY, $d['returns_note']);
+        $this->assertStringContainsString('لا يوجد إرجاع بعد الاستلام', $d['policy_return']);
+        $this->assertDoesNotMatchRegularExpression('/خلال\s*\d+\s*(يوم|أيام)/u', $d['policy_return']);
     }
 
     public function testAdminSettingsEmptyWhenUnset(): void
     {
         $admin = $this->tokenFor((new \App\Models\UserModel())->where('role', 'admin')->first());
         $d = $this->json($this->api('GET', '/api/v1/admin/settings', $admin))['data'];
-        foreach (['policy_return', 'delivery_notes', 'policy_pickup', 'policy_inspection', 'policy_inspection_title'] as $k) {
+        foreach (['delivery_notes', 'policy_pickup', 'policy_inspection', 'policy_inspection_title'] as $k) {
             $this->assertSame('', (string) ($d[$k] ?? ''), $k);
         }
     }
