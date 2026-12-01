@@ -130,6 +130,12 @@ class AdminOrderPresenter
             'payment_general_notes'         => (string) ($arr['payment_general_notes'] ?? ''),
             'items'                         => $items,
             'timeline'                      => $timeline,
+            'notes'                         => array_values(array_map(static fn ($n) => [
+                'id'          => (int) ($n['id'] ?? 0),
+                'author_name' => $n['author_name'] ?? null,
+                'text'        => (string) ($n['text'] ?? ''),
+                'created_at'  => $n['created_at'] ?? null,
+            ], $arr['notes'] ?? [])),
             'user'                          => $arr['user'] ?? null,
             'created_at'                    => $arr['created_at'] ?? null,
             'updated_at'                    => $arr['updated_at'] ?? null,

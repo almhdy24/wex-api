@@ -767,6 +767,22 @@ class OrderService
             return $row;
         }, $events);
 
+        // Staff-only notes, newest first (the customer payload never has this key).
+        $notes = [];
+        if ($isAdminOrStaff) {
+            foreach (array_reverse($formattedEvents) as $fe) {
+                if ($fe['event_type'] !== OrderEventTypes::STORED_INTERNAL_NOTE) {
+                    continue;
+                }
+                $notes[] = [
+                    'id'          => $fe['id'],
+                    'author_name' => $fe['actor_name'],
+                    'text'        => $fe['note'],
+                    'created_at'  => $fe['created_at'],
+                ];
+            }
+        }
+
         // Fetch payment proofs
         $proofs = $this->paymentProofs
             ->where('order_id', $order->id)
@@ -886,6 +902,7 @@ class OrderService
             'payment_general_notes'         => (string) $this->settingService->get('payment_general_notes', ''),
             'items'                         => $formattedItems,
             'timeline'                      => $formattedEvents,
+        ] + ($isAdminOrStaff ? ['notes' => $notes] : []) + [
             'proofs'                        => $formattedProofs,
             'payment_proofs'                => $formattedProofs,
             'created_at'                    => $order->created_at ? gmdate('Y-m-d\TH:i:s\Z', strtotime($order->created_at)) : null,
@@ -1489,8 +1506,8 @@ class OrderService
     public function addInternalNote(string $orderNumber, int $actorUserId, string $text): array
     {
         $text = trim($text);
-        if ($text === '' || mb_strlen($text) > 500) {
-            throw new \App\Exceptions\ValidationFailedException(['note' => 'اكتب ملاحظة لا تزيد على 500 حرف.']);
+        if ($text === '' || mb_strlen($text) > \App\Validation\Order\AddOrderNoteRequest::MAX) {
+            throw new ValidationFailedException(['note' => lang('Notify.noteRequired')]);
         }
         $order = $this->orders->where('order_number', $orderNumber)->first();
         if (!$order) {

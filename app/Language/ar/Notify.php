@@ -19,4 +19,8 @@ return [
     'rejectTextInvalid'    => 'نص السبب غير صالح.',
     'rejectTextTooLong'    => 'نص السبب يجب ألا يزيد على {max} حرفاً.',
     'reviewActionInvalid'  => 'اختر قبول الإشعار أو رفضه.',
+
+    // Staff notes on an order.
+    'noteRequired'         => 'اكتب الملاحظة.',
+    'noteTooLong'          => 'الملاحظة يجب ألا تزيد على {max} حرف.',
 ];

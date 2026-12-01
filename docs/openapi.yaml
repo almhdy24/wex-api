@@ -2316,7 +2316,7 @@ paths:
       operationId: adminOrderAdmin_show
       summary: "View detailed order data including audit trail, proofs, and customer info"
       tags: [admin-orders]
-      description: "Roles: admin,staff. Each `timeline` event: {id, from_status, to_status, status_text, type, event_type, actor_type, actor_name, meta, note, created_at}. `type` is the canonical event type (order_created, price_locked, lock_extended, transfer_uploaded, transfer_approved, transfer_rejected, preparing, ready_for_pickup, out_for_delivery, courier_assigned, delivered, cancelled, expired, order_reset, note_added, status_changed; list in app/Libraries/OrderEventTypes.php); `event_type` is the stored legacy name. `actor_type` is customer|system|staff; `actor_name` is the staff member's name, null for customer and system. `created_at` is ISO 8601 UTC. The customer order endpoints keep `type` = the stored name and carry no actor fields."
+      description: "Roles: admin,staff. Each `timeline` event: {id, from_status, to_status, status_text, type, event_type, actor_type, actor_name, meta, note, created_at}. `type` is the canonical event type (order_created, price_locked, lock_extended, transfer_uploaded, transfer_approved, transfer_rejected, preparing, ready_for_pickup, out_for_delivery, courier_assigned, delivered, cancelled, expired, order_reset, note_added, status_changed; list in app/Libraries/OrderEventTypes.php); `event_type` is the stored legacy name. `actor_type` is customer|system|staff; `actor_name` is the staff member's name, null for customer and system. `created_at` is ISO 8601 UTC. `notes` (admin only, never in customer payloads): staff notes newest first, each {id, author_name, text, created_at}; author_name is the staff member's name or null. The customer order endpoints keep `type` = the stored name and carry no actor fields."
       x-routes-line: 160
       security:
         - bearerAuth: []
@@ -2373,7 +2373,7 @@ paths:
       operationId: adminOrderAdmin_addNote
       summary: "Staff-only note, hidden from the customer"
       tags: [admin-orders]
-      description: "Roles: admin,staff. Rate limit: 30 requests per 60 s per client (bucket order_note)."
+      description: "Roles: admin,staff. Rate limit: 30 requests per 60 s per client (bucket order_note). Appends a note_added timeline event (stored event_type internal_note) and returns the order detail with 201. note is trimmed, tags stripped, 1 to 1000 characters; empty, blank, non-string or longer -> 422 fields.note."
       x-routes-line: 162
       x-rate-limit: "30,60,order_note"
       security:
@@ -2388,8 +2388,13 @@ paths:
               type: object
               required: [note]
               properties:
-                note: {type: string}
+                note: {type: string, minLength: 1, maxLength: 1000}
       responses:
+        '201':
+          description: Success envelope, data = order detail (timeline and notes included)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
         '200':
           description: Success envelope
           content:
