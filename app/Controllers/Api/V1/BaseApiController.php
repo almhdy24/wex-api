@@ -159,6 +159,14 @@ abstract class BaseApiController extends BaseController
         return $this->request->auth_user ?? null;
     }
 
+    /** Login session (refresh-token family) of the access token, or null for tokens without a `sid`. */
+    protected function currentSessionId(): ?string
+    {
+        $sid = $this->request->auth_sid ?? null;
+
+        return is_string($sid) && $sid !== '' ? $sid : null;
+    }
+
     /**
      * Alias for getCurrentUser()
      */

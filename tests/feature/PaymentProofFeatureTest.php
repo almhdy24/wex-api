@@ -134,7 +134,7 @@ final class PaymentProofFeatureTest extends CIUnitTestCase
         $this->assertSame('يرجى إرفاق صورة إشعار التحويل البنكي.', $body['message']);
     }
 
-    public function testNonOwnerAccessReturns403(): void
+    public function testNonOwnerAccessReturns404(): void
     {
         $order = $this->createOrder((int) $this->customerUser->id);
 
@@ -143,10 +143,10 @@ final class PaymentProofFeatureTest extends CIUnitTestCase
             'Authorization' => 'Bearer ' . $this->otherCustomerToken,
         ])->post("/api/v1/orders/{$order->order_number}/payment-proof");
 
-        $result->assertStatus(403);
+        $result->assertStatus(404); // Round C.1 A1: another customer's order looks exactly like a missing one
         $body = json_decode($result->getJSON(), true);
         $this->assertFalse($body['success']);
-        $this->assertStringContainsString('لا تملك صلاحية الوصول إلى هذا الطلب', $body['message']);
+        $this->assertStringContainsString('الطلب غير موجود', $body['message']);
     }
 
     public function testExpiredOrderUploadReturns409(): void

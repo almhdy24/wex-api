@@ -69,7 +69,7 @@ class PaymentProofService
         }
 
         if ((int) $order->user_id !== $userId) {
-            throw new ForbiddenException('لا تملك صلاحية الوصول إلى هذا الطلب');
+            throw new NotFoundException('الطلب غير موجود.');
         }
 
         // Lazy lock expiry check

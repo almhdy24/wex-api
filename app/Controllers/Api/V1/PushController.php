@@ -91,6 +91,7 @@ class PushController extends BaseApiController
             'locale'            => $body['locale'] ?? 'ar',
             'app_version'       => $body['app_version'] ?? null,
             'topics'            => is_array($body['topics'] ?? null) ? $body['topics'] : null,
+            'session_family'    => $this->currentSessionId(),
         ]);
 
         return $this->respondSuccess([
@@ -171,7 +172,6 @@ class PushController extends BaseApiController
             'type'  => 'test',
             'title' => $tpl['title'],
             'body'  => $tpl['body'],
-            'url'   => '/notifications',
             'tag'   => 'wex-test-' . time(),
         ]);
 

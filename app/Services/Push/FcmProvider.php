@@ -50,15 +50,6 @@ class FcmProvider implements PushProviderInterface
         return $this->sendMessage(['token' => $token], $payload);
     }
 
-    public function sendToTopic(string $topic, array $payload): PushResult
-    {
-        if (!$this->enabled) {
-            return PushResult::failure('FCM_ENABLED is false; FCM delivery is disabled.');
-        }
-
-        return $this->sendMessage(['topic' => $topic], $payload);
-    }
-
     private function sendMessage(array $target, array $payload): PushResult
     {
         try {
@@ -73,6 +64,9 @@ class FcmProvider implements PushProviderInterface
             $dataPayload = [];
             if (!empty($payload['data']) && is_array($payload['data'])) {
                 foreach ($payload['data'] as $k => $v) {
+                    if ($v === null) {
+                        continue; // FCM data is string=>string: an absent value is omitted, never the text "null"
+                    }
                     $dataPayload[(string) $k] = is_scalar($v) ? (string) $v : json_encode($v, JSON_UNESCAPED_UNICODE);
                 }
             }

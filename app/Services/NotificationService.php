@@ -53,6 +53,11 @@ class NotificationService
         array $emailPayload = [],
         array $pushOptions = []
     ): Notification {
+        // notify() is the customer-event path: an admin event must go through PushService::sendToRole.
+        if (\Config\PushTemplates::isAdminOnly($type)) {
+            throw new \LogicException("Admin-only notification type {$type} cannot be sent to a single user via notify().");
+        }
+
         $now = gmdate('Y-m-d H:i:s');
         $orderNumber = $pushOptions['order_number'] ?? ($emailPayload['order_number'] ?? null);
         $url = $pushOptions['url'] ?? ($orderNumber ? "/orders/{$orderNumber}" : '/notifications');

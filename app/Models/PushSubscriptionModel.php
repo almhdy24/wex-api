@@ -24,6 +24,7 @@ class PushSubscriptionModel extends Model
         'locale',
         'app_version',
         'topics_json',
+        'session_family',
         'is_active',
         'last_success_at',
         'last_failure_at',

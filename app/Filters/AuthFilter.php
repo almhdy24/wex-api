@@ -51,6 +51,8 @@ class AuthFilter implements FilterInterface
 
         // Inject the active authenticated user into the request object
         $request->auth_user = $user;
+        // Login session (refresh-token family) of this access token; absent on tokens minted before `sid` existed.
+        $request->auth_sid = isset($payload->sid) && is_string($payload->sid) ? $payload->sid : null;
 
         return null;
     }

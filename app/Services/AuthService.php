@@ -211,7 +211,7 @@ class AuthService
             throw new UnauthorizedException(lang('Api.account_inactive'));
         }
 
-        $access = $this->tokenService->generateAccessToken($user);
+        $access = $this->tokenService->generateAccessToken($user, $rotation['family_id'] ?? null);
 
         return [
             'access_token'       => $access['access_token'],
@@ -226,9 +226,15 @@ class AuthService
     /**
      * Revokes a single refresh token session.
      */
-    public function logout(string $rawRefreshToken): void
+    public function logout(string $rawRefreshToken, ?string $pushToken = null): void
     {
+        $session = $this->tokenService->sessionOf($rawRefreshToken);
         $this->tokenService->revokeRefreshToken($rawRefreshToken);
+
+        // The device that was signed in must stop receiving this account's notifications.
+        if ($session !== null) {
+            (new PushService())->forgetSessionDevices($session['user_id'], $session['family_id'], $pushToken);
+        }
     }
 
     /**
@@ -237,12 +243,30 @@ class AuthService
     public function logoutAll(int $userId): void
     {
         $this->tokenService->revokeAllUserTokens($userId);
+        (new PushService())->forgetAllDevices($userId);
+    }
+
+    /**
+     * Optional `push_token` sent with a login: if this device token is already known it now belongs to the
+     * account that just signed in (and to this session); no other account keeps it.
+     *
+     * @param array<string,mixed> $auth the buildAuthResponse() result
+     */
+    public function bindDeviceOnLogin(array $auth, ?string $pushToken): void
+    {
+        $pushToken = trim((string) $pushToken);
+        if ($pushToken === '' || empty($auth['user']['id']) || empty($auth['refresh_token'])) {
+            return;
+        }
+        $session = $this->tokenService->sessionOf((string) $auth['refresh_token']);
+        (new PushService())->rebindKnownDevice((int) $auth['user']['id'], $pushToken, $session['family_id'] ?? null);
     }
 
     protected function buildAuthResponse(User $user, ?string $userAgent = null, ?string $ip = null): array
     {
-        $access       = $this->tokenService->generateAccessToken($user);
-        $refreshToken = $this->tokenService->generateRefreshToken((int) $user->id, null, $userAgent, $ip);
+        $familyId     = bin2hex(random_bytes(16));
+        $access       = $this->tokenService->generateAccessToken($user, $familyId);
+        $refreshToken = $this->tokenService->generateRefreshToken((int) $user->id, $familyId, $userAgent, $ip);
 
         return [
             'access_token'       => $access['access_token'],

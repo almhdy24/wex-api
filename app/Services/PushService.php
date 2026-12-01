@@ -167,6 +167,8 @@ class PushService
             'locale'            => $data['locale'] ?? 'ar',
             'app_version'       => isset($data['app_version']) ? mb_substr(trim((string) $data['app_version']), 0, 50) : null,
             'topics_json'       => !empty($data['topics']) ? json_encode($data['topics'], JSON_UNESCAPED_UNICODE) : null,
+            // The login session that registered the device (access token `sid`): logout removes it with the session.
+            'session_family'    => isset($data['session_family']) && $data['session_family'] !== '' ? (string) $data['session_family'] : null,
             'is_active'         => 1,
             'failure_count'     => 0,
             'updated_at'        => $now,
@@ -174,13 +176,72 @@ class PushService
 
         $existing = $this->subscriptions->where('endpoint_hash', $hash)->first();
         if ($existing) {
+            // One token, one owner: the row follows whoever registers it now.
             $this->subscriptions->update($existing->id, $payload);
-            return $this->subscriptions->find($existing->id);
+            $savedId = (int) $existing->id;
+        } else {
+            $payload['created_at'] = $now;
+            $savedId = (int) $this->subscriptions->insert($payload);
+        }
+        $this->dropOtherRowsWithToken($endpointOrToken, $savedId);
+
+        return $this->subscriptions->find($savedId);
+    }
+
+    /** Delete every other row (any owner) that holds the same token string. */
+    protected function dropOtherRowsWithToken(string $endpointOrToken, int $keepId): void
+    {
+        $this->subscriptions->builder()
+            ->where('endpoint_or_token', $endpointOrToken)
+            ->where('id !=', $keepId)
+            ->delete();
+    }
+
+    /**
+     * Login with a push token the server already knows: the device now belongs to the account that signed in.
+     * Unknown tokens are left alone (registration needs the provider details and goes through POST /push/subscriptions).
+     */
+    public function rebindKnownDevice(int $userId, string $endpointOrToken, ?string $sessionFamily): void
+    {
+        $endpointOrToken = trim($endpointOrToken);
+        $row = $this->subscriptions->where('endpoint_hash', PushSubscriptionModel::hashEndpoint($endpointOrToken))->first();
+        if (!$row) {
+            return;
+        }
+        $this->subscriptions->update($row->id, [
+            'user_id'        => $userId,
+            'session_family' => $sessionFamily,
+            'is_active'      => 1,
+            'updated_at'     => gmdate('Y-m-d H:i:s'),
+        ]);
+        $this->dropOtherRowsWithToken($endpointOrToken, (int) $row->id);
+    }
+
+    /**
+     * Logout: remove the devices registered by that session and, when the client names it, the device token
+     * (only if it is this user's). Other sessions of the same user keep their devices.
+     */
+    public function forgetSessionDevices(int $userId, string $sessionFamily, ?string $endpointOrToken = null): int
+    {
+        $count = 0;
+        if ($sessionFamily !== '') {
+            $this->subscriptions->builder()->where('user_id', $userId)->where('session_family', $sessionFamily)->delete();
+            $count += $this->subscriptions->db->affectedRows();
+        }
+        $endpointOrToken = trim((string) $endpointOrToken);
+        if ($endpointOrToken !== '') {
+            $count += $this->unregisterSubscription($endpointOrToken, $userId);
         }
 
-        $payload['created_at'] = $now;
-        $id = $this->subscriptions->insert($payload);
-        return $this->subscriptions->find($id);
+        return $count;
+    }
+
+    /** Logout everywhere / account deletion: no device keeps this user's notifications. */
+    public function forgetAllDevices(int $userId): int
+    {
+        $this->subscriptions->builder()->where('user_id', $userId)->delete();
+
+        return $this->subscriptions->db->affectedRows();
     }
 
     public function unregisterSubscription(string $endpointOrToken, ?int $userId = null): int
@@ -260,7 +321,14 @@ class PushService
             return null;
         }
 
-        $type        = (string) ($event['type'] ?? 'order_update');
+        $type = (string) ($event['type'] ?? 'order_update');
+
+        // An admin event is for staff: even if a caller targets the wrong user it never becomes a row or a push.
+        if (PushTemplates::isAdminOnly($type) && !$this->isStaffUser($userId)) {
+            log_message('warning', 'Blocked admin-only notification {type} for non-staff user {id}', ['type' => $type, 'id' => $userId]);
+            return null;
+        }
+
         $orderId     = isset($event['order_id']) ? (int) $event['order_id'] : null;
         $orderNumber = isset($event['order_number']) ? (string) $event['order_number'] : null;
         $url         = $this->sanitizeRelativeUrl($event['url'] ?? ($orderNumber ? "/orders/{$orderNumber}" : '/notifications'));
@@ -304,10 +372,7 @@ class PushService
             return $notificationId;
         }
 
-        $subs = $this->subscriptions
-            ->where('user_id', $userId)
-            ->where('is_active', 1)
-            ->findAll();
+        $subs = $this->liveDevicesOf($userId);
 
         if (empty($subs)) {
             return $notificationId;
@@ -319,12 +384,11 @@ class PushService
             'body'               => $pushBody,
             'tag'                => $tag,
             'requireInteraction' => PushTemplates::isCritical($type),
+            // Identifiers only, never a route: each client maps type (+ order_number) to its own screen.
             'data'               => [
-                'type'           => $type,
-                'orderId'        => $orderId,
-                'orderNumber'    => $orderNumber,
-                'url'            => $url,
-                'notificationId' => $notificationId,
+                'type'            => $type,
+                'order_number'    => $orderNumber,
+                'notification_id' => $notificationId,
             ],
         ];
 
@@ -358,6 +422,38 @@ class PushService
         }
 
         return $notificationId;
+    }
+
+    protected function isStaffUser(int $userId): bool
+    {
+        $u = $this->users->find($userId);
+
+        return $u !== null && in_array((string) $u->role, [Wex::ROLE_ADMIN, Wex::ROLE_STAFF], true);
+    }
+
+    /**
+     * Devices of this user that may receive a push: active, and (when bound to a login session) that session is
+     * still alive. A device whose session was revoked or expired is skipped even if its logout never reached us.
+     *
+     * @return list<PushSubscription>
+     */
+    protected function liveDevicesOf(int $userId): array
+    {
+        $subs   = $this->subscriptions->where('user_id', $userId)->where('is_active', 1)->findAll();
+        $tokens = null;
+        $out    = [];
+        foreach ($subs as $sub) {
+            $family = (string) ($sub->session_family ?? '');
+            if ($family !== '') {
+                $tokens ??= new TokenService();
+                if (!$tokens->isSessionAlive($family)) {
+                    continue;
+                }
+            }
+            $out[] = $sub;
+        }
+
+        return $out;
     }
 
     public function sendToRole(string|array $roles, array $event): int

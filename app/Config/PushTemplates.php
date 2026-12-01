@@ -44,6 +44,12 @@ class PushTemplates
         'admin_payment_reminder',
     ];
 
+    /** Events meant for shop staff only: never an in-app row or a push for a customer account or a guest device. */
+    public static function isAdminOnly(string $type): bool
+    {
+        return str_starts_with($type, 'admin_');
+    }
+
     public static function getCategory(string $type): string
     {
         return self::CATEGORY_MAP[$type] ?? 'order_updates';

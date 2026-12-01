@@ -584,7 +584,7 @@ class OrderService
         }
 
         if ((int) $order->user_id !== $userId) {
-            throw new ForbiddenException('غير مصرح لك بإلغاء هذا الطلب.');
+            throw new NotFoundException('الطلب غير موجود.'); // not the caller's order: same answer as a missing one
         }
 
         // Lazy expiry check
@@ -645,7 +645,7 @@ class OrderService
         }
 
         if ((int) $oldOrder->user_id !== $userId) {
-            throw new ForbiddenException('ليس لديك صلاحية إعادة هذا الطلب.');
+            throw new NotFoundException('الطلب غير موجود.');
         }
 
         $oldItems = $this->orderItems->where('order_id', $oldOrder->id)->findAll();
@@ -691,7 +691,7 @@ class OrderService
 
         // Ownership authorization check
         if (!$isAdminOrStaff && (int) $order->user_id !== $userId) {
-            throw new ForbiddenException('غير مصرح لك بمشاهدة هذا الطلب.');
+            throw new NotFoundException('الطلب غير موجود.');
         }
 
         // Check lazy lock expiry

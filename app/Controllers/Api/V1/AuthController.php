@@ -39,6 +39,7 @@ class AuthController extends BaseApiController
             $userAgent,
             $ip
         );
+        $this->authService->bindDeviceOnLogin($data, isset($body['push_token']) ? (string) $body['push_token'] : null);
 
         $this->setRefreshTokenCookie($data['refresh_token'], (int) ($data['refresh_expires_in'] ?? 30 * 86400));
 
@@ -94,6 +95,7 @@ class AuthController extends BaseApiController
             $userAgent,
             $ip
         );
+        $this->authService->bindDeviceOnLogin($data, isset($body['push_token']) ? (string) $body['push_token'] : null);
 
         $this->setRefreshTokenCookie($data['refresh_token'], (int) ($data['refresh_expires_in'] ?? 30 * 86400));
 
@@ -123,8 +125,9 @@ class AuthController extends BaseApiController
         $userAgent = $this->request->getUserAgent()->getAgentString();
         $ip = $this->request->getIPAddress();
         $tokenService = new \App\Services\TokenService();
-        $access       = $tokenService->generateAccessToken($user);
-        $refreshToken = $tokenService->generateRefreshToken((int) $user->id, null, $userAgent, $ip);
+        $familyId     = bin2hex(random_bytes(16));
+        $access       = $tokenService->generateAccessToken($user, $familyId);
+        $refreshToken = $tokenService->generateRefreshToken((int) $user->id, $familyId, $userAgent, $ip);
 
         $this->setRefreshTokenCookie($refreshToken, 30 * 86400);
 
@@ -243,7 +246,7 @@ class AuthController extends BaseApiController
         }
 
         if (!empty($refreshToken)) {
-            $this->authService->logout($refreshToken);
+            $this->authService->logout($refreshToken, isset($body['push_token']) ? (string) $body['push_token'] : null);
         }
 
         $this->clearRefreshTokenCookie();

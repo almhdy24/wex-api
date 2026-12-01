@@ -51,7 +51,7 @@ class TokenService
     /**
      * Generates a new HS256 JWT access token for a user.
      */
-    public function generateAccessToken(User $user): array
+    public function generateAccessToken(User $user, ?string $familyId = null): array
     {
         $now = time();
         $expiresAt = $now + $this->accessTtlSeconds;
@@ -64,6 +64,11 @@ class TokenService
             'exp'  => $expiresAt,
             'jti'  => bin2hex(random_bytes(16)),
         ];
+        // The login session (refresh-token family) this access token belongs to: push devices registered with it
+        // are bound to that session and removed when it ends.
+        if ($familyId !== null && $familyId !== '') {
+            $payload['sid'] = $familyId;
+        }
 
         $token = JWT::encode($payload, $this->jwtSecret, 'HS256');
 
@@ -205,6 +210,7 @@ class TokenService
 
                 return [
                     'user_id'            => (int) $record->user_id,
+                    'family_id'          => (string) $record->family_id,
                     'refresh_token'      => $newRawToken,
                     'refresh_expires_in' => $remainingSeconds,
                 ];
@@ -251,9 +257,32 @@ class TokenService
 
         return [
             'user_id'            => (int) $record->user_id,
+            'family_id'          => (string) $record->family_id,
             'refresh_token'      => $newRawToken,
             'refresh_expires_in' => $remainingSeconds,
         ];
+    }
+
+    /**
+     * The session (family) and owner a raw refresh token belongs to, whatever its revocation state.
+     *
+     * @return array{user_id:int,family_id:string}|null
+     */
+    public function sessionOf(string $rawToken): ?array
+    {
+        $record = $this->tokenModel->where('token_hash', hash('sha256', $rawToken))->first();
+
+        return $record ? ['user_id' => (int) $record->user_id, 'family_id' => (string) $record->family_id] : null;
+    }
+
+    /** True while the session still has a usable (unrevoked, unexpired) refresh token. */
+    public function isSessionAlive(string $familyId): bool
+    {
+        return $this->tokenModel
+            ->where('family_id', $familyId)
+            ->where('revoked_at IS NULL', null, false)
+            ->where('expires_at >', gmdate('Y-m-d H:i:s'))
+            ->countAllResults() > 0;
     }
 
     /**
