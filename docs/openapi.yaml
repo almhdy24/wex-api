@@ -435,6 +435,7 @@ paths:
               type: object
               properties:
                 refresh_token: {type: string}
+                push_token: {type: string, description: "Optional. The device push token of this session: deleted (only if it belongs to the signing-out user) together with every device registered by this login session."}
       responses:
         '200':
           description: Success envelope
@@ -874,6 +875,7 @@ paths:
     get:
       operationId: order_show
       summary: "View detailed order information, items, timeline, and bank instructions"
+      description: "404 for an order that is not the caller's (identical to a missing order; never 403). The same holds for cancel, reorder, payment-proof upload and proof image."
       tags: [orders]
       x-routes-line: 64
       security:
@@ -1476,7 +1478,7 @@ paths:
       operationId: push_subscribe
       summary: "Subscribe (push)"
       tags: [push]
-      description: "Rate limit: 60 requests per 60 s per client (bucket push)."
+      description: "One token belongs to one user: registering a token already held by another account moves it to the caller and removes every other row with that token. The device is bound to the login session (access token sid); logout, logout-all and a revoked session stop pushes to it. Push payload data carries only type, order_number, notification_id (never a route; clients map type to a screen). Rate limit: 60 requests per 60 s per client (bucket push)."
       x-routes-line: 105
       x-rate-limit: "60,60,push"
       security:
