@@ -52,11 +52,9 @@ class OrderModel extends Model
      */
     public function countPendingTransfers(): int
     {
-        $pending = $this->db->escape(Wex::PROOF_STATUS_PENDING);
-
         return $this->where('status', Wex::ORDER_STATUS_PAYMENT_REVIEW)
             ->notLike('order_number', 'WEX-DBG-')
-            ->where("EXISTS (SELECT 1 FROM payment_proofs pp WHERE pp.order_id = orders.id AND pp.status = {$pending})", null, false)
+            ->whereIn('id', static fn ($b) => $b->select('order_id')->from('payment_proofs')->where('status', Wex::PROOF_STATUS_PENDING))
             ->countAllResults();
     }
 }

@@ -88,7 +88,7 @@ final class AdminPendingTransfersTest extends CIUnitTestCase
             $queries[] = (string) $q;
         });
         $this->pending();
-        $hits = array_filter($queries, static fn (string $q) => stripos($q, 'EXISTS') !== false && stripos($q, 'payment_proofs') !== false && stripos($q, 'payment_review') !== false);
+        $hits = array_filter($queries, static fn (string $q) => (bool) preg_match("/`status` = 'payment_review'.*`id` IN \(SELECT `order_id` FROM `payment_proofs`/is", preg_replace('/\s+/', ' ', $q)));
         $this->assertCount(1, $hits, 'exactly one query computes pending_transfers');
     }
 }
