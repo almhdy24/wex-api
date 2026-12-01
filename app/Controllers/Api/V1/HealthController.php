@@ -7,11 +7,17 @@ namespace App\Controllers\Api\V1;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
- * GET /api/v1/health: liveness plus one DB round trip, for uptime monitors and load balancers.
- * Exposes no version, environment, host or error detail (ping stays as the legacy richer check).
+ * GET /api/v1/health        204, empty body, no auth, NO database access: the app's reachability probe.
+ * GET /api/v1/health/status liveness plus one DB round trip, for uptime monitors and load balancers.
+ * Neither exposes version, environment, host or error detail (ping stays as the legacy richer check).
  */
 class HealthController extends BaseApiController
 {
+    public function live(): ResponseInterface
+    {
+        return $this->response->setStatusCode(204)->setHeader('Cache-Control', 'no-store');
+    }
+
     public function index(): ResponseInterface
     {
         $ok = false;

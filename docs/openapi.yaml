@@ -135,22 +135,35 @@ paths:
         '500': {$ref: '#/components/responses/Error'}
   /api/v1/health:
     get:
-      operationId: health_index
-      summary: "List health"
+      operationId: health_live
+      summary: "Reachability probe"
       tags: [health]
-      description: "Rate limit: 60 requests per 60 s per client (bucket health)."
+      description: "204 with an empty body, no auth, no database access (the app's reachability probe). Rate limit: 120 requests per 60 s per client (bucket health_live)."
       x-routes-line: 16
+      x-rate-limit: "120,60,health_live"
+      security: []
+      responses:
+        '204':
+          description: Alive, no content
+        '429': {$ref: '#/components/responses/Error'}
+  /api/v1/health/status:
+    get:
+      operationId: health_index
+      summary: "Health status (one DB round trip)"
+      tags: [health]
+      description: "200 {status:ok} or 503 {status:degraded}; for uptime monitors (moved from /health). Rate limit: 60 requests per 60 s per client (bucket health)."
+      x-routes-line: 17
       x-rate-limit: "60,60,health"
       security: []
       responses:
         '200':
-          description: Success envelope
+          description: Success
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
+        '503':
+          description: Database unreachable
         '429': {$ref: '#/components/responses/Error'}
-        '500': {$ref: '#/components/responses/Error'}
   /api/v1/app-config:
     get:
       operationId: appConfig_index

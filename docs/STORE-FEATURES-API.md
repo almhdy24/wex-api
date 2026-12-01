@@ -10,7 +10,8 @@ All errors use `{error:{code,message,fields,request_id}}`. Amounts are whole SDG
 | POST `/cart/quote` | public | optional `coupon_code` -> `coupon:{valid,code,type,discount_sdg,message}` and `coupon_discount_sdg`; the per-user limit is only enforced at order time (anonymous) |
 | POST `/orders` | customer | optional `coupon_code`, `customer_notes` (sanitised, max 500), `Idempotency-Key` header (8-64 chars `[A-Za-z0-9_-]`, unique per user; replay returns the original order) |
 | GET `/app-config` | public | cacheable (60 s, ETag); no secrets |
-| GET `/health` | public | `{status:"ok"}` or 503 `{status:"degraded"}`; one DB round trip |
+| GET `/health` | public | 204, empty body, no DB access (app probe) |
+| GET `/health/status` | public | `{status:"ok"}` or 503 `{status:"degraded"}`; one DB round trip |
 | GET/POST/PATCH/DELETE `/admin/coupons[/{id}]` | admin | code unique, normalised to upper case; delete refused (409) once redeemed: deactivate instead |
 
 ## Coupon money rules
