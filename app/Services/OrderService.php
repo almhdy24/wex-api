@@ -1199,6 +1199,10 @@ class OrderService
         $this->refreshExpiry($order);
 
         $fromStatus = $order->status;
+        // Confirming an order that is already confirmed (the approval was just done) changes nothing.
+        if ($fromStatus === Wex::ORDER_STATUS_CONFIRMED && $newStatus === Wex::ORDER_STATUS_CONFIRMED) {
+            return $this->getOrder($orderNumber, null, true);
+        }
         OrderStateMachine::assertCanTransition($fromStatus, $newStatus);
         OrderStateMachine::assertMatchesDeliveryType((string) $order->delivery_type, $newStatus);
 

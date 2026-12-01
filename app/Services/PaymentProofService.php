@@ -353,6 +353,12 @@ class PaymentProofService
             throw new NotFoundException('إشعار التحويل غير موجود.');
         }
 
+        // Approving twice (double tap, retry after a timeout, two staff) is one approval: answer with the
+        // current order and write no second event, notification or audit row.
+        if ($action === 'approve' && $proof->status === Wex::PROOF_STATUS_APPROVED) {
+            return $this->orderService->getOrder($orderNumber, null, true);
+        }
+
         if ($proof->status !== Wex::PROOF_STATUS_PENDING) {
             throw new ConflictException('تمت مراجعة هذا الإشعار مسبقاً.');
         }

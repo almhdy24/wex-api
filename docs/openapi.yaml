@@ -2500,7 +2500,7 @@ paths:
       operationId: adminPaymentAdmin_review
       summary: "Review receipt screenshot: approve (confirms order) or reject (returns to pending or expires)"
       tags: [admin-orders]
-      description: "Roles: admin,staff."
+      description: "Roles: admin,staff. Approve is idempotent: approving a proof that is already approved returns 200 with the current order and writes no second timeline event, notification or audit row. PATCH status=confirmed on an already confirmed order is the same no-op."
       x-routes-line: 165
       security:
         - bearerAuth: []
