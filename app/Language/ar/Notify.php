@@ -11,7 +11,7 @@ return [
     'rejectReason'      => [
         'unclear_receipt'   => 'صورة الإشعار غير واضحة، يرجى رفع صورة أوضح.',
         'amount_mismatch'   => 'المبلغ الظاهر في الإشعار لا يطابق مبلغ الطلب.',
-        'wrong_account'     => 'التحويل لم يتم إلى الحساب المعتمد لدى المتجر.',
+        'wrong_account'     => 'التحويل لم يتم إلى حساب المتجر المذكور في صفحة الطلب.',
         'duplicate_receipt' => 'هذا الإشعار مكرر وقد سبق تقديمه.',
     ],
     'rejectReasonRequired' => 'اختر سبب رفض الإشعار.',
@@ -21,7 +21,7 @@ return [
     'reviewActionInvalid'  => 'اختر قبول الإشعار أو رفضه.',
 
     // Text the customer will read.
-    'referenceCurrencyText' => 'لا تذكر العملة المرجعية أو سعر الصرف في نص يراه العميل.',
+    'referenceCurrencyText' => 'اكتب هذا النص دون ذكر عملة أخرى أو سعر صرف.',
 
     // Staff notes on an order.
     'noteRequired'         => 'اكتب الملاحظة.',
