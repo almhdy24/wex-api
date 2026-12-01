@@ -218,7 +218,7 @@ class DevSeeder extends Seeder
                 'status'          => Wex::ORDER_STATUS_PENDING_PAYMENT,
                 'delivery_type'   => 'delivery',
                 'shipping_zone_id'=> 1,
-                'delivery_address'=> 'أم درمان - الشهداء، جوار مول الواحة',
+                'delivery_address'=> 'أم درمان - الشهداء، جوار مول أمدرمان',
                 'delivery_phone'  => '+249912345679',
                 'customer_note'   => 'يرجى الاتصال قبل التحرك للتوصيل',
                 'lock_expires_at' => gmdate('Y-m-d H:i:s', $nowTs + 3600 * 2),

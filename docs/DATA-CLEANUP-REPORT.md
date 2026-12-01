@@ -119,3 +119,7 @@ every product returned by SQL 3.3, specifically `8th Gem`, `Core i5400 HP`, `256
 2. Decide the store address (section 2) and set `shop_address` in Admin > Settings.
 3. Fix the three typo products by hand in Admin (the correct model/generation/capacity must come from the device).
 4. Run `php spark notifications:audit` on the server (counts and ids only) and review any leak it lists (section 3.1, last query).
+
+
+## Store address (owner decision 2026-12-01)
+The owner chose the mall name **مول أمدرمان** (not مول الواحة). Fixed: the dev seed address and the glossary entry. The live `shop_address` setting is the source of truth for every page: set it in Admin > Settings to the full address (mall, area, city). Older docs/mockups that mention مول الواحة are historical.
