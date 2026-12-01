@@ -6,6 +6,7 @@ namespace App\Validation\Order;
 
 use App\Enums\TransferRejectReason;
 use App\Libraries\BannedPhrases;
+use App\Libraries\ReferenceCurrencyWords;
 use App\Validation\Store\StoreRequest;
 
 /**
@@ -32,6 +33,9 @@ final class ReviewProofRequest extends StoreRequest
             $raw = $body['note'] ?? null;
             if (is_string($raw) && trim($raw) !== '') {
                 $note = self::cleanText($raw, 500, true);
+                if (($bad = ReferenceCurrencyWords::check($note)) !== null) {
+                    $this->errors['note'] = $bad;
+                }
             }
         }
 
@@ -53,7 +57,7 @@ final class ReviewProofRequest extends StoreRequest
                     $this->errors['reason_text'] = lang('Notify.rejectTextTooLong', ['max' => TransferRejectReason::TEXT_MAX]);
                 } elseif ($text === '') {
                     $text = null;
-                } elseif (($banned = BannedPhrases::check($text)) !== null) {
+                } elseif (($banned = BannedPhrases::check($text) ?? ReferenceCurrencyWords::check($text)) !== null) {
                     $this->errors['reason_text'] = $banned;
                 }
             }

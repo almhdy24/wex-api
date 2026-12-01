@@ -2339,7 +2339,7 @@ paths:
       operationId: adminOrderAdmin_updateStatus
       summary: "Transition order status (confirmed, ready_for_pickup, out_for_delivery, completed, cancelled)"
       tags: [admin-orders]
-      description: "Roles: admin,staff."
+      description: "Roles: admin,staff. note and cancelled_reason are read by the customer on the order timeline, so text naming the reference currency or the exchange rate (AED, USD, dirham, درهم, دولار, سعر الصرف) -> 422 on that field. The same screen applies to note and reason_text of the proof review route."
       x-routes-line: 161
       security:
         - bearerAuth: []

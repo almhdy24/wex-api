@@ -20,6 +20,9 @@ return [
     'rejectTextTooLong'    => 'نص السبب يجب ألا يزيد على {max} حرفاً.',
     'reviewActionInvalid'  => 'اختر قبول الإشعار أو رفضه.',
 
+    // Text the customer will read.
+    'referenceCurrencyText' => 'لا تذكر العملة المرجعية أو سعر الصرف في نص يراه العميل.',
+
     // Staff notes on an order.
     'noteRequired'         => 'اكتب الملاحظة.',
     'noteTooLong'          => 'الملاحظة يجب ألا تزيد على {max} حرف.',

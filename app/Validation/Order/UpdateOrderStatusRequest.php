@@ -32,6 +32,9 @@ final class UpdateOrderStatusRequest extends StoreRequest
                 return null;
             }
             $clean = self::cleanText((string) $v, $max, $multi);
+            if (in_array($k, ['note', 'cancelled_reason'], true) && ($bad = \App\Libraries\ReferenceCurrencyWords::check($clean)) !== null) {
+                $this->errors[$k] = $bad; // the customer reads both on the order timeline
+            }
 
             return $clean === '' ? null : $clean;
         };
