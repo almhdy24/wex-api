@@ -128,6 +128,7 @@ class DashboardController extends BaseApiController
         $data = [
             'orders_by_status'          => $statusCounts,
             'pending_reviews_count'     => $pendingReviewsCount,
+            'pending_transfers'         => $this->orders->countPendingTransfers(),
             'inconsistent_orders_count' => $inconsistencyCount,
             'integrity_warning'         => $inconsistencyCount > 0 ? "توجد طلبات بحالة غير متسقة ({$inconsistencyCount})" : null,
             'today_orders'              => [

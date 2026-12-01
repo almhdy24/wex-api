@@ -2160,7 +2160,7 @@ paths:
       operationId: adminDashboard_index
       summary: "Summarizes orders by status, pending receipt reviews, today's revenue,"
       tags: [admin-dashboard]
-      description: "Roles: admin,staff. The exchange_rate object is present for admin only; it is omitted for staff."
+      description: "Roles: admin,staff. The exchange_rate object is present for admin only; it is omitted for staff. data.pending_transfers (integer) = orders in payment_review that have a pending transfer proof, one count per order; use it for the notification bell and the payments badge. data.pending_reviews_count is the older count of pending proof rows."
       x-routes-line: 153
       security:
         - bearerAuth: []
