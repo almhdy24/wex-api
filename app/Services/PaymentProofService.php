@@ -158,11 +158,11 @@ class PaymentProofService
             // Add structured timeline event
             if ($isReplacement) {
                 $fromStatus = Wex::ORDER_STATUS_PAYMENT_REVIEW;
-                $eventType  = 'payment_proof_replaced';
+                $eventType  = \App\Libraries\OrderEventTypes::STORED_PAYMENT_PROOF_REPLACED;
                 $note       = 'قام العميل بتحديث إشعار التحويل واستبدال الإشعار السابق للمراجعة';
             } else {
                 $fromStatus = Wex::ORDER_STATUS_PENDING_PAYMENT;
-                $eventType  = 'payment_proof_uploaded';
+                $eventType  = \App\Libraries\OrderEventTypes::STORED_PAYMENT_PROOF_UPLOADED;
                 $note       = 'قام العميل برفع إشعار التحويل البنكي للمراجعة';
             }
 
@@ -406,7 +406,7 @@ class PaymentProofService
                     'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                     'to_status'     => Wex::ORDER_STATUS_CONFIRMED,
                     'actor_user_id' => $reviewerUserId,
-                    'event_type'    => 'payment_approved',
+                    'event_type'    => \App\Libraries\OrderEventTypes::STORED_PAYMENT_APPROVED,
                     'meta'          => json_encode($eventMeta),
                     'note'          => $eventNote,
                     'created_at'    => $nowStr,
@@ -435,7 +435,7 @@ class PaymentProofService
                         'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                         'to_status'     => Wex::ORDER_STATUS_PENDING_PAYMENT,
                         'actor_user_id' => $reviewerUserId,
-                        'event_type'    => 'payment_rejected',
+                        'event_type'    => \App\Libraries\OrderEventTypes::STORED_PAYMENT_REJECTED,
                         'meta'          => json_encode($eventMeta),
                         'note'          => $eventNote,
                         'created_at'    => $nowStr,
@@ -457,7 +457,7 @@ class PaymentProofService
                         'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                         'to_status'     => Wex::ORDER_STATUS_EXPIRED,
                         'actor_user_id' => $reviewerUserId,
-                        'event_type'    => 'payment_rejected',
+                        'event_type'    => \App\Libraries\OrderEventTypes::STORED_PAYMENT_REJECTED,
                         'meta'          => json_encode($eventMeta),
                         'note'          => $eventNote,
                         'created_at'    => $nowStr,

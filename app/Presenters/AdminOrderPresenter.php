@@ -49,6 +49,8 @@ class AdminOrderPresenter
                 'status_text' => (string) ($eArr['status_text'] ?? ''),
                 'type'        => (string) ($eArr['type'] ?? $eArr['event_type'] ?? 'status_changed'),
                 'event_type'  => (string) ($eArr['event_type'] ?? $eArr['type'] ?? 'status_changed'),
+                'actor_type'  => (string) ($eArr['actor_type'] ?? 'system'),
+                'actor_name'  => $eArr['actor_name'] ?? null,
                 'meta'        => $meta,
                 'note'        => (string) ($eArr['note'] ?? ''),
                 'created_at'  => $eArr['created_at'] ?? null,

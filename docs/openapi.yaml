@@ -2316,7 +2316,7 @@ paths:
       operationId: adminOrderAdmin_show
       summary: "View detailed order data including audit trail, proofs, and customer info"
       tags: [admin-orders]
-      description: "Roles: admin,staff."
+      description: "Roles: admin,staff. Each `timeline` event: {id, from_status, to_status, status_text, type, event_type, actor_type, actor_name, meta, note, created_at}. `type` is the canonical event type (order_created, price_locked, lock_extended, transfer_uploaded, transfer_approved, transfer_rejected, preparing, ready_for_pickup, out_for_delivery, courier_assigned, delivered, cancelled, expired, order_reset, note_added, status_changed; list in app/Libraries/OrderEventTypes.php); `event_type` is the stored legacy name. `actor_type` is customer|system|staff; `actor_name` is the staff member's name, null for customer and system. `created_at` is ISO 8601 UTC. The customer order endpoints keep `type` = the stored name and carry no actor fields."
       x-routes-line: 160
       security:
         - bearerAuth: []

@@ -372,7 +372,7 @@ class IntegrityService
                 'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                 'to_status'     => $targetStatus,
                 'actor_user_id' => null,
-                'event_type'    => $expired ? 'orphan_order_expired' : 'orphan_order_reset',
+                'event_type'    => $expired ? \App\Libraries\OrderEventTypes::STORED_ORPHAN_ORDER_EXPIRED : \App\Libraries\OrderEventTypes::STORED_ORPHAN_ORDER_RESET,
                 'meta'          => json_encode(['repaired_by' => 'integrity_repair']),
                 'note'          => $expired
                     ? 'إلغاء الطلب لانتهاء مهلة تثبيت السعر بدون إشعار تحويل'

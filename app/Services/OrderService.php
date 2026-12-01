@@ -11,6 +11,7 @@ use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationFailedException;
 use App\Libraries\PhoneValidator;
+use App\Libraries\OrderEventTypes;
 use App\Models\OrderEventModel;
 use App\Models\OrderItemModel;
 use App\Models\OrderModel;
@@ -353,7 +354,7 @@ class OrderService
                 'from_status'   => null,
                 'to_status'     => Wex::ORDER_STATUS_PENDING_PAYMENT,
                 'actor_user_id' => $userId,
-                'event_type'    => 'order_created',
+                'event_type'    => \App\Libraries\OrderEventTypes::STORED_ORDER_CREATED,
                 'meta'          => json_encode($eventMeta),
                 'note'          => 'تم إنشاء الطلب وتثبيت السعر لمدة ' . \App\Libraries\ArabicDuration::hours($lockHours),
                 'created_at'    => gmdate('Y-m-d H:i:s', $nowTime),
@@ -478,7 +479,7 @@ class OrderService
                     'from_status'   => Wex::ORDER_STATUS_PENDING_PAYMENT,
                     'to_status'     => Wex::ORDER_STATUS_EXPIRED,
                     'actor_user_id' => null, // system
-                    'event_type'    => 'order_expired',
+                    'event_type'    => \App\Libraries\OrderEventTypes::STORED_ORDER_EXPIRED,
                     'meta'          => json_encode(['reason' => 'lock_expired']),
                     'note'          => 'انتهت فترة تثبيت السعر المحددة للطلب وتم إلغاء التثبيت وإعادة المنتجات إلى المخزون.',
                     'created_at'    => $nowStr,
@@ -728,22 +729,42 @@ class OrderService
             ->orderBy('id', 'ASC')
             ->findAll();
 
-        $formattedEvents = array_map(function (OrderEvent $e) {
+        // Admin timeline: who acted (staff name, never a customer's) and the canonical type.
+        $actors = [];
+        if ($isAdminOrStaff) {
+            $actorIds = array_values(array_unique(array_filter(array_map(static fn (OrderEvent $e) => $e->actor_user_id, $events))));
+            if ($actorIds !== []) {
+                foreach ($this->users->select('id, name, role')->whereIn('id', $actorIds)->findAll() as $a) {
+                    $actors[(int) $a->id] = $a;
+                }
+            }
+        }
+
+        $formattedEvents = array_map(function (OrderEvent $e) use ($isAdminOrStaff, $actors) {
             $metaData = null;
             if (!empty($e->meta)) {
                 $metaData = is_string($e->meta) ? json_decode($e->meta, true) : $e->meta;
             }
-            return [
+            $stored = (string) ($e->event_type ?: OrderEventTypes::STORED_STATUS_CHANGED);
+            $row = [
                 'id'          => (int) $e->id,
                 'from_status' => $e->from_status,
                 'to_status'   => $e->to_status,
                 'status_text' => OrderStateMachine::getStatusLabel($e->to_status),
-                'type'        => (string) ($e->event_type ?: 'status_changed'),
-                'event_type'  => (string) ($e->event_type ?: 'status_changed'),
+                'type'        => $stored,
+                'event_type'  => $stored,
                 'meta'        => $metaData,
                 'note'        => (string) $e->note,
                 'created_at'  => $e->created_at ? gmdate('Y-m-d\TH:i:s\Z', strtotime($e->created_at)) : null,
             ];
+            if ($isAdminOrStaff) {
+                $actor            = $e->actor_user_id ? ($actors[(int) $e->actor_user_id] ?? null) : null;
+                $row['type']       = OrderEventTypes::canonical($stored, (string) $e->to_status);
+                $row['actor_type'] = OrderEventTypes::actorType($actor?->role, $actor !== null);
+                $row['actor_name'] = $row['actor_type'] === 'staff' ? ((string) $actor->name !== '' ? (string) $actor->name : null) : null;
+            }
+
+            return $row;
         }, $events);
 
         // Fetch payment proofs
@@ -1245,7 +1266,7 @@ class OrderService
                 'from_status'   => $fromStatus,
                 'to_status'     => $newStatus,
                 'actor_user_id' => $actorUserId,
-                'event_type'    => 'status_changed',
+                'event_type'    => \App\Libraries\OrderEventTypes::STORED_STATUS_CHANGED,
                 'meta'          => json_encode($eventMeta),
                 'note'          => $eventNote,
                 'created_at'    => $nowStr,
@@ -1405,7 +1426,7 @@ class OrderService
             'from_status'   => $order->status,
             'to_status'     => $order->status,
             'actor_user_id' => $actorUserId,
-            'event_type'    => 'lock_extended',
+            'event_type'    => \App\Libraries\OrderEventTypes::STORED_LOCK_EXTENDED,
             'meta'          => json_encode($eventMeta),
             'note'          => 'تم تمديد تثبيت السعر لمدة ' . \App\Libraries\ArabicDuration::hours($extraHours),
             'created_at'    => gmdate('Y-m-d H:i:s'),
@@ -1476,7 +1497,7 @@ class OrderService
             'from_status'   => $order->status,
             'to_status'     => $order->status,
             'actor_user_id' => $actorUserId,
-            'event_type'    => 'internal_note',
+            'event_type'    => \App\Libraries\OrderEventTypes::STORED_INTERNAL_NOTE,
             'note'          => $text,
             'created_at'    => gmdate('Y-m-d H:i:s'),
         ]));
@@ -1521,7 +1542,7 @@ class OrderService
                     'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                     'to_status'     => $newStatus,
                     'actor_user_id' => $actorUserId,
-                    'event_type'    => 'orphan_order_reset',
+                    'event_type'    => \App\Libraries\OrderEventTypes::STORED_ORPHAN_ORDER_RESET,
                     'meta'          => json_encode(['reason' => 'zero_proofs_in_review']),
                     'note'          => 'إعادة الطلب إلى حالة «في انتظار التحويل البنكي» لعدم وجود إشعار مرفوع',
                     'created_at'    => $nowStr,
@@ -1537,7 +1558,7 @@ class OrderService
                     'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                     'to_status'     => $newStatus,
                     'actor_user_id' => $actorUserId,
-                    'event_type'    => 'orphan_order_expired',
+                    'event_type'    => \App\Libraries\OrderEventTypes::STORED_ORPHAN_ORDER_EXPIRED,
                     'meta'          => json_encode(['reason' => 'lock_expired_without_proof']),
                     'note'          => 'إلغاء الطلب لانتهاء مهلة تثبيت السعر بدون إشعار تحويل',
                     'created_at'    => $nowStr,
