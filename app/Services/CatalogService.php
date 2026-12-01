@@ -315,10 +315,9 @@ class CatalogService
         foreach ($this->productModel->where('is_active', 1)->whereIn('id', $ids)->findAll() as $p) {
             $found[(int) $p->id] = $p;
         }
-        if (count($found) !== count($ids)) {
-            throw new NotFoundException(lang('Catalog.q_ids_missing'));
-        }
-        $ordered = array_map(static fn ($id) => $found[$id], $ids);
+        // Deleted, inactive or draft ids are dropped silently (the request order of the rest is kept): the client
+        // compares what is still on sale instead of failing the whole table.
+        $ordered = array_values(array_map(static fn ($id) => $found[$id], array_values(array_filter($ids, static fn ($id) => isset($found[$id])))));
         $items = PublicProductPresenter::presentCollection($this->products->formatList($ordered));
 
         $brandIds = array_values(array_unique(array_filter(array_map(static fn ($p) => (int) $p->brand_id, $ordered))));

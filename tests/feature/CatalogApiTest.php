@@ -262,7 +262,9 @@ final class CatalogApiTest extends CIUnitTestCase
         $this->assertSame(422, $this->get2('/api/v1/products/compare?ids=1')['status']);
         $this->assertSame(422, $this->get2('/api/v1/products/compare?ids=1,2,3,4')['status']);
         $this->assertSame(422, $this->get2('/api/v1/products/compare?ids=1,x')['status']);
-        $this->assertSame(404, $this->get2('/api/v1/products/compare?ids=' . $ids[0] . ',999999')['status']);
+        $dropped = $this->get2('/api/v1/products/compare?ids=' . $ids[0] . ',999999,' . $ids[1]); // a deleted id is dropped silently
+        $this->assertSame(200, $dropped['status']);
+        $this->assertSame([$ids[0], $ids[1]], array_map(static fn ($p) => $p['id'], $dropped['body']['data']['products']));
     }
 
     public function testCompareMissingValueIsNullNotDifferentFromItself(): void

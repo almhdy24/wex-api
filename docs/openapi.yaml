@@ -1838,7 +1838,7 @@ paths:
       operationId: product_compare
       summary: "Compare (product)"
       tags: [products]
-      description: "Rate limit: 120 requests per 60 s per client (bucket catalog_compare)."
+      description: "Public, no auth. 2 to 3 distinct positive integer ids, otherwise 422 (error.fields.ids). Deleted, inactive or draft ids are dropped silently (200 with the remaining products, possibly none; the request order is kept, row cells follow the remaining products). Never exposes the reference price or rate. Rate limit: 120 requests per 60 s per client (bucket catalog_compare)."
       x-routes-line: 123
       x-rate-limit: "120,60,catalog_compare"
       security: []
