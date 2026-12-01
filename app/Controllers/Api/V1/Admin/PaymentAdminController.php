@@ -3,7 +3,7 @@
 namespace App\Controllers\Api\V1\Admin;
 
 use App\Controllers\Api\V1\BaseApiController;
-use App\Exceptions\ValidationFailedException;
+use App\Validation\Order\ReviewProofRequest;
 use App\Presenters\AdminOrderPresenter;
 use App\Services\PaymentProofService;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -26,26 +26,23 @@ class PaymentAdminController extends BaseApiController
      * POST /api/v1/admin/orders/{order_number}/proofs/{id}/review
      *
      * Review receipt screenshot: approve (confirms order) or reject (returns to pending or expires).
+     * reject needs reason_code (unclear_receipt|amount_mismatch|wrong_account|duplicate_receipt|other) and, for other, reason_text.
      */
     public function review(string $orderNumber, int $proofId): ResponseInterface
     {
-        $payload = $this->request->getJSON(true) ?? $this->request->getPost();
-        if (!is_array($payload) || empty($payload['action'])) {
-            throw new ValidationFailedException('إجراء المراجعة مطلوب.', [
-                'action' => 'يرجى تحديد الإجراء (approve أو reject).',
-            ]);
-        }
-
-        $action = trim((string) $payload['action']);
-        $note   = isset($payload['note']) ? trim((string) $payload['note']) : null;
+        $raw = $this->request->getJSON(true) ?? $this->request->getPost();
+        $in  = ReviewProofRequest::validated(is_array($raw) ? $raw : []);
         $user   = $this->currentUser();
+        $action = $in['action'];
 
         $result = $this->proofService->reviewProof(
             orderNumber: $orderNumber,
             proofId: $proofId,
             action: $action,
-            note: $note,
-            reviewerUserId: (int) $user->id
+            note: $in['note'],
+            reviewerUserId: (int) $user->id,
+            reasonCode: $in['reason_code'],
+            reasonText: $in['reason_text']
         );
 
         $msg = ($action === 'approve')

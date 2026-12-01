@@ -9,6 +9,7 @@ use App\Exceptions\ConflictException;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationFailedException;
+use App\Enums\TransferRejectReason;
 use App\Models\OrderEventModel;
 use App\Models\OrderModel;
 use App\Models\PaymentProofModel;
@@ -331,12 +332,30 @@ class PaymentProofService
         int $proofId,
         string $action,
         ?string $note,
-        int $reviewerUserId
+        int $reviewerUserId,
+        ?string $reasonCode = null,
+        ?string $reasonText = null
     ): array {
         if (!in_array($action, ['approve', 'reject'], true)) {
             throw new ValidationFailedException('إجراء المراجعة غير صحيح. اختر القبول أو الرفض.', [
                 'action' => 'الإجراء المطلوب غير صالح.',
             ]);
+        }
+
+        // A rejection always carries a reason: the customer is told what to fix.
+        $reason     = null;
+        $reasonLine = null;
+        if ($action === 'reject') {
+            $reason = $reasonCode !== null ? TransferRejectReason::tryFrom($reasonCode) : null;
+            if ($reason === null) {
+                throw new ValidationFailedException(['reason_code' => lang('Notify.rejectReasonRequired')]);
+            }
+            $reasonText = $reasonText !== null ? trim($reasonText) : null;
+            if ($reason === TransferRejectReason::Other && ($reasonText === null || $reasonText === '')) {
+                throw new ValidationFailedException(['reason_text' => lang('Notify.rejectTextRequired')]);
+            }
+            $reasonLine = $reason === TransferRejectReason::Other ? $reasonText : $reason->sentence();
+            $note       = $reasonLine;
         }
 
         $order = $this->orders->where('order_number', $orderNumber)->first();
@@ -356,6 +375,10 @@ class PaymentProofService
         // Approving twice (double tap, retry after a timeout, two staff) is one approval: answer with the
         // current order and write no second event, notification or audit row.
         if ($action === 'approve' && $proof->status === Wex::PROOF_STATUS_APPROVED) {
+            return $this->orderService->getOrder($orderNumber, null, true);
+        }
+        // Same for a repeated rejection (whatever reason it carries): the first one stands.
+        if ($action === 'reject' && $proof->status === Wex::PROOF_STATUS_REJECTED) {
             return $this->orderService->getOrder($orderNumber, null, true);
         }
 
@@ -425,6 +448,8 @@ class PaymentProofService
                 $eventMeta = [
                     'proof_id'    => (int) $proof->id,
                     'review_note' => $reviewNote,
+                    'reason_code' => $reason?->value,
+                    'reason_text' => $reasonText,
                 ];
 
                 if ($nowTime <= $lockExpiresTime) {
@@ -482,6 +507,7 @@ class PaymentProofService
                 'order_number' => $orderNumber,
                 'proof_id'     => (int) $proof->id,
                 'note'         => $reviewNote,
+                'reason_code'  => $reason?->value,
             ]);
         } catch (\Throwable $e) {
             log_message('error', 'Audit log write failed for proof review: {msg}', ['msg' => $e->getMessage()]);
@@ -511,24 +537,22 @@ class PaymentProofService
                     ]
                 );
             } else {
-                $pushTpl = \Config\PushTemplates::render('payment_rejected', ['order_number' => $orderNumber]);
+                $body = lang('Notify.transferRejected', ['order_number' => $orderNumber, 'reason' => (string) $reasonLine]);
                 $this->notificationService->notify(
                     userId: (int) $order->user_id,
                     type: 'payment_rejected',
                     title: 'تعذر تأكيد إشعار التحويل البنكي',
-                    body: "تم رفض إشعار التحويل للطلب رقم {$orderNumber}." . ($reviewNote ? " السبب: {$reviewNote}" : ''),
+                    body: $body,
                     orderId: (int) $order->id,
                     emailTemplate: 'payment_rejected',
                     emailPayload: [
                         'order_number' => $orderNumber,
-                        'reason'       => $reviewNote,
+                        'reason'       => $reasonLine,
                     ],
                     pushOptions: [
                         'order_number'  => $orderNumber,
                         'url'           => "/orders/{$orderNumber}",
                         'actor_user_id' => $reviewerUserId,
-                        'push_title'    => $pushTpl['title'],
-                        'push_body'     => $pushTpl['body'],
                     ]
                 );
             }

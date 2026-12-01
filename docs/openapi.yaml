@@ -2500,7 +2500,7 @@ paths:
       operationId: adminPaymentAdmin_review
       summary: "Review receipt screenshot: approve (confirms order) or reject (returns to pending or expires)"
       tags: [admin-orders]
-      description: "Roles: admin,staff. Approve is idempotent: approving a proof that is already approved returns 200 with the current order and writes no second timeline event, notification or audit row. PATCH status=confirmed on an already confirmed order is the same no-op."
+      description: "Roles: admin,staff. Approve is idempotent: approving a proof that is already approved returns 200 with the current order and writes no second timeline event, notification or audit row. Reject needs reason_code (reason_text for `other`) and is idempotent the same way (a repeat, with any reason, returns 200 with the current order). A reject stores the reason in the timeline event meta (reason_code, reason_text) and note, sets proofs[].review_note to the Arabic reason sentence, and sends the customer a payment_rejected notification whose body states that sentence (push data: type, order_number, notification_id only). PATCH status=confirmed on an already confirmed order is the same no-op."
       x-routes-line: 165
       security:
         - bearerAuth: []
@@ -2508,10 +2508,17 @@ paths:
         - {name: orderNumber, in: path, required: true, schema: {type: string}}
         - {name: id, in: path, required: true, schema: {type: integer}}
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
-            schema: {type: object, additionalProperties: true}
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: {type: string, enum: [approve, reject]}
+                note: {type: string, maxLength: 500, description: "approve only: optional staff note"}
+                reason_code: {type: string, enum: [unclear_receipt, amount_mismatch, wrong_account, duplicate_receipt, other], description: "required when action=reject; missing or unknown -> 422 fields.reason_code"}
+                reason_text: {type: string, maxLength: 300, description: "required when reason_code=other (422 fields.reason_text); optional otherwise; one line, no marketing phrases"}
       responses:
         '200':
           description: Success envelope
