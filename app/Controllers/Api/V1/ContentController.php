@@ -16,14 +16,6 @@ class ContentController extends BaseApiController
     }
 
     /**
-     * GET /api/v1/hero-slides or /api/v1/content/hero-slides
-     */
-    public function heroSlides(): ResponseInterface
-    {
-        return $this->respondSuccess($this->service->publicHeroSlides());
-    }
-
-    /**
      * GET /api/v1/home-sections or /api/v1/content/home-sections
      */
     public function homeSections(): ResponseInterface

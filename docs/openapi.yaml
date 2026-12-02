@@ -1993,22 +1993,6 @@ paths:
         '400': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
-  /api/v1/hero-slides:
-    get:
-      operationId: content_heroSlides
-      summary: "Hero Slides (content)"
-      tags: [hero-slides]
-      x-routes-line: 136
-      security: []
-      responses:
-        '200':
-          description: Success envelope
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
-        '429': {$ref: '#/components/responses/Error'}
-        '500': {$ref: '#/components/responses/Error'}
   /api/v1/home-sections:
     get:
       operationId: content_homeSections
@@ -2123,22 +2107,6 @@ paths:
       responses:
         '200':
           description: Success envelope (ETag, 304)
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
-        '429': {$ref: '#/components/responses/Error'}
-        '500': {$ref: '#/components/responses/Error'}
-  /api/v1/content/hero-slides:
-    get:
-      operationId: content_heroSlides_2
-      summary: "Hero Slides (content)"
-      tags: [content]
-      x-routes-line: 143
-      security: []
-      responses:
-        '200':
-          description: Success envelope
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Envelope'}
@@ -3000,185 +2968,6 @@ paths:
       tags: [admin-recent-purchases]
       description: "Roles: admin,staff."
       x-routes-line: 187
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema: {type: object, additionalProperties: true}
-      responses:
-        '200':
-          description: Success envelope
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
-        '401': {$ref: '#/components/responses/Error'}
-        '403': {$ref: '#/components/responses/Error'}
-        '404': {$ref: '#/components/responses/Error'}
-        '422': {$ref: '#/components/responses/Error'}
-        '429': {$ref: '#/components/responses/Error'}
-        '500': {$ref: '#/components/responses/Error'}
-  /api/v1/admin/hero-slides:
-    get:
-      operationId: adminHeroSlideAdmin_index
-      summary: "List hero slide"
-      tags: [admin-hero-slides]
-      description: "Roles: admin,staff."
-      x-routes-line: 190
-      security:
-        - bearerAuth: []
-      parameters:
-        - {name: page, in: query, schema: {type: integer}}
-        - {name: per_page, in: query, schema: {type: integer}}
-      responses:
-        '200':
-          description: Success envelope
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
-        '401': {$ref: '#/components/responses/Error'}
-        '403': {$ref: '#/components/responses/Error'}
-        '429': {$ref: '#/components/responses/Error'}
-        '500': {$ref: '#/components/responses/Error'}
-    post:
-      operationId: adminHeroSlideAdmin_create
-      summary: "Create hero slide"
-      tags: [admin-hero-slides]
-      description: "Roles: admin,staff."
-      x-routes-line: 191
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema: {type: object, additionalProperties: true}
-      responses:
-        '201':
-          description: Success envelope
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
-        '401': {$ref: '#/components/responses/Error'}
-        '403': {$ref: '#/components/responses/Error'}
-        '404': {$ref: '#/components/responses/Error'}
-        '422': {$ref: '#/components/responses/Error'}
-        '429': {$ref: '#/components/responses/Error'}
-        '500': {$ref: '#/components/responses/Error'}
-  /api/v1/admin/hero-slides/{id}:
-    get:
-      operationId: adminHeroSlideAdmin_show
-      summary: "Get hero slide"
-      tags: [admin-hero-slides]
-      description: "Roles: admin,staff."
-      x-routes-line: 192
-      security:
-        - bearerAuth: []
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer}}
-      responses:
-        '200':
-          description: Success envelope
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
-        '401': {$ref: '#/components/responses/Error'}
-        '403': {$ref: '#/components/responses/Error'}
-        '404': {$ref: '#/components/responses/Error'}
-        '429': {$ref: '#/components/responses/Error'}
-        '500': {$ref: '#/components/responses/Error'}
-    patch:
-      operationId: adminHeroSlideAdmin_update
-      summary: "Update hero slide"
-      tags: [admin-hero-slides]
-      description: "Roles: admin,staff."
-      x-routes-line: 193
-      security:
-        - bearerAuth: []
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer}}
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema: {type: object, additionalProperties: true}
-      responses:
-        '200':
-          description: Success envelope
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
-        '401': {$ref: '#/components/responses/Error'}
-        '403': {$ref: '#/components/responses/Error'}
-        '404': {$ref: '#/components/responses/Error'}
-        '422': {$ref: '#/components/responses/Error'}
-        '429': {$ref: '#/components/responses/Error'}
-        '500': {$ref: '#/components/responses/Error'}
-    delete:
-      operationId: adminHeroSlideAdmin_delete
-      summary: "Delete hero slide"
-      tags: [admin-hero-slides]
-      description: "Roles: admin,staff."
-      x-routes-line: 194
-      security:
-        - bearerAuth: []
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer}}
-      responses:
-        '200':
-          description: Success envelope
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
-        '401': {$ref: '#/components/responses/Error'}
-        '403': {$ref: '#/components/responses/Error'}
-        '404': {$ref: '#/components/responses/Error'}
-        '422': {$ref: '#/components/responses/Error'}
-        '429': {$ref: '#/components/responses/Error'}
-        '500': {$ref: '#/components/responses/Error'}
-  /api/v1/admin/hero-slides/{id}/toggle:
-    patch:
-      operationId: adminHeroSlideAdmin_toggle
-      summary: "Toggle active state of hero slide"
-      tags: [admin-hero-slides]
-      description: "Roles: admin,staff."
-      x-routes-line: 195
-      security:
-        - bearerAuth: []
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer}}
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema: {type: object, additionalProperties: true}
-      responses:
-        '200':
-          description: Success envelope
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
-        '401': {$ref: '#/components/responses/Error'}
-        '403': {$ref: '#/components/responses/Error'}
-        '404': {$ref: '#/components/responses/Error'}
-        '422': {$ref: '#/components/responses/Error'}
-        '429': {$ref: '#/components/responses/Error'}
-        '500': {$ref: '#/components/responses/Error'}
-  /api/v1/admin/hero-slides/reorder:
-    post:
-      operationId: adminHeroSlideAdmin_reorder
-      summary: "Reorder hero slide"
-      tags: [admin-hero-slides]
-      description: "Roles: admin,staff."
-      x-routes-line: 196
       security:
         - bearerAuth: []
       requestBody:
@@ -5487,7 +5276,7 @@ paths:
   /api/v1/admin/media/{id}/usage:
     get:
       operationId: adminMedia_usage
-      summary: "Where an asset is used (product, hero_slide, promotion, announcement, brand, page)"
+      summary: "Where an asset is used (product, promotion, announcement, brand, page)"
       tags: [admin-media]
       description: "Roles: admin,staff."
       x-routes-line: 300

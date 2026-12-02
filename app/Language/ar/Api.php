@@ -106,11 +106,6 @@ return [
     'announcement_toggled'     => 'تم تغيير حالة تفعيل الإعلان بنجاح',
 
     // Content Management
-    'hero_slide_created'       => 'تم إنشاء شريحة العرض بنجاح',
-    'hero_slide_updated'       => 'تم تحديث شريحة العرض بنجاح',
-    'hero_slide_deleted'       => 'تم حذف شريحة العرض بنجاح',
-    'hero_slide_toggled'       => 'تم تغيير حالة تفعيل شريحة العرض بنجاح',
-    'hero_slides_reordered'    => 'تم تحديث ترتيب شرائح العرض بنجاح',
 
     'home_section_created'     => 'تم إنشاء قسم الصفحة الرئيسية بنجاح',
     'home_section_updated'     => 'تم تحديث قسم الصفحة الرئيسية بنجاح',

@@ -47,7 +47,7 @@ check_table() {
   fi
 }
 
-check_table "hero_slides" "title, subtitle" "title, subtitle"
+check_table "promotions" "title, subtitle" "title, subtitle"
 check_table "pages" "title, body" "title, slug"
 check_table "faq_items" "question, answer" "question"
 check_table "settings" "key, value" "key, value"

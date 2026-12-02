@@ -6,7 +6,7 @@ namespace App\Services;
 
 /**
  * Resolves where media assets are used. A reference is either the additive media_id column or, for the small
- * content tables that predate the library (hero slides, promotions), a stored path/URL that points at the asset.
+ * content tables that predate the library (promotions), a stored path/URL that points at the asset.
  * product_images are matched by media_id only: library files are always attached by id, and scanning thousands
  * of product image rows by path would be an unbounded scan (docs/HOSTING-LIMITS.md rule 5).
  * Query cost: two queries per reference table, independent of how many assets are asked about.
@@ -16,7 +16,6 @@ class MediaUsageService
     /** table => [type, label column, path columns matched against stored files] */
     private const SOURCES = [
         'product_images' => ['product',      null,    []],
-        'hero_slides'    => ['hero_slide',   'title', ['image']],
         'promotions'     => ['promotion',    'title', ['image_path']],
         'announcements'  => ['announcement', 'title', []],
         'brands'         => ['brand',        'name',  []],

@@ -33,17 +33,13 @@ final class RoundC1BannerTrustTest extends CIUnitTestCase
         $this->admin = $this->tokenFor((new \App\Models\UserModel())->where('role', 'admin')->first());
     }
 
-    public function testEachRetiredSloganIsRejectedOnPromotionsHeroSlidesAndTrustPoints(): void
+    public function testEachRetiredSloganIsRejectedOnPromotionsAndTrustPoints(): void
     {
         foreach (self::PHRASES as $phrase) {
             $msg = 'هذه العبارة غير مسموحة في النصوص التسويقية: ' . $phrase;
 
             $e = PromotionRules::validate(['placement' => 'home_hero', 'title' => 'عنوان', 'subtitle' => $phrase . ' اليوم', 'layout' => 'text', 'action_type' => 'none']);
             $this->assertSame($msg, $e['subtitle'] ?? null, "promotion rules: {$phrase}");
-
-            $r = $this->api('POST', '/api/v1/admin/hero-slides', $this->admin, ['title' => 'عنوان', 'subtitle' => $phrase]);
-            $r->assertStatus(422);
-            $this->assertSame($msg, $this->json($r)['error']['fields']['subtitle'][0] ?? null, "hero slide: {$phrase}");
 
             $r = $this->api('PATCH', '/api/v1/admin/settings', $this->admin, ['trust_points' => [['icon' => 'x', 'title' => $phrase, 'sub' => '', 'active' => true]]]);
             $r->assertStatus(422);
@@ -58,12 +54,6 @@ final class RoundC1BannerTrustTest extends CIUnitTestCase
         $this->assertArrayHasKey('title', $e);
         $this->assertArrayHasKey('subtitle', $e);
 
-        $this->api('POST', '/api/v1/admin/hero-slides', $this->admin, ['title' => str_repeat('ا', 41)])->assertStatus(422);
-        $r = $this->api('POST', '/api/v1/admin/hero-slides', $this->admin, ['title' => 'لابتوب يناسب شغلك', 'subtitle' => str_repeat('ب', 91)]);
-        $r->assertStatus(422);
-        $this->assertArrayHasKey('subtitle', $this->json($r)['error']['fields']);
-        $ok = $this->api('POST', '/api/v1/admin/hero-slides', $this->admin, ['title' => str_repeat('ا', 40), 'subtitle' => str_repeat('ب', 90)]);
-        $ok->assertStatus(201);
     }
 
     public function testACopyTitleCannotGoLive(): void
@@ -86,8 +76,6 @@ final class RoundC1BannerTrustTest extends CIUnitTestCase
         $copyId = (int) $db->insertID();
         $db->table('promotions')->insert($base + ['title' => 'عرض العيد', 'subtitle' => 'نص كتبه المالك', 'cta_label' => 'اشترِ']);
         $editedId = (int) $db->insertID();
-        $db->table('hero_slides')->insert(['title' => 'أجهزة لابتوب لأعمالك ودراستك', 'subtitle' => 'أجهزة مستوردة بأسعار واضحة وتثبيت للسعر بعد الطلب', 'button_label' => 'تصفّح الأجهزة', 'sort_order' => 99, 'is_active' => 0, 'created_at' => $now, 'updated_at' => $now]);
-        $slideId = (int) $db->insertID();
 
         $m = new \App\Database\Migrations\UpdateHeroBannerTexts(\Config\Database::forge());
         $m->up();
@@ -102,15 +90,12 @@ final class RoundC1BannerTrustTest extends CIUnitTestCase
         }
         $edited = $db->table('promotions')->where('id', $editedId)->get()->getRowArray();
         $this->assertSame(['عرض العيد', 'نص كتبه المالك', 'اشترِ'], [$edited['title'], $edited['subtitle'], $edited['cta_label']], 'an owner edit is never overwritten');
-        $slide = $db->table('hero_slides')->where('id', $slideId)->get()->getRowArray();
-        $this->assertSame(['لابتوب يناسب شغلك ودراستك', $new, 'تصفّح اللابتوبات'], [$slide['title'], $slide['subtitle'], $slide['button_label']]);
 
         $m->down();
         $this->assertSame($old, $db->table('promotions')->where('id', $oldId)->get()->getRowArray()['subtitle']);
         $this->assertSame('عرض العيد', $db->table('promotions')->where('id', $editedId)->get()->getRowArray()['title']);
 
         $db->table('promotions')->whereIn('id', [$oldId, $copyId, $editedId])->delete();
-        $db->table('hero_slides')->where('id', $slideId)->delete();
     }
 
     public function testTrustPointsMigrationReplacesOnlyTheOldDefaultList(): void

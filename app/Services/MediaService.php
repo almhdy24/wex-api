@@ -317,7 +317,7 @@ class MediaService
     // ---- references used by content services ----
 
     /**
-     * Resolves a media_id sent by an admin form to the live asset row, or throws 422. Used by hero slides,
+     * Resolves a media_id sent by an admin form to the live asset row, or throws 422. Used by banners,
      * promotions and product images so that the form only ever sends an id, never a path or URL.
      *
      * @return array<string,mixed>

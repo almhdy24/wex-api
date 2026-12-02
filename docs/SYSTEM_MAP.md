@@ -59,12 +59,10 @@ Base path `/api/v1`. Global filters on every request: `cors` (required), `securi
 | GET | `/shipping-zones` | public | `ShippingZoneController::index` | src/api/products.js:50 |
 | GET | `/announcements` | public | `AnnouncementController::index` | src/api/products.js:92, src/components/store/AnnouncementBanner.jsx:43, src/components/store/AnnouncementToast.jsx:81 … |
 | GET | `/recent-purchases` | public | `RecentPurchasesController::index` | src/api/products.js:99, src/components/store/RecentPurchasesToast.jsx:90 |
-| GET | `/hero-slides` | public | `ContentController::heroSlides` | — |
 | GET | `/home-sections` | public | `ContentController::homeSections` | — |
 | GET | `/faq` | public | `ContentController::faq` | — |
 | GET | `/pages` | public | `ContentController::pages` | — |
 | GET | `/pages/:param` | public | `ContentController::page` | — |
-| GET | `/content/hero-slides` | public | `ContentController::heroSlides` | src/api/products.js:57 |
 | GET | `/content/home-sections` | public | `ContentController::homeSections` | src/api/products.js:64 |
 | GET | `/content/faq` | public | `ContentController::faq` | src/api/products.js:71 |
 | GET | `/content/pages` | public | `ContentController::pages` | src/api/products.js:78 |
@@ -92,13 +90,6 @@ Base path `/api/v1`. Global filters on every request: `cors` (required), `securi
 | GET | `/admin/recent-purchases` | auth, role:admin,staff | `Admin\RecentPurchasesAdminController::index` | src/pages/admin/AdminRecentPurchasesPage.jsx:32 |
 | PATCH | `/admin/recent-purchases/:param/toggle-hide` | auth, role:admin,staff | `Admin\RecentPurchasesAdminController::toggleHide` | src/pages/admin/AdminRecentPurchasesPage.jsx:66 |
 | PATCH | `/admin/recent-purchases/settings` | auth, role:admin,staff | `Admin\RecentPurchasesAdminController::settings` | src/pages/admin/AdminRecentPurchasesPage.jsx:53 |
-| GET | `/admin/hero-slides` | auth, role:admin,staff | `Admin\HeroSlideAdminController::index` | src/pages/admin/AdminHeroSlidesPage.jsx:49 |
-| POST | `/admin/hero-slides` | auth, role:admin,staff | `Admin\HeroSlideAdminController::create` | src/pages/admin/AdminHeroSlidesPage.jsx:99 |
-| GET | `/admin/hero-slides/:param` | auth, role:admin,staff | `Admin\HeroSlideAdminController::show` | — |
-| PATCH | `/admin/hero-slides/:param` | auth, role:admin,staff | `Admin\HeroSlideAdminController::update` | src/pages/admin/AdminHeroSlidesPage.jsx:96 |
-| DELETE | `/admin/hero-slides/:param` | auth, role:admin,staff | `Admin\HeroSlideAdminController::delete` | src/pages/admin/AdminHeroSlidesPage.jsx:147 |
-| PATCH | `/admin/hero-slides/:param/toggle` | auth, role:admin,staff | `Admin\HeroSlideAdminController::toggle` | src/pages/admin/AdminHeroSlidesPage.jsx:111 |
-| POST | `/admin/hero-slides/reorder` | auth, role:admin,staff | `Admin\HeroSlideAdminController::reorder` | src/pages/admin/AdminHeroSlidesPage.jsx:131 |
 | GET | `/admin/home-sections` | auth, role:admin,staff | `Admin\HomeSectionAdminController::index` | src/pages/admin/AdminHomeSectionsPage.jsx:43 |
 | POST | `/admin/home-sections` | auth, role:admin,staff | `Admin\HomeSectionAdminController::create` | src/pages/admin/AdminHomeSectionsPage.jsx:93 |
 | GET | `/admin/home-sections/:param` | auth, role:admin,staff | `Admin\HomeSectionAdminController::show` | — |
@@ -272,24 +263,6 @@ Foreign keys: changed_by → users.id (ON DELETE SET NULL)
 | id (PK) | INTEGER | yes |  |
 | question | TEXT | NO |  |
 | answer | TEXT | NO |  |
-| sort_order | INT | NO | 0 |
-| is_active | TINYINT | NO | 1 |
-| created_at | DATETIME | yes |  |
-| updated_at | DATETIME | yes |  |
-
-Indexes: —
-Foreign keys: —
-
-### `hero_slides`
-
-| column | type | null | default |
-|---|---|---|---|
-| id (PK) | INTEGER | yes |  |
-| title | VARCHAR | NO |  |
-| subtitle | VARCHAR | yes |  |
-| image | VARCHAR | yes |  |
-| button_label | VARCHAR | yes |  |
-| link | VARCHAR | yes |  |
 | sort_order | INT | NO | 0 |
 | is_active | TINYINT | NO | 1 |
 | created_at | DATETIME | yes |  |
@@ -663,7 +636,6 @@ Foreign keys: —
 - **EmailOutboxModel** (`email_outbox`): user_id, to_email, subject, template, payload, status, attempts, last_error, available_at, sent_at, created_at
 - **ExchangeRateModel** (`exchange_rates`): rate_sdg, changed_by, created_at
 - **FaqItemModel** (`faq_items`): question, answer, sort_order, is_active, created_at, updated_at
-- **HeroSlideModel** (`hero_slides`): title, subtitle, image, button_label, link, sort_order, is_active, created_at, updated_at
 - **HomeSectionModel** (`home_sections`): key, title, source, source_value, limit, sort_order, is_active, created_at, updated_at
 - **NotificationModel** (`notifications`): user_id, type, title, body, order_id, data_json, channel_flags, read_at, created_at
 - **NotificationPreferenceModel** (`notification_preferences`): user_id, order_updates, payment_updates, price_alerts, announcements, new_orders, receipts, low_stock, created_at, updated_at
@@ -759,7 +731,6 @@ Foreign keys: —
 | src/api/products.js:36 | GET | `/brands` | — |
 | src/api/products.js:43 | GET | `/shop` | — |
 | src/api/products.js:50 | GET | `/shipping-zones` | — |
-| src/api/products.js:57 | GET | `/content/hero-slides` | — |
 | src/api/products.js:64 | GET | `/content/home-sections` | — |
 | src/api/products.js:71 | GET | `/content/faq` | — |
 | src/api/products.js:78 | GET | `/content/pages` | — |
@@ -795,12 +766,6 @@ Foreign keys: —
 | src/pages/admin/AdminFaqPage.jsx:97 | PATCH | `/admin/faq/:param/toggle` | — |
 | src/pages/admin/AdminFaqPage.jsx:117 | POST | `/admin/faq/reorder` | ids |
 | src/pages/admin/AdminFaqPage.jsx:133 | DELETE | `/admin/faq/:param` | — |
-| src/pages/admin/AdminHeroSlidesPage.jsx:49 | GET | `/admin/hero-slides` | — |
-| src/pages/admin/AdminHeroSlidesPage.jsx:96 | PATCH | `/admin/hero-slides/:param` | — |
-| src/pages/admin/AdminHeroSlidesPage.jsx:99 | POST | `/admin/hero-slides` | — |
-| src/pages/admin/AdminHeroSlidesPage.jsx:111 | PATCH | `/admin/hero-slides/:param/toggle` | — |
-| src/pages/admin/AdminHeroSlidesPage.jsx:131 | POST | `/admin/hero-slides/reorder` | ids |
-| src/pages/admin/AdminHeroSlidesPage.jsx:147 | DELETE | `/admin/hero-slides/:param` | — |
 | src/pages/admin/AdminHomeSectionsPage.jsx:43 | GET | `/admin/home-sections` | — |
 | src/pages/admin/AdminHomeSectionsPage.jsx:90 | PATCH | `/admin/home-sections/:param` | — |
 | src/pages/admin/AdminHomeSectionsPage.jsx:93 | POST | `/admin/home-sections` | — |
@@ -928,14 +893,12 @@ API routes without a frontend caller (expected: health, refresh via fetch, conte
 - GET /ping -> PingController::index (no frontend caller)
 - POST /auth/testing-login -> AuthController::testingLogin (no frontend caller)
 - POST /auth/refresh -> AuthController::refresh (no frontend caller)
-- GET /hero-slides -> ContentController::heroSlides (no frontend caller)
 - GET /home-sections -> ContentController::homeSections (no frontend caller)
 - GET /faq -> ContentController::faq (no frontend caller)
 - GET /pages -> ContentController::pages (no frontend caller)
 - GET /pages/:param -> ContentController::page (no frontend caller)
 - GET /admin/payment-accounts/:param -> Admin\PaymentAccountAdminController::show (no frontend caller)
 - GET /admin/announcements/:param -> Admin\AnnouncementAdminController::show (no frontend caller)
-- GET /admin/hero-slides/:param -> Admin\HeroSlideAdminController::show (no frontend caller)
 - GET /admin/home-sections/:param -> Admin\HomeSectionAdminController::show (no frontend caller)
 - GET /admin/faq/:param -> Admin\FaqAdminController::show (no frontend caller)
 - GET /admin/pages/:param -> Admin\PageAdminController::show (no frontend caller)

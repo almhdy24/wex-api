@@ -69,21 +69,10 @@ DELETE FROM users WHERE (email LIKE '%@example.com' OR email LIKE 'customer@test
 EOF
 
 # 4. Clean claims and placeholder values in content tables
-echo "Sanitizing content tables (hero_slides, pages, settings, payment_accounts)..."
+echo "Sanitizing content tables (pages, settings, payment_accounts)..."
 NOW=$(date -u +"%Y-%m-%d %H:%M:%S")
 
 sqlite3 "$DB_PATH" << EOF
--- Hero slides factual texts
-UPDATE hero_slides SET
-  title = 'أجهزة لابتوب لأعمالك ودراستك',
-  subtitle = 'أجهزة مستوردة متوفرة في فرعنا بأم درمان'
-WHERE id = 1;
-
-UPDATE hero_slides SET
-  title = 'تثبيت السعر والدفع عبر بنكك',
-  subtitle = 'استقرار السعر من لحظة الطلب وحتى إتمام التحويل البنكي خلال المهلة المحددة'
-WHERE id = 2;
-
 -- Pages factual texts
 UPDATE pages SET
   title = 'سياسة الاستلام والتسليم',

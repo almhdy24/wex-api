@@ -20,6 +20,7 @@
 أجهزة مستوردة بأسعار واضحة
 نثبّت لك السعر
 السعر بالجنيه
+تثبيت السعر والدفع عبر بنكك
 # dialect words (colloquial Sudanese/Egyptian/Levantine): use MSA
 عايز
 عاوز

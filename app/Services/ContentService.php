@@ -3,19 +3,16 @@
 namespace App\Services;
 
 use App\Entities\FaqItem;
-use App\Entities\HeroSlide;
 use App\Entities\HomeSection;
 use App\Entities\Page;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationFailedException;
 use App\Models\FaqItemModel;
-use App\Models\HeroSlideModel;
 use App\Models\HomeSectionModel;
 use App\Models\PageModel;
 
 class ContentService
 {
-    protected HeroSlideModel $heroSlides;
     protected HomeSectionModel $homeSections;
     protected FaqItemModel $faqItems;
     protected PageModel $pages;
@@ -23,170 +20,15 @@ class ContentService
     private ?PageService $pageSvc = null;
 
     public function __construct(
-        ?HeroSlideModel $heroSlides = null,
         ?HomeSectionModel $homeSections = null,
         ?FaqItemModel $faqItems = null,
         ?PageModel $pages = null,
         ?AuditLogService $auditLogs = null
     ) {
-        $this->heroSlides   = $heroSlides ?? new HeroSlideModel();
         $this->homeSections = $homeSections ?? new HomeSectionModel();
         $this->faqItems     = $faqItems ?? new FaqItemModel();
         $this->pages        = $pages ?? new PageModel();
         $this->auditLogs    = $auditLogs ?? new AuditLogService();
-    }
-
-    // ==========================================
-    // HERO SLIDES
-    // ==========================================
-
-    public function getActiveHeroSlides(): array
-    {
-        return $this->heroSlides
-            ->where('is_active', 1)
-            ->orderBy('sort_order', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->findAll();
-    }
-
-    public function getAllHeroSlides(): array
-    {
-        return $this->heroSlides
-            ->orderBy('sort_order', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->findAll();
-    }
-
-    public function getHeroSlideById(int $id): HeroSlide
-    {
-        $slide = $this->heroSlides->find($id);
-        if (!$slide) {
-            throw new NotFoundException('الشريحة المطلوبة غير موجودة.');
-        }
-        return $slide;
-    }
-
-    /** Banner text rules shared with promotions: title <= 40, subtitle <= 90, button <= 24, no banned phrase. */
-    private function assertHeroText(array $data): void
-    {
-        $caps   = ['title' => \App\Libraries\PromotionRules::MAX_TITLE, 'subtitle' => \App\Libraries\PromotionRules::MAX_SUBTITLE, 'button_label' => 24];
-        $errors = [];
-        foreach ($caps as $field => $max) {
-            $v = isset($data[$field]) ? trim((string) $data[$field]) : '';
-            if ($v === '') {
-                continue;
-            }
-            if (mb_strlen($v) > $max) {
-                $errors[$field] = lang('Copy.too_long', [(string) $max]);
-            } elseif (($m = \App\Libraries\BannedPhrases::check($v)) !== null) {
-                $errors[$field] = $m;
-            }
-        }
-        if ($errors !== []) {
-            throw new ValidationFailedException($errors);
-        }
-    }
-
-    public function createHeroSlide(array $data, int $userId, ?string $ip = null): HeroSlide
-    {
-        $title = trim((string) ($data['title'] ?? ''));
-        if ($title === '') {
-            throw new ValidationFailedException('عنوان الشريحة مطلوب.', ['title' => 'عنوان الشريحة مطلوب.']);
-        }
-        $this->assertHeroText($data);
-
-        $mediaRef = $this->mediaRef($data);
-        $slide = new HeroSlide([
-            'title'        => $title,
-            'subtitle'     => isset($data['subtitle']) ? trim((string) $data['subtitle']) : null,
-            'image'        => $mediaRef['image'] ?? (isset($data['image']) ? trim((string) $data['image']) : null),
-            'media_id'     => $mediaRef['media_id'] ?? null,
-            'button_label' => isset($data['button_label']) ? trim((string) $data['button_label']) : null,
-            'link'         => isset($data['link']) ? trim((string) $data['link']) : null,
-            'sort_order'   => isset($data['sort_order']) ? (int) $data['sort_order'] : 0,
-            'is_active'    => isset($data['is_active']) ? (int) \App\Libraries\Input::bool($data['is_active']) : 1,
-        ]);
-
-        $id = (int) $this->heroSlides->insert($slide);
-        $saved = $this->getHeroSlideById($id);
-
-        $this->auditLogs->log($userId, 'hero_slide_created', 'hero_slide', $id, ['new' => $saved->toArray()], $ip);
-        return $saved;
-    }
-
-    public function updateHeroSlide(int $id, array $data, int $userId, ?string $ip = null): HeroSlide
-    {
-        $existing = $this->getHeroSlideById($id);
-        $oldData = $existing->toArray();
-        $this->assertHeroText($data);
-
-        $update = [];
-        if (isset($data['title'])) {
-            $val = trim((string) $data['title']);
-            if ($val === '') {
-                throw new ValidationFailedException('عنوان الشريحة مطلوب.', ['title' => 'عنوان الشريحة مطلوب.']);
-            }
-            $update['title'] = $val;
-        }
-        if (array_key_exists('subtitle', $data)) {
-            $update['subtitle'] = $data['subtitle'] !== null ? trim((string) $data['subtitle']) : null;
-        }
-        if (array_key_exists('media_id', $data) || array_key_exists('image', $data)) {
-            $ref = $this->mediaRef($data);
-            if ($ref !== []) {
-                $update['image']    = $ref['image'] ?? (array_key_exists('image', $data) ? ($data['image'] !== null ? trim((string) $data['image']) : null) : $existing->image);
-                $update['media_id'] = $ref['media_id'];
-            }
-        }
-        if (array_key_exists('button_label', $data)) {
-            $update['button_label'] = $data['button_label'] !== null ? trim((string) $data['button_label']) : null;
-        }
-        if (array_key_exists('link', $data)) {
-            $update['link'] = $data['link'] !== null ? trim((string) $data['link']) : null;
-        }
-        if (isset($data['sort_order'])) {
-            $update['sort_order'] = (int) $data['sort_order'];
-        }
-        if (isset($data['is_active'])) {
-            $update['is_active'] = (int) \App\Libraries\Input::bool($data['is_active']);
-        }
-
-        if (!empty($update)) {
-            $this->heroSlides->update($id, $update);
-        }
-
-        $updated = $this->getHeroSlideById($id);
-        $this->auditLogs->log($userId, 'hero_slide_updated', 'hero_slide', $id, ['old' => $oldData, 'new' => $updated->toArray()], $ip);
-        return $updated;
-    }
-
-    public function deleteHeroSlide(int $id, int $userId, ?string $ip = null): void
-    {
-        $existing = $this->getHeroSlideById($id);
-        $this->heroSlides->delete($id);
-        $this->auditLogs->log($userId, 'hero_slide_deleted', 'hero_slide', $id, ['old' => $existing->toArray()], $ip);
-    }
-
-    public function toggleHeroSlide(int $id, int $userId, ?string $ip = null): HeroSlide
-    {
-        $existing = $this->getHeroSlideById($id);
-        $newActive = $existing->is_active ? 0 : 1;
-        $this->heroSlides->update($id, ['is_active' => $newActive]);
-        $updated = $this->getHeroSlideById($id);
-        $this->auditLogs->log($userId, 'hero_slide_toggled', 'hero_slide', $id, ['is_active' => $newActive], $ip);
-        return $updated;
-    }
-
-    public function reorderHeroSlides(array $orderedIds, int $userId, ?string $ip = null): void
-    {
-        $sort = 1;
-        foreach ($orderedIds as $id) {
-            $id = (int) $id;
-            if ($id > 0) {
-                $this->heroSlides->update($id, ['sort_order' => $sort++]);
-            }
-        }
-        $this->auditLogs->log($userId, 'hero_slides_reordered', 'hero_slide', null, ['ordered_ids' => $orderedIds], $ip);
     }
 
     // ==========================================
@@ -502,43 +344,6 @@ class ContentService
     private function pageService(): PageService
     {
         return $this->pageSvc ??= new PageService($this->pages, null, $this->auditLogs);
-    }
-
-    /**
-     * Library reference of a hero slide payload. media_id (library asset) wins and fills the image URL, so admins never
-     * type paths; a hand-written image without media_id clears the reference. [] = payload does not touch the image.
-     *
-     * @return array{image?:?string,media_id?:?int}
-     */
-    private function mediaRef(array $data): array
-    {
-        if (array_key_exists('media_id', $data) && $data['media_id'] !== null && $data['media_id'] !== '') {
-            $asset = (new MediaService())->requireLive($data['media_id']);
-
-            return ['image' => base_url($asset['original_path']), 'media_id' => (int) $asset['id']];
-        }
-        if (array_key_exists('media_id', $data) || array_key_exists('image', $data)) {
-            return ['media_id' => null];
-        }
-
-        return [];
-    }
-
-    /** Public hero slides payload (GET /hero-slides and the home snapshot). */
-    public function publicHeroSlides(): array
-    {
-        $hours = (new SettingService())->get('lock_hours', '4');
-
-        return array_map(static function ($s) use ($hours) {
-            $row = $s->toArray();
-            foreach (['title', 'subtitle'] as $f) {
-                if (isset($row[$f]) && is_string($row[$f])) {
-                    $row[$f] = \App\Libraries\ArabicDuration::render($row[$f], $hours);
-                }
-            }
-
-            return $row;
-        }, $this->getActiveHeroSlides());
     }
 
     /** Public home sections payload (GET /home-sections and the home snapshot). */

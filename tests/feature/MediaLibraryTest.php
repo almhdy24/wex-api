@@ -47,7 +47,7 @@ final class MediaLibraryTest extends CIUnitTestCase
             MediaService::deleteFiles($a);
         }
         $db->table('media_assets')->emptyTable();
-        $db->table('hero_slides')->where('title', 'media-test')->delete();
+        $db->table('promotions')->where('title', 'media-test')->delete();
         array_map('unlink', glob($this->dir . '/*') ?: []);
         @rmdir($this->dir);
         parent::tearDown();
@@ -125,9 +125,9 @@ final class MediaLibraryTest extends CIUnitTestCase
     {
         $a = $this->svc()->upload([$this->png(6)], 1)['items'][0];
         $db = \Config\Database::connect();
-        $db->table('hero_slides')->insert(['title' => 'media-test', 'image' => $a['url'], 'media_id' => $a['id'], 'is_active' => 1, 'sort_order' => 0, 'created_at' => gmdate('Y-m-d H:i:s'), 'updated_at' => gmdate('Y-m-d H:i:s')]);
+        $db->table('promotions')->insert(['placement' => 'home_hero', 'title' => 'media-test', 'layout' => 'image', 'theme' => 'ink', 'platform' => 'all', 'action_type' => 'none', 'is_active' => 0, 'image_path' => 'uploads/media/' . basename((string) parse_url($a['url'], PHP_URL_PATH)), 'media_id' => $a['id'], 'created_at' => gmdate('Y-m-d H:i:s'), 'updated_at' => gmdate('Y-m-d H:i:s')]);
 
-        $this->assertSame('hero_slide', $this->svc()->usageOf($a['id'])[0]['type']);
+        $this->assertSame('promotion', $this->svc()->usageOf($a['id'])[0]['type']);
         try {
             $this->svc()->delete($a['id'], 1);
             $this->fail('expected 409');
@@ -136,7 +136,7 @@ final class MediaLibraryTest extends CIUnitTestCase
             $this->assertArrayHasKey('usage', $e->getErrors());
         }
 
-        $db->table('hero_slides')->where('title', 'media-test')->delete();
+        $db->table('promotions')->where('title', 'media-test')->delete();
         $this->svc()->delete($a['id'], 1);
         $this->assertNotNull($db->table('media_assets')->where('id', $a['id'])->get()->getRow()->deleted_at);
         $this->assertCount(0, $this->svc()->list([])['items']);
@@ -150,7 +150,7 @@ final class MediaLibraryTest extends CIUnitTestCase
         $a = $this->svc()->upload([$this->png(7)], 1)['items'][0];
         $db = \Config\Database::connect();
         $path = ltrim((string) parse_url($a['url'], PHP_URL_PATH), '/');
-        $db->table('hero_slides')->insert(['title' => 'media-test', 'image' => '/' . substr($path, strpos($path, 'uploads/media/')), 'is_active' => 1, 'sort_order' => 0, 'created_at' => gmdate('Y-m-d H:i:s'), 'updated_at' => gmdate('Y-m-d H:i:s')]);
+        $db->table('promotions')->insert(['placement' => 'home_hero', 'title' => 'media-test', 'layout' => 'image', 'theme' => 'ink', 'platform' => 'all', 'action_type' => 'none', 'is_active' => 0, 'image_path' => substr($path, strpos($path, 'uploads/media/')), 'created_at' => gmdate('Y-m-d H:i:s'), 'updated_at' => gmdate('Y-m-d H:i:s')]);
         $this->assertCount(1, $this->svc()->usageOf($a['id']));
         $this->assertCount(0, $this->svc()->list(['usage' => 'unused'])['items']);
         $this->assertCount(1, $this->svc()->list(['usage' => 'used'])['items']);
@@ -235,14 +235,13 @@ final class MediaLibraryTest extends CIUnitTestCase
         $r->assertStatus(404);
     }
 
-    public function testHeroSlideAcceptsMediaIdAndFillsImage(): void
+    public function testPromotionAcceptsMediaIdAndFillsImage(): void
     {
         $a = $this->svc()->upload([$this->png(31)], 1)['items'][0];
-        $slide = (new \App\Services\ContentService())->createHeroSlide(['title' => 'media-test', 'media_id' => $a['id']], 1);
-        $this->assertSame($a['url'], $slide->image);
-        $this->assertSame($a['id'], (int) $slide->media_id);
-        $this->assertSame('hero_slide', $this->svc()->usageOf($a['id'])[0]['type']);
+        $promo = (new \App\Services\PromotionService())->create(['title' => 'media-test', 'placement' => 'home_hero', 'layout' => 'image', 'action_type' => 'none', 'is_active' => 0, 'media_id' => $a['id']]);
+        $this->assertSame($a['url'], $promo['image_url']);
+        $this->assertSame('promotion', $this->svc()->usageOf($a['id'])[0]['type']);
         $this->expectException(ValidationFailedException::class);
-        (new \App\Services\ContentService())->createHeroSlide(['title' => 'media-test', 'media_id' => 999999], 1);
+        (new \App\Services\PromotionService())->create(['title' => 'media-test', 'placement' => 'home_hero', 'action_type' => 'none', 'media_id' => 999999]);
     }
 }

@@ -96,7 +96,8 @@ final class SnapshotsTest extends CIUnitTestCase
         $this->assertLessThanOrEqual(12, count($top['data']));
         $home = $this->read('home');
         $this->assertSame($this->live('/api/v1/home-sections')['data'], $home['data']);
-        $this->assertSame($this->live('/api/v1/hero-slides')['data'], $home['hero_slides']);
+        $this->assertArrayNotHasKey('hero_slides', $home);
+        $this->assertSame($this->live('/api/v1/promotions')['data'], $home['promotions']);
     }
 
     public function testNothingPrivateOrReferenceCurrencyInAnySnapshot(): void

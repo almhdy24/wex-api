@@ -77,7 +77,6 @@ final class PublicPriceLeakTest extends CIUnitTestCase
             ['GET', '/api/v1/shipping-zones', null],
             ['GET', '/api/v1/announcements', null],
             ['GET', '/api/v1/recent-purchases', null],
-            ['GET', '/api/v1/hero-slides', null],
             ['GET', '/api/v1/home-sections', null],
             ['GET', '/api/v1/faq', null],
             ['GET', '/api/v1/pages', null],

@@ -161,7 +161,7 @@ class PromotionService
     public function create(array $d): array
     {
         $asset = !empty($d['media_id']) ? (new MediaService())->requireLive($d['media_id']) : null;
-        $errors = PromotionRules::validate($d + ['layout' => 'text'], $this->ctx(null) + ['hasImage' => fn () => $asset !== null || ($d['layout'] ?? 'text') === 'text']);
+        $errors = PromotionRules::validate($d + ['layout' => 'text'], ['hasImage' => fn () => $asset !== null || ($d['layout'] ?? 'text') === 'text'] + $this->ctx(null));
         // A new promo has no image yet: image layouts are created as 'text' until an image is uploaded or picked.
         if ($asset === null && in_array($d['layout'] ?? 'text', ['image', 'split'], true)) {
             $errors['image'] = 'ارفع الصورة بعد الحفظ ثم غيّر الشكل';

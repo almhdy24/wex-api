@@ -17,7 +17,7 @@ use App\Validation\Catalog\ProductListRequest;
  * clients already parse) plus a top-level `snapshot: {generated_at, version}` OUTSIDE data. Nothing private,
  * per-user or reference-currency is ever written: the payloads are the public presenters' output.
  *
- *   home.json          GET /home-sections  (+ top-level hero_slides = GET /hero-slides, promotions = GET /promotions)
+ *   home.json          GET /home-sections  (+ top-level promotions = GET /promotions)
  *   categories.json    GET /categories
  *   brands.json        GET /brands
  *   products-top.json  GET /products?limit=12
@@ -223,7 +223,6 @@ class SnapshotService
     {
         $content = new ContentService();
         $env     = $this->envelope($content->publicHomeSections(), '');
-        $env['hero_slides'] = $content->publicHeroSlides();
         $env['promotions']  = (new PromotionService())->listActive(null, null);
 
         return $env;

@@ -22,7 +22,6 @@ return [
     'not_deleted'        => 'الصورة ليست في المحذوفات.',
     'usage_title'        => 'أماكن استخدام الصورة',
     'use_product'        => 'منتج',
-    'use_hero_slide'     => 'شريحة العرض الرئيسية',
     'use_promotion'      => 'عرض ترويجي',
     'use_announcement'   => 'إعلان',
     'use_brand'          => 'علامة تجارية',

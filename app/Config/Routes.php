@@ -136,7 +136,6 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('recent-purchases', 'RecentPurchasesController::index');
 
     // Public Content (Direct + Content prefix aliases)
-    $routes->get('hero-slides', 'ContentController::heroSlides');
     $routes->get('home-sections', 'ContentController::homeSections');
     $routes->get('faq', 'ContentController::faq');
     $routes->get('pages', 'ContentController::pages');
@@ -146,7 +145,6 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('policies/values', 'PolicyController::values');
 
     $routes->group('content', static function (RouteCollection $routes) {
-        $routes->get('hero-slides', 'ContentController::heroSlides');
         $routes->get('home-sections', 'ContentController::homeSections');
         $routes->get('faq', 'ContentController::faq');
         $routes->get('pages', 'ContentController::pages');
@@ -194,15 +192,6 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->get('recent-purchases', 'Admin\RecentPurchasesAdminController::index');
         $routes->patch('recent-purchases/(:num)/toggle-hide', 'Admin\RecentPurchasesAdminController::toggleHide/$1');
         $routes->patch('recent-purchases/settings', 'Admin\RecentPurchasesAdminController::settings');
-
-        // Content Management - Hero Slides (Admin & Staff)
-        $routes->get('hero-slides', 'Admin\HeroSlideAdminController::index');
-        $routes->post('hero-slides', 'Admin\HeroSlideAdminController::create');
-        $routes->get('hero-slides/(:num)', 'Admin\HeroSlideAdminController::show/$1');
-        $routes->patch('hero-slides/(:num)', 'Admin\HeroSlideAdminController::update/$1');
-        $routes->delete('hero-slides/(:num)', 'Admin\HeroSlideAdminController::delete/$1');
-        $routes->patch('hero-slides/(:num)/toggle', 'Admin\HeroSlideAdminController::toggle/$1');
-        $routes->post('hero-slides/reorder', 'Admin\HeroSlideAdminController::reorder');
 
         // Content Management - Home Sections (Admin & Staff)
         $routes->get('home-sections', 'Admin\HomeSectionAdminController::index');
@@ -302,7 +291,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->patch('brands/(:num)', 'Admin\BrandAdminController::update/$1', ['filter' => 'role:admin']);
         $routes->delete('brands/(:num)', 'Admin\BrandAdminController::delete/$1', ['filter' => 'role:admin']);
 
-        // Media library: staff may upload/browse/edit (hero slides and products need the picker); delete/restore are admin only
+        // Media library: staff may upload/browse/edit (products and banners need the picker); delete/restore are admin only
         $routes->get('media', 'Admin\MediaAdminController::index');
         $routes->post('media', 'Admin\MediaAdminController::upload');
         $routes->get('media/(:num)', 'Admin\MediaAdminController::show/$1');
