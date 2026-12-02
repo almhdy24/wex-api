@@ -1184,7 +1184,7 @@ paths:
       operationId: coupon_check
       summary: "Check (coupon)"
       tags: [coupons]
-      description: "Rate limit: 20 requests per 60 s per client (bucket coupon_validate)."
+      description: "Rate limit: 20 requests per 60 s per client (bucket coupon_validate). Refused (422) while feature flag coupons is off in /app-config feature_flags; the same switch makes cart/quote ignore a code and POST /orders reject it."
       x-routes-line: 86
       x-rate-limit: "20,60,coupon_validate"
       security:

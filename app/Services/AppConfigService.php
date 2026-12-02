@@ -70,6 +70,14 @@ class AppConfigService
         return AppConfigSettingsRequest::isVersion($s) ? $s : $default;
     }
 
+    /** One feature flag as clients see it in /app-config (defaults ON until switched off in the admin). */
+    public function flagOn(string $name): bool
+    {
+        $row = $this->settings->where('key', 'feature_flags')->first();
+
+        return $this->flags($row?->value)[$name] ?? false;
+    }
+
     /** @return array<string,bool> every known flag, defaults overridden by the stored JSON */
     private function flags(mixed $raw): array
     {

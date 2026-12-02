@@ -33,6 +33,12 @@ class CouponService
         $this->redemptions ??= new CouponRedemptionModel();
     }
 
+    /** The `coupons` feature flag of /app-config (default on). The admin switch for coupon use. */
+    public function enabled(): bool
+    {
+        return (new AppConfigService())->flagOn('coupons');
+    }
+
     /** Uppercase, no spaces; null when not a plausible code. */
     public static function normalize(string $raw): ?string
     {
@@ -76,7 +82,8 @@ class CouponService
     public function preview(string $rawCode, ?int $userId, int $subtotalSdg, int $baseSdg): array
     {
         $code = self::normalize($rawCode);
-        $c = $code !== null ? $this->coupons->findByCode($code) : null;
+        // Feature flag `coupons` off: every code looks unknown, nothing is discounted.
+        $c = $code !== null && $this->enabled() ? $this->coupons->findByCode($code) : null;
         $bad = $c === null ? CouponRejection::NotFound : $this->check($c, $userId, $subtotalSdg);
         if ($bad !== null) {
             // R-11: unknown / inactive / expired / exhausted / used look identical (no oracle for code guessing).
@@ -100,7 +107,7 @@ class CouponService
     public function redeem(string $rawCode, int $userId, int $subtotalSdg, int $baseSdg): array
     {
         $code = self::normalize($rawCode);
-        $c = $code !== null ? $this->coupons->findByCode($code) : null;
+        $c = $code !== null && $this->enabled() ? $this->coupons->findByCode($code) : null;
         if ($c === null) {
             $this->reject(CouponRejection::NotFound, null);
         }
