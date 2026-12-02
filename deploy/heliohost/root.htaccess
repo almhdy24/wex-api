@@ -27,8 +27,10 @@ AddType image/avif .avif
     # 1b. Maintenance mode: create an empty file named .maintenance in this folder to
     #     return 503 with the Arabic maintenance page everywhere (delete it to go live).
     #     The page and its icon stay reachable; Retry-After tells clients to come back.
+    #     /snapshots/*.json (static public data the app falls back to) stays reachable too.
     RewriteCond %{DOCUMENT_ROOT}/.maintenance -f
     RewriteCond %{REQUEST_URI} !^/(?:maintenance\.html|favicon\.(?:svg|png))$
+    RewriteCond %{REQUEST_URI} !^/snapshots/[a-z0-9-]+\.json$
     RewriteRule ^ - [R=503,L]
 
     # 2. Never serve the core, dotfiles (except ACME), or sensitive file types
@@ -62,7 +64,7 @@ AddType image/avif .avif
     RewriteRule ^ - [L]
 
     # 5. Missing static assets are a real 404, not the SPA
-    RewriteRule ^(?:assets|uploads|icons|fonts)/ - [R=404,L]
+    RewriteRule ^(?:assets|uploads|icons|fonts|snapshots)/ - [R=404,L]
 
     # 6. Everything else is an SPA route (deep links like /admin/products, /products/slug)
     RewriteRule ^ index.html [L]
@@ -99,5 +101,6 @@ AddType image/avif .avif
 </IfModule>
 
 <IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript application/json application/manifest+json image/svg+xml
+    # JSON, HTML/CSS/text, JavaScript (both MIME spellings), manifests, SVG and XML. Images/fonts are already compressed.
+    AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml text/javascript application/javascript application/x-javascript application/json application/manifest+json application/xml image/svg+xml
 </IfModule>

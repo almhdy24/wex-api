@@ -61,7 +61,7 @@ while IFS= read -r hit; do
 done < <(grep -rnoEI --exclude-dir=vendor --exclude='MANIFEST.txt' -e "$PLACEHOLDER_RE" . 2>/dev/null)
 
 # ---------------------------------------------------------------- 4. layout sanity
-for f in index.html .htaccess api/index.php api/.htaccess "$CORE/.htaccess" uploads/.htaccess; do
+for f in index.html .htaccess api/index.php api/.htaccess "$CORE/.htaccess" uploads/.htaccess snapshots/.htaccess; do
   [ -e "$f" ] || fail "missing $f"
 done
 grep -q "__WEX_CORE_DIR__" .htaccess api/index.php 2>/dev/null && fail "unsubstituted core dir"

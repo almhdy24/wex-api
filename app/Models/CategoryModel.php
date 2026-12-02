@@ -7,6 +7,8 @@ use CodeIgniter\Model;
 
 class CategoryModel extends Model
 {
+    use \App\Models\Concerns\MarksSnapshotsDirty;
+
     protected $table            = 'categories';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
@@ -20,9 +22,9 @@ class CategoryModel extends Model
         'is_active',
     ];
 
-    protected $afterInsert = ['flushSpecCache'];
-    protected $afterUpdate = ['flushSpecCache'];
-    protected $afterDelete = ['flushSpecCache'];
+    protected $afterInsert = ['flushSpecCache', 'markSnapshotsDirty'];
+    protected $afterUpdate = ['flushSpecCache', 'markSnapshotsDirty'];
+    protected $afterDelete = ['flushSpecCache', 'markSnapshotsDirty'];
 
     protected $useTimestamps = true;
     protected $dateFormat    = 'datetime';
@@ -34,5 +36,21 @@ class CategoryModel extends Model
     {
         \App\Services\SpecSchemaService::flush();
         return $data;
+    }
+
+    /** Public list payload (GET /categories and the categories snapshot): active categories in sort order. */
+    public function publicPayload(): array
+    {
+        $categories = $this->where('is_active', 1)
+            ->orderBy('sort_order', 'ASC')
+            ->findAll();
+
+        return array_map(static fn ($c) => [
+            'id'         => (int) $c->id,
+            'name_ar'    => $c->name_ar,
+            'name_en'    => $c->name_en,
+            'slug'       => $c->slug,
+            'sort_order' => (int) $c->sort_order,
+        ], $categories);
     }
 }

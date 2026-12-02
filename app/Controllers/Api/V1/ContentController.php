@@ -20,9 +20,7 @@ class ContentController extends BaseApiController
      */
     public function heroSlides(): ResponseInterface
     {
-        $slides = $this->service->getActiveHeroSlides();
-        $data = array_map(static fn($s) => self::withDuration($s->toArray(), ['title', 'subtitle']), $slides);
-        return $this->respondSuccess($data);
+        return $this->respondSuccess($this->service->publicHeroSlides());
     }
 
     /**
@@ -30,9 +28,7 @@ class ContentController extends BaseApiController
      */
     public function homeSections(): ResponseInterface
     {
-        $sections = $this->service->getActiveHomeSections();
-        $data = array_map(static fn($s) => $s->toArray(), $sections);
-        return $this->respondSuccess($data);
+        return $this->respondSuccess($this->service->publicHomeSections());
     }
 
     /**

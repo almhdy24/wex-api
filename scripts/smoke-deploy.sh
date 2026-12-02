@@ -95,6 +95,19 @@ expect_code "410" -X POST --data-urlencode "install_token=$INSTALL_TOKEN" "$BASE
 expect_code "403" "${API[@]}" -X POST "$BASE/api/v1/internal/cron"
 expect_code "200" "${API[@]}" -X POST -H "X-Cron-Token: $CRON_TOKEN" "$BASE/api/v1/internal/cron"
 
+# 6a. Static snapshots (built by the cron tick above): served by Apache, no PHP, JSON, no reference currency
+for n in home categories brands products-top shop; do
+  sh=$(hdr "$BASE/snapshots/$n.json"); sc=$(head -1 <<<"$sh" | awk '{print $2}')
+  [[ "$sc" == 200 ]] && ok "snapshot $n -> 200" || bad "snapshot $n -> $sc"
+  grep -qi '^content-type: application/json' <<<"$sh" && ok "snapshot $n is application/json" || bad "snapshot $n content-type"
+  grep -qi '^cache-control:.*stale-if-error=86400' <<<"$sh" && ok "snapshot $n cache-control" || bad "snapshot $n cache-control"
+  sb=$(curl -sk "$BASE/snapshots/$n.json")
+  jq -e '.snapshot.generated_at' <<<"$sb" >/dev/null 2>&1 && ok "snapshot $n parses, has generated_at" || bad "snapshot $n invalid or no generated_at"
+  grep -qiE 'aed|درهم' <<<"$sb" && bad "snapshot $n mentions the reference currency" || ok "snapshot $n has no aed/درهم"
+done
+body=$(curl -sk "$BASE/snapshots/"); [[ "$body" == *"Index of"* ]] && bad "snapshot listing on" || ok "no snapshot listing"
+expect_code "404" "$BASE/snapshots/nope.json"
+
 # 7. Receipts: only the owner (and admins) may stream them
 login() { # email -> access token via the real email-OTP flow (production mail path: resend_api -> local fake, see scripts/ci/fake-resend.py)
   local before; before=$(wc -l < /tmp/resend-capture.jsonl 2>/dev/null || echo 0)   # only mail that arrives after the request counts

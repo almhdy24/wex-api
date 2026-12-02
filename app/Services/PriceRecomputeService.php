@@ -67,6 +67,7 @@ final class PriceRecomputeService
                 $updated++;
                 $after = (int) $r['id'];
             }
+            SnapshotService::markDirty(); // prices changed: public snapshots rebuild within a cron tick
         }
     }
 }

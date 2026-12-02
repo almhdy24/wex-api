@@ -6,6 +6,12 @@ use CodeIgniter\Model;
 
 class PromotionModel extends Model
 {
+    use \App\Models\Concerns\MarksSnapshotsDirty;
+
+    protected $afterInsert = ['markSnapshotsDirty'];
+    protected $afterUpdate = ['markSnapshotsDirty'];
+    protected $afterDelete = ['markSnapshotsDirty'];
+
     protected $table            = 'promotions';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;

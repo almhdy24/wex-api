@@ -1,0 +1,45 @@
+# Static public JSON snapshots (written by the cron task, read by the app/web when the API is down).
+# Served by Apache directly: no PHP, no database. Directory listing off; PHP can never run here.
+Options -Indexes -ExecCGI
+DirectoryIndex disabled
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pl .py .cgi .sh
+RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+<IfModule mod_authz_core.c>
+    Require all denied
+    <FilesMatch "^[a-z0-9-]+\.json$">
+        Require all granted
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+    <FilesMatch "^[a-z0-9-]+\.json$">
+        Order deny,allow
+        Allow from all
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_mime.c>
+    AddType "application/json; charset=utf-8" .json
+</IfModule>
+<IfModule mod_headers.c>
+    <FilesMatch "^[a-z0-9-]+\.json$">
+        Header set Content-Type "application/json; charset=utf-8"
+        Header set Cache-Control "public, max-age=60, stale-while-revalidate=300, stale-if-error=86400"
+        Header set X-Content-Type-Options "nosniff"
+        Header set Access-Control-Allow-Origin "*"
+        Header set Access-Control-Allow-Methods "GET, HEAD, OPTIONS"
+        Header set Access-Control-Allow-Headers "Accept, If-None-Match"
+        Header set Access-Control-Expose-Headers "ETag, Date"
+    </FilesMatch>
+</IfModule>
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE application/json
+</IfModule>

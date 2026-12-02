@@ -7,6 +7,12 @@ use CodeIgniter\Model;
 
 class ProductModel extends Model
 {
+    use \App\Models\Concerns\MarksSnapshotsDirty;
+
+    protected $afterInsert = ['markSnapshotsDirty'];
+    protected $afterUpdate = ['markSnapshotsDirty'];
+    protected $afterDelete = ['markSnapshotsDirty'];
+
     protected $table            = 'products';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;

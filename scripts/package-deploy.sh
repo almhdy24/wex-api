@@ -40,12 +40,13 @@ mkdir -p "$ROOT/$CORE/writable/"{cache,logs,session,uploads/proofs,database}
 cp "$API_DIR/deploy/heliohost/env.production.example" "$ROOT/$CORE/.env.example"
 
 echo "==> web-root files"
-mkdir -p "$ROOT/api" "$ROOT/uploads/products"
+mkdir -p "$ROOT/api" "$ROOT/uploads/products" "$ROOT/snapshots"
 sed "s/__WEX_CORE_DIR__/$CORE/g" "$API_DIR/deploy/heliohost/api/index.php" > "$ROOT/api/index.php"
 cp "$API_DIR/deploy/heliohost/api/.htaccess" "$ROOT/api/.htaccess"
 sed "s/__WEX_CORE_DIR__/$CORE/g" "$API_DIR/deploy/heliohost/root.htaccess" > "$ROOT/.htaccess"
 cp "$API_DIR/deploy/heliohost/core/.htaccess" "$ROOT/$CORE/.htaccess"
 cp "$API_DIR/deploy/heliohost/uploads/.htaccess" "$ROOT/uploads/.htaccess"
+cp "$API_DIR/deploy/heliohost/snapshots/.htaccess" "$ROOT/snapshots/.htaccess"   # static JSON fallback, written by cron
 [ -f "$API_DIR/public/robots.txt" ] && [ ! -f "$ROOT/robots.txt" ] && cp "$API_DIR/public/robots.txt" "$ROOT/robots.txt"
 
 # Second line of defence: an index stub in every non-public directory of the core.
@@ -56,7 +57,7 @@ done
 echo "==> validate"
 fail() { echo "LAYOUT ERROR: $*" >&2; exit 1; }
 for f in index.html .htaccess api/index.php api/.htaccess "$CORE/.htaccess" "$CORE/.env.example" \
-         "$CORE/app/Config/Paths.php" "$CORE/vendor/codeigniter4/framework/system/Boot.php" uploads/.htaccess; do
+         "$CORE/app/Config/Paths.php" "$CORE/vendor/codeigniter4/framework/system/Boot.php" uploads/.htaccess snapshots/.htaccess; do
   [ -e "$ROOT/$f" ] || fail "missing $f"
 done
 [ -e "$ROOT/$CORE/.env" ] && fail ".env must not be shipped"

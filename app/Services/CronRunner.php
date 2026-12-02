@@ -49,6 +49,7 @@ class CronRunner
                 return $r['more'] ? self::CAPS['prices:recompute'] : $r['updated'];
             },
             'images:backfill'  => static fn () => (new ImageBackfillService())->run(self::CAPS['images:backfill']),
+            'snapshots:build'  => static fn (float $deadline) => count((new SnapshotService())->rebuildDue($deadline)),
             'cache:suggestions' => static fn () => CatalogService::purgeSuggestionCache(3600),
             'accounts:purge'   => static fn () => (new AccountPurgeService())->purgeDue(10),
             'mail:send'        => static fn () => (new MailService())->processOutbox(20),

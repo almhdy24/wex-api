@@ -24,16 +24,7 @@ class BrandController extends BaseApiController
      */
     public function index(): ResponseInterface
     {
-        $brands = $this->brandModel
-            ->where('is_active', 1)
-            ->orderBy('name', 'ASC')
-            ->findAll();
-
-        $data = array_map(static fn($b) => [
-            'id'   => (int) $b->id,
-            'name' => $b->name,
-            'slug' => $b->slug,
-        ], $brands);
+        $data = $this->brandModel->publicPayload();
 
         return $this->respondSuccess($data, 'الماركات المتوفرة');
     }

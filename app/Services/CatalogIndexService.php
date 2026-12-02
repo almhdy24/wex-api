@@ -76,6 +76,8 @@ class CatalogIndexService
             throw new \RuntimeException('catalog reindex failed for products ' . implode(',', array_slice($ids, 0, 20)));
         }
 
+        SnapshotService::markDirty();
+
         return count($rows);
     }
 
@@ -117,6 +119,7 @@ class CatalogIndexService
     public function invalidate(array $where, bool $dropSpecIndex, int $inline = 40): void
     {
         $this->products->builder()->where($where)->update(['search_text' => null]);
+        SnapshotService::markDirty();
         if ($dropSpecIndex) {
             $this->index->builder()->whereIn('product_id', static function ($b) use ($where) {
                 return $b->select('id')->from('products')->where($where);

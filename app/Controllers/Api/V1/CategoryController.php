@@ -24,18 +24,7 @@ class CategoryController extends BaseApiController
      */
     public function index(): ResponseInterface
     {
-        $categories = $this->categoryModel
-            ->where('is_active', 1)
-            ->orderBy('sort_order', 'ASC')
-            ->findAll();
-
-        $data = array_map(static fn($c) => [
-            'id'         => (int) $c->id,
-            'name_ar'    => $c->name_ar,
-            'name_en'    => $c->name_en,
-            'slug'       => $c->slug,
-            'sort_order' => (int) $c->sort_order,
-        ], $categories);
+        $data = $this->categoryModel->publicPayload();
 
         return $this->respondSuccess($data, 'فئات المنتجات');
     }

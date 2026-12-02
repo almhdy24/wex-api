@@ -523,4 +523,27 @@ class ContentService
 
         return [];
     }
+
+    /** Public hero slides payload (GET /hero-slides and the home snapshot). */
+    public function publicHeroSlides(): array
+    {
+        $hours = (new SettingService())->get('lock_hours', '4');
+
+        return array_map(static function ($s) use ($hours) {
+            $row = $s->toArray();
+            foreach (['title', 'subtitle'] as $f) {
+                if (isset($row[$f]) && is_string($row[$f])) {
+                    $row[$f] = \App\Libraries\ArabicDuration::render($row[$f], $hours);
+                }
+            }
+
+            return $row;
+        }, $this->getActiveHeroSlides());
+    }
+
+    /** Public home sections payload (GET /home-sections and the home snapshot). */
+    public function publicHomeSections(): array
+    {
+        return array_map(static fn ($s) => $s->toArray(), $this->getActiveHomeSections());
+    }
 }
