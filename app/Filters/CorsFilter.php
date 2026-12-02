@@ -16,6 +16,9 @@ use Config\Services;
  */
 class CorsFilter implements FilterInterface
 {
+    /** Request headers browsers may send. X-Request-Id/X-App-Version/X-Platform: docs/ERROR-LOOKUP.md client contract. */
+    private const ALLOW_HEADERS = 'Authorization, Content-Type, X-Request-Id, X-App-Version, X-Platform, X-Client, Accept, Accept-Language, X-Requested-With, Idempotency-Key, If-None-Match';
+
     public function before(RequestInterface $request, $arguments = null)
     {
         $origin = $request->getHeaderLine('Origin');
@@ -31,7 +34,7 @@ class CorsFilter implements FilterInterface
                 $response->setHeader('Access-Control-Allow-Origin', $origin);
                 $response->setHeader('Access-Control-Allow-Credentials', 'true');
                 $response->setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-                $response->setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Request-Id, Accept, Accept-Language, X-Requested-With, Idempotency-Key, If-None-Match');
+                $response->setHeader('Access-Control-Allow-Headers', self::ALLOW_HEADERS);
                 $response->setHeader('Access-Control-Expose-Headers', 'Retry-After, X-Request-Id, Date, ETag, Idempotent-Replayed');
                 $response->setHeader('Access-Control-Max-Age', '86400');
                 $response->setHeader('Vary', 'Origin');
@@ -53,7 +56,7 @@ class CorsFilter implements FilterInterface
             $response->setHeader('Access-Control-Allow-Origin', $origin);
             $response->setHeader('Access-Control-Allow-Credentials', 'true');
             $response->setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-            $response->setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Request-Id, Accept, Accept-Language, X-Requested-With, Idempotency-Key, If-None-Match');
+            $response->setHeader('Access-Control-Allow-Headers', self::ALLOW_HEADERS);
             $response->setHeader('Access-Control-Expose-Headers', 'Retry-After, X-Request-Id, Date, ETag, Idempotent-Replayed');
             $response->hasHeader('Vary') ? $response->appendHeader('Vary', 'Origin') : $response->setHeader('Vary', 'Origin');
         }

@@ -41,11 +41,11 @@ final class ErrorContractTest extends CIUnitTestCase
 
     public function testClientRequestIdIsEchoed(): void
     {
-        $res  = $this->withHeaders(['X-Request-Id' => 'client-req-0001'])->get('api/v1/me');
+        $res  = $this->withHeaders(['X-Request-Id' => 'a09bfd583c9c764b40736cfa157f2357'])->get('api/v1/me');
         $body = json_decode($res->getJSON(), true);
 
-        $this->assertSame('client-req-0001', $body['error']['request_id']);
-        $this->assertSame('client-req-0001', $res->response()->getHeaderLine('X-Request-Id'));
+        $this->assertSame('a09bfd583c9c764b40736cfa157f2357', $body['error']['request_id']);
+        $this->assertSame('a09bfd583c9c764b40736cfa157f2357', $res->response()->getHeaderLine('X-Request-Id'));
     }
 
     public function testHostileRequestIdIsReplaced(): void

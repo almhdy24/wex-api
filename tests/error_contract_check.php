@@ -68,7 +68,8 @@ RequestId::reset();
 $id = RequestId::current();
 check('request id generated 32 hex', preg_match('/^[0-9a-f]{32}$/', $id) === 1);
 check('request id stable within request', RequestId::current() === $id);
-check('sanitize accepts safe id', RequestId::sanitize('abc-1234_XYZ.9') === 'abc-1234_XYZ.9');
+check('sanitize accepts 32-hex id (lowercased)', RequestId::sanitize('A09BFD583C9C764B40736CFA157F2357') === 'a09bfd583c9c764b40736cfa157f2357');
+check('sanitize rejects the old loose shape', RequestId::sanitize('abc-1234_XYZ.9') === null);
 check('sanitize rejects header injection', RequestId::sanitize("abc\r\nX: y12345") === null);
 check('sanitize rejects short', RequestId::sanitize('abc') === null);
 
