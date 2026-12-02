@@ -100,10 +100,10 @@ return [
     'payment_accounts_reordered'=> 'تم تحديث ترتيب حسابات الدفع بنجاح',
 
     // Announcements
-    'announcement_created'     => 'تم إنشاء الإعلان بنجاح',
-    'announcement_updated'     => 'تم تحديث الإعلان بنجاح',
-    'announcement_deleted'     => 'تم حذف الإعلان بنجاح',
-    'announcement_toggled'     => 'تم تغيير حالة تفعيل الإعلان بنجاح',
+    'announcement_created'     => 'تم إنشاء شريط الإعلان بنجاح',
+    'announcement_updated'     => 'تم تحديث شريط الإعلان بنجاح',
+    'announcement_deleted'     => 'تم حذف شريط الإعلان بنجاح',
+    'announcement_toggled'     => 'تم تغيير حالة تفعيل شريط الإعلان بنجاح',
 
     // Content Management
 

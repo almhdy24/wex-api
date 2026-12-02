@@ -1958,7 +1958,7 @@ paths:
   /api/v1/announcements:
     get:
       operationId: announcement_index
-      summary: "List announcement"
+      summary: "List announcement bar items (شريط الإعلان)"
       tags: [announcements]
       x-routes-line: 130
       security: []
@@ -2760,7 +2760,7 @@ paths:
   /api/v1/admin/announcements:
     get:
       operationId: adminAnnouncementAdmin_index
-      summary: "List announcement"
+      summary: "List announcement bar items (شريط الإعلان)"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
       x-routes-line: 177
@@ -2782,7 +2782,7 @@ paths:
         '500': {$ref: '#/components/responses/Error'}
     post:
       operationId: adminAnnouncementAdmin_create
-      summary: "Create announcement"
+      summary: "Create announcement bar item (شريط الإعلان)"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
       x-routes-line: 178
@@ -2809,7 +2809,7 @@ paths:
   /api/v1/admin/announcements/{id}:
     get:
       operationId: adminAnnouncementAdmin_show
-      summary: "Get announcement"
+      summary: "Get announcement bar item (شريط الإعلان)"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
       x-routes-line: 179
@@ -2831,7 +2831,7 @@ paths:
         '500': {$ref: '#/components/responses/Error'}
     patch:
       operationId: adminAnnouncementAdmin_update
-      summary: "Update announcement"
+      summary: "Update announcement bar item (شريط الإعلان)"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
       x-routes-line: 180
@@ -2859,7 +2859,7 @@ paths:
         '500': {$ref: '#/components/responses/Error'}
     delete:
       operationId: adminAnnouncementAdmin_delete
-      summary: "Delete announcement"
+      summary: "Delete announcement bar item (شريط الإعلان)"
       tags: [admin-announcements]
       description: "Roles: admin,staff."
       x-routes-line: 181

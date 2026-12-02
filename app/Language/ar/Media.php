@@ -23,7 +23,7 @@ return [
     'usage_title'        => 'أماكن استخدام الصورة',
     'use_product'        => 'منتج',
     'use_promotion'      => 'عرض ترويجي',
-    'use_announcement'   => 'إعلان',
+    'use_announcement'   => 'شريط الإعلان',
     'use_brand'          => 'علامة تجارية',
     'use_page'           => 'صفحة',
     'media_invalid'      => 'اختر صورة صحيحة من المكتبة.',
