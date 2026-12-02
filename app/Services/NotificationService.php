@@ -127,13 +127,6 @@ class NotificationService
     /**
      * Get paginated notifications for a user.
      */
-    /** Notification types per center filter. */
-    public const GROUPS = [
-        'orders' => ['order_created', 'order_confirmed', 'order_ready_pickup', 'order_out_delivery', 'order_completed',
-            'order_cancelled', 'order_expired', 'price_lock_expiring', 'payment_proof_uploaded', 'payment_approved', 'payment_rejected'],
-        'promos' => ['announcement', 'price_alert', 'back_in_stock'],
-    ];
-
     /**
      * Paginated list. `$cursor` (id of the last item already shown) switches to cursor mode and the
      * result meta carries `next_cursor`; `$group` filters to 'orders' or 'promos'.
@@ -144,8 +137,9 @@ class NotificationService
         $perPage = max(1, min(50, $perPage));
 
         $builder = $this->notifications->where('user_id', $userId);
-        if ($group !== null && isset(self::GROUPS[$group])) {
-            $builder->whereIn('type', self::GROUPS[$group]);
+        $groups = \Config\PushTemplates::centreGroups();
+        if ($group !== null && isset($groups[$group])) {
+            $builder->whereIn('type', $groups[$group]);
         }
         $total = $builder->countAllResults(false);
         if ($cursor !== null) {

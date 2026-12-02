@@ -31,6 +31,33 @@ class PushTemplates
         'test'                   => 'order_updates',
     ];
 
+    /** Notification-centre filter => preference categories it shows (the filters are derived from CATEGORY_MAP). */
+    public const CENTRE_GROUPS = [
+        'orders' => ['order_updates', 'price_lock', 'payment_updates'],
+        'promos' => ['announcements', 'price_alerts'],
+    ];
+
+    /**
+     * Customer types per centre filter, derived from CATEGORY_MAP so a new type can never be missing.
+     * Admin-only types and the diagnostic `test` type never appear.
+     *
+     * @return array<string,list<string>>
+     */
+    public static function centreGroups(): array
+    {
+        $out = [];
+        foreach (self::CENTRE_GROUPS as $group => $categories) {
+            $out[$group] = [];
+            foreach (self::CATEGORY_MAP as $type => $category) {
+                if (!self::isAdminOnly($type) && $type !== 'test' && in_array($category, $categories, true)) {
+                    $out[$group][] = $type;
+                }
+            }
+        }
+
+        return $out;
+    }
+
     public const CRITICAL_TYPES = [
         'order_created',
         'payment_approved',

@@ -214,46 +214,6 @@ class SettingService
     }
 
     /**
-     * Retrieve public shop configuration for mobile/web apps.
-     * Exchange rate and bank details are omitted for customers.
-     */
-    public function getPublicSettings(): array
-    {
-        $all = $this->getAllSettings();
-
-        $ordersEnabled = self::isOn($all['orders_enabled'] ?? null, true);
-        $tickerEnabled = self::recentPurchasesOn($all);
-
-        return [
-            'shop_name'               => (string) ($all['shop_name'] ?? 'Wex Technology'),
-            'shop_address'            => (string) ($all['shop_address'] ?? ''),
-            'shop_phone'              => (string) ($all['shop_phone'] ?? ''),
-            'shop_whatsapp'           => (string) ($all['shop_whatsapp'] ?? ''),
-            'working_hours'           => (string) ($all['working_hours'] ?? ''),
-            'shop_map_link'           => (string) ($all['shop_map_link'] ?? ''),
-            'social_facebook'         => (string) ($all['social_facebook'] ?? ''),
-            'social_instagram'        => (string) ($all['social_instagram'] ?? ''),
-            'footer_text'             => (string) ($all['footer_text'] ?? ''),
-            'delivery_notes'          => (string) ($all['delivery_notes'] ?? ($all['extra_delivery_note'] ?? '')),
-            'extra_delivery_note'     => (string) ($all['extra_delivery_note'] ?? ($all['delivery_notes'] ?? '')),
-            'policy_inspection_title' => (string) ($all['policy_inspection_title'] ?? ''),
-            'policy_inspection'       => (string) ($all['policy_inspection'] ?? ($all['inspection_note'] ?? '')),
-            'inspection_note'         => (string) ($all['inspection_note'] ?? ($all['policy_inspection'] ?? '')),
-            'policy_pickup'           => (string) ($all['policy_pickup'] ?? ''),
-            'policy_return'           => self::returnPolicy($all['policy_return'] ?? ($all['returns_note'] ?? '')),
-            'returns_note'            => self::returnPolicy($all['returns_note'] ?? ($all['policy_return'] ?? '')),
-            'lock_hours'              => (int) ($all['lock_hours'] ?? 4),
-            'app_discount_percent'    => (int) ($all['app_discount_percent'] ?? 3),
-            'orders_enabled'          => (bool) $ordersEnabled,
-            'orders_disabled_message' => (string) ($all['orders_disabled_message'] ?? 'استقبال الطلبات متوقف مؤقتاً في الوقت الحالي، نعتذر عن الإزعاج.'),
-            'recent_purchases_enabled' => (bool) $tickerEnabled,
-            'ticker_enabled'          => (bool) $tickerEnabled,
-            'payment_general_notes'   => (string) ($all['payment_general_notes'] ?? ''),
-            'prices_updated_at'       => $this->getPricesUpdatedAt(),
-        ];
-    }
-
-    /**
      * Records a new timestamp whenever exchange rate or product price_aed changes.
      */
     public function touchPricesUpdatedAt(): string
