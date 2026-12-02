@@ -24,6 +24,13 @@ final class AppConfigTest extends CIUnitTestCase
 
     private string $admin = '';
 
+    protected function tearDown(): void
+    {
+        // testAdminCanEditAndPublicReflectsIt turns maintenance on; the flag file must not outlive this test.
+        \App\Libraries\Maintenance::syncFlag(false);
+        parent::tearDown();
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
