@@ -3,7 +3,7 @@
 Base URL: `/api/v1`  
 Protocol: HTTP/1.1 or HTTP/2 over HTTPS (forced in production)  
 Data Format: `application/json; charset=UTF-8`  
-Standard Header: `X-Request-Id: <uuid>` (returned on every response for request tracing)
+Standard Header: `X-Request-Id: <32 hex>` (returned on every response for request tracing; the client may send its own 32-hex id per request, otherwise the API generates one; clients also send `X-App-Version` and `X-Platform`: docs/ERROR-LOOKUP.md)
 
 ---
 

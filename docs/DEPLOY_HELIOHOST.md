@@ -99,7 +99,9 @@ Tagged builds (`git tag v1.0.0 && git push --tags`) also attach the zips to a Gi
       (the token appears in access logs; rotate it if logs are ever shared); or
     - an external pinger (cron-job.org etc.): `POST …/api/v1/internal/cron` with header `X-Cron-Token`.
     One pass expires overdue price locks (restoring stock), sends queued push/email, lock-expiry
-    reminders, and a daily integrity check. Overlapping runs get 409.
+    reminders, a daily integrity check and a daily prune of `error_events` (customer error references,
+    30-day retention; nothing extra to schedule; manual: `php spark errors:prune`, see docs/ERROR-LOOKUP.md).
+    Overlapping runs get 409.
 11. **Store setup**: sign in at `/login` with the admin email. The dashboard shows
     **«أكمل إعداد المتجر»** with what is missing. Required before orders can open: WhatsApp/phone,
     shop address, working hours, at least one active payment account, the exchange rate.

@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Error event: GET /api/v1/admin/error-events/{ref} (data) and each item of GET /api/v1/admin/error-events (data[]). Admin only. No tokens, emails, IPs, bodies or query strings exist in this object by design.",
+  "definitions": {
+    "errorEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref", "created_at", "method", "path", "status", "exception_class", "safe_message",
+        "user", "app_version", "platform", "duration_ms", "repeat_count", "hint_ar"
+      ],
+      "properties": {
+        "ref": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "method": { "type": "string", "minLength": 3, "maxLength": 8 },
+        "path": { "type": "string", "maxLength": 255 },
+        "status": { "type": "integer", "minimum": 400 },
+        "exception_class": { "type": ["string", "null"], "maxLength": 80 },
+        "safe_message": { "type": ["string", "null"], "maxLength": 200 },
+        "user": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "name"],
+              "properties": { "id": { "type": "integer", "minimum": 1 }, "name": { "type": "string" } }
+            }
+          ]
+        },
+        "app_version": { "type": ["string", "null"], "maxLength": 20 },
+        "platform": { "type": "string", "enum": ["android", "ios", "web", "admin", "unknown"] },
+        "duration_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "repeat_count": { "type": "integer", "minimum": 0 },
+        "hint_ar": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$ref": "#/definitions/errorEvent"
+}

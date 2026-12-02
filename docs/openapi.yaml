@@ -71,7 +71,31 @@ components:
               additionalProperties:
                 type: array
                 items: {type: string}
-            request_id: {type: string, description: Same value as the X-Request-Id response header}
+            request_id: {type: string, description: "Same value as the X-Request-Id response header. The client may send its own 32-hex X-Request-Id (see docs/ERROR-LOOKUP.md); the API uses it when valid, otherwise it generates one."}
+    ErrorEvent:
+      type: object
+      description: "One failed request. Never holds tokens, emails, IPs, bodies, headers or query strings. Mirror: docs/contracts/error-event.json"
+      required: [ref, created_at, method, path, status, exception_class, safe_message, user, app_version, platform, duration_ms, repeat_count, hint_ar]
+      properties:
+        ref: {type: string, pattern: '^[0-9a-f]{32}$'}
+        created_at: {type: string, format: date-time}
+        method: {type: string}
+        path: {type: string, description: "Relative to /api/v1, no query string, secret-looking segments replaced by [x]"}
+        status: {type: integer}
+        exception_class: {type: string, nullable: true, description: "Short class name"}
+        safe_message: {type: string, nullable: true, maxLength: 200}
+        user:
+          type: object
+          nullable: true
+          required: [id, name]
+          properties:
+            id: {type: integer}
+            name: {type: string}
+        app_version: {type: string, nullable: true, maxLength: 20}
+        platform: {type: string, enum: [android, ios, web, admin, unknown]}
+        duration_ms: {type: integer, nullable: true}
+        repeat_count: {type: integer, description: "Extra times the same ref arrived after the first row"}
+        hint_ar: {type: string}
     Envelope:
       type: object
       required: [success]
@@ -5788,6 +5812,70 @@ paths:
         '400': {$ref: '#/components/responses/Error'}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/error-events:
+    get:
+      operationId: errorEventAdmin_index
+      summary: "List error reference rows (newest first, cursor pagination)"
+      tags: [admin-error-events]
+      description: "Roles admin only (staff get 403). Throttle 30/60. Filters: status, endpoint (path prefix, e.g. orders or admin/orders), date_from/date_to (Khartoum days), app_version, platform. Cursor pagination only: limit 1-50 (default 20), meta {limit,next_cursor,has_more}. Rows older than 30 days are pruned. See docs/ERROR-LOOKUP.md."
+      x-routes-line: 341
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {name: cursor, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: integer, minimum: 100, maximum: 599}}
+        - {name: endpoint, in: query, schema: {type: string, maxLength: 80}, description: "Path prefix relative to /api/v1, e.g. orders, auth/email, admin/orders"}
+        - {name: date_from, in: query, schema: {type: string, format: date}, description: "Khartoum day, inclusive"}
+        - {name: date_to, in: query, schema: {type: string, format: date}, description: "Khartoum day, inclusive"}
+        - {name: app_version, in: query, schema: {type: string, maxLength: 20}}
+        - {name: platform, in: query, schema: {type: string, enum: [android, ios, web, admin, unknown]}}
+      responses:
+        '200':
+          description: "Envelope; data is a list of ErrorEvent (docs/contracts/error-event.json)"
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Envelope'}
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: {$ref: '#/components/schemas/ErrorEvent'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/error-events/{ref}:
+    get:
+      operationId: errorEventAdmin_show
+      summary: "Look up one failed request by the 32-hex reference shown to the customer"
+      tags: [admin-error-events]
+      description: "Roles admin only. The ref is trimmed and lowercased; not 32 hex = 422 (fields.ref). No row = 404 NOT_FOUND with the Arabic message 'لا يوجد سجل لهذا الرقم. غالبًا لم يصل الطلب إلى الخادم بسبب ضعف اتصال العميل أو أنه مرّ عليه أكثر من 30 يومًا.' Every valid lookup (found or not) is audit-logged as action error_lookup, entity error_event, details {ref, found}. Throttle 30/60."
+      x-routes-line: 342
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: ref, in: path, required: true, schema: {type: string, pattern: '^[0-9a-fA-F]{32}$'}}
+      responses:
+        '200':
+          description: "Envelope; data is an ErrorEvent"
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Envelope'}
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/ErrorEvent'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}

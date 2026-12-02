@@ -336,6 +336,10 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
 
         // Audit Logs (Admin only)
         $routes->get('audit-logs', 'Admin\AuditAdminController::index', ['filter' => 'role:admin']);
+
+        // Error reference lookup (Admin only): the 32-hex reference a customer reads out of the error toast.
+        $routes->get('error-events', 'Admin\ErrorEventAdminController::index', ['filter' => ['role:admin', 'throttle:30,60,error_lookup']]);
+        $routes->get('error-events/(:segment)', 'Admin\ErrorEventAdminController::show/$1', ['filter' => ['role:admin', 'throttle:30,60,error_lookup']]);
     });
 });
 
