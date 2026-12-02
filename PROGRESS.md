@@ -373,3 +373,10 @@ OtpService, GoogleAuthService, OrderService, OrderStateMachine, PaymentProofServ
 
 
 
+
+---
+
+## Round C.5 (API): content model, hero slides removed
+- Audit: `docs/CONTENT-MODEL.md`. Contracts: `docs/contracts/*.json` + `tests/feature/ContractSchemaTest.php`.
+- Hero slides removed (routes, code, snapshot key); migration `2026-12-16-000001` converts unmatched slides to `home_hero` banners and drops the table (backup the production DB first; `down()` restores).
+- Recent purchases: confirmed orders only, area-only label, `recent_purchases_enabled` (default off). Coupons: `coupons` feature flag enforced server-side. Announcements kept as «شريط الإعلان».
