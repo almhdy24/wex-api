@@ -961,13 +961,14 @@ paths:
       operationId: paymentProof_upload
       summary: "Upload Bankak transfer receipt screenshot for an order"
       tags: [orders]
-      description: "Rate limit: 10 requests per 300 s per client (bucket proof_upload)."
+      description: "Rate limit: 10 requests per 300 s per client (bucket proof_upload). Optional Idempotency-Key header (1-120 chars [A-Za-z0-9_:.-], valid 24h): same user + order + key replays the first result (same data, header Idempotent-Replayed: true) and creates no second proof, file, timeline event or notification; same key with a different file, order or fields is 409 IDEMPOTENCY_KEY_REUSED; an invalid key is 422. A failed upload (validation, expired order) does not consume the key. Without the header behaviour is unchanged."
       x-routes-line: 67
       x-rate-limit: "10,300,proof_upload"
       security:
         - bearerAuth: []
       parameters:
         - {name: orderNumber, in: path, required: true, schema: {type: string}}
+        - {name: Idempotency-Key, in: header, required: false, schema: {type: string, maxLength: 120, pattern: '^[A-Za-z0-9_:.-]{1,120}$'}}
       requestBody:
         required: true
         content:
@@ -989,6 +990,7 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}

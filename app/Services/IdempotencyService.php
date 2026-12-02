@@ -28,15 +28,21 @@ final class IdempotencyService
         return preg_match('/\A[A-Za-z0-9_-]{8,64}\z/', $key) === 1;
     }
 
+    /** Receipt uploads: up to 120 chars, [A-Za-z0-9_-:.] (the Flutter app derives keys with ':' and '.'). */
+    public static function validProofKey(string $key): bool
+    {
+        return preg_match('/\A[A-Za-z0-9_:.-]{1,120}\z/', $key) === 1;
+    }
+
     /**
      * Runs $action once per key. Returns [result, replayed].
      *
      * @param \Closure():array $action
      * @return array{0:array,1:bool}
      */
-    public function run(int $userId, string $scope, string $key, string $requestHash, \Closure $action, ?int $now = null): array
+    public function run(int $userId, string $scope, string $key, string $requestHash, \Closure $action, ?int $now = null, bool $extendedKey = false): array
     {
-        if (!self::validKey($key)) {
+        if (!($extendedKey ? self::validProofKey($key) : self::validKey($key))) {
             throw new ValidationFailedException(['idempotency_key' => lang('AdminList.idempotency_key_invalid')]);
         }
         $now ??= time();

@@ -4,6 +4,7 @@ namespace App\Controllers\Api\V1;
 
 use App\Exceptions\EntityTooLargeException;
 use App\Exceptions\ValidationFailedException;
+use App\Services\IdempotencyService;
 use App\Services\PaymentProofService;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -57,7 +58,7 @@ class PaymentProofController extends BaseApiController
         $senderName = $this->request->getPost('sender_name');
         $refNumber  = $this->request->getPost('reference_number');
 
-        $result = $this->proofService->uploadProof(
+        $upload = fn (): array => $this->proofService->uploadProof(
             orderNumber: $orderNumber,
             userId: (int) $user->id,
             uploadedFile: $file,
@@ -65,7 +66,28 @@ class PaymentProofController extends BaseApiController
             referenceNumber: $refNumber
         );
 
-        return $this->respondSuccess($result, 'تم استلام إشعار التحويل، وهو الآن قيد المراجعة', ResponseInterface::HTTP_CREATED);
+        $key = trim($this->request->getHeaderLine('Idempotency-Key'));
+        $replayed = false;
+        if ($key === '') {
+            $result = $upload();
+        } else {
+            // Same user + order + key replays the first result; a different file or order number is IDEMPOTENCY_KEY_REUSED.
+            $path = ($file && $file->getTempName() !== '') ? $file->getTempName() : '';
+            $fileHash = ($path !== '' && is_file($path)) ? (string) hash_file('sha256', $path) : '';
+            [$result, $replayed] = (new IdempotencyService())->run(
+                (int) $user->id,
+                'payment_proof',
+                $key,
+                hash('sha256', $orderNumber . '|' . $fileHash . '|' . (string) $senderName . '|' . (string) $refNumber),
+                $upload,
+                null,
+                true
+            );
+        }
+
+        $res = $this->respondSuccess($result, 'تم استلام إشعار التحويل، وهو الآن قيد المراجعة', ResponseInterface::HTTP_CREATED);
+
+        return $replayed ? $res->setHeader('Idempotent-Replayed', 'true') : $res;
     }
 
     private function parseIniBytes(string $val): int
