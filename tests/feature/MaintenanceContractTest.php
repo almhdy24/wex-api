@@ -32,6 +32,7 @@ final class MaintenanceContractTest extends CIUnitTestCase
     {
         @unlink(FCPATH . '.maintenance');
         (new SettingService())->set('maintenance_enabled', '0');
+        \App\Libraries\Maintenance::syncFlag(false);
         parent::tearDown();
     }
 

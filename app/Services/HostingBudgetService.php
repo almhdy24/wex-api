@@ -115,6 +115,7 @@ class HostingBudgetService
                 'skipped'          => $state['last_skipped'] ?? [],
                 'task_seconds'     => $state['task_seconds'] ?? [],
             ],
+            'slow_requests' => SlowRequestStats::read(),
             'queues' => [
                 'email_pending'  => $count('email_outbox', 'status', 'pending'),
                 'push_pending'   => $count('push_outbox', 'status', 'pending'),

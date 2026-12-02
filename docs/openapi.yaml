@@ -145,6 +145,8 @@ paths:
       responses:
         '204':
           description: Alive, no content
+        '503':
+          description: Maintenance mode. Retry-After 60, error contract code SERVICE_UNAVAILABLE. Any other public/customer route answers the same during maintenance (admin, auth, app-config and internal stay reachable).
         '429': {$ref: '#/components/responses/Error'}
   /api/v1/health/status:
     get:
@@ -5349,7 +5351,7 @@ paths:
       operationId: adminHosting_status
       summary: "Hosting budget: disk (80% warn, 90% blocks uploads), email, cron tick, queues, media"
       tags: [admin-hosting]
-      description: "Roles: admin. data: disk{used_mb,budget_mb,percent,state ok|warning|blocked}, email{...}, cron{last_tick_at,stale,last_duration_s,budget_s,resume,skipped,task_seconds}, queues{email_pending,push_pending,reindex_pending,images_pending}, media."
+      description: "Roles: admin. data: disk{used_mb,budget_mb,percent,state ok|warning|blocked}, email{...}, cron{last_tick_at,stale,last_duration_s,budget_s,resume,skipped,task_seconds}, slow_requests{routes{count,total_ms,max_ms,avg_ms},slowest[20]{route,ms,at},threshold_ms}, queues{email_pending,push_pending,reindex_pending,images_pending}, media."
       x-routes-line: 308
       security:
         - bearerAuth: []
