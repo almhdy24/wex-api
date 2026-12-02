@@ -3,6 +3,7 @@
 namespace App\Controllers\Api\V1;
 
 use App\Services\ContentService;
+use App\Services\PageService;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class ContentController extends BaseApiController
@@ -45,22 +46,38 @@ class ContentController extends BaseApiController
     }
 
     /**
-     * GET /api/v1/pages or /api/v1/content/pages
+     * GET /api/v1/pages or /api/v1/content/pages: active pages (id, slug, title, updated_at).
      */
     public function pages(): ResponseInterface
     {
-        $pages = $this->service->getActivePages();
-        $data = array_map(static fn($p) => self::withDuration($p->toArray(), ['title', 'body']), $pages);
-        return $this->respondSuccess($data);
+        $pages = (new PageService())->getActivePages();
+
+        return $this->respondSuccess(array_map(static fn ($p) => $p->toArray(), $pages));
     }
 
     /**
-     * GET /api/v1/pages/(:segment) or /api/v1/content/pages/(:segment)
+     * GET /api/v1/pages/overrides: slugs the admin has published (active, non-empty body) with title and updated_at.
+     */
+    public function pageOverrides(): ResponseInterface
+    {
+        $res = $this->respondSuccess((new PageService())->overrides());
+
+        return \App\Libraries\HttpCache::apply($this->request, $res, 60, 120);
+    }
+
+    /**
+     * GET /api/v1/pages/(:segment)[?lang=en]: {slug,title,body,effective_date,updated_at,etag,lang}. 404 when missing,
+     * inactive or empty. Validators: ETag + `public, max-age=300, must-revalidate`; a matching If-None-Match gets 304.
      */
     public function page(string $slug): ResponseInterface
     {
-        $page = $this->service->getPageBySlug($slug);
-        return $this->respondSuccess(self::withDuration($page->toArray(), ['title', 'body']));
+        $svc  = new PageService();
+        $page = $svc->getPageBySlug($slug);
+        $lang = strtolower((string) $this->request->getGet('lang')) === 'en' ? 'en' : 'ar';
+        $data = $svc->publicShape($page, $lang);
+        $res  = $this->respondSuccess($data);
+
+        return \App\Libraries\HttpCache::apply($this->request, $res, 300, 0, $data['etag'], true);
     }
 
     /** Admin content may use {{lock_duration}}; customers see the configured duration. */

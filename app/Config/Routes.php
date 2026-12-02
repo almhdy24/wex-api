@@ -140,6 +140,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('home-sections', 'ContentController::homeSections');
     $routes->get('faq', 'ContentController::faq');
     $routes->get('pages', 'ContentController::pages');
+    $routes->get('pages/overrides', 'ContentController::pageOverrides');
     $routes->get('pages/(:segment)', 'ContentController::page/$1');
     $routes->get('policies/values', 'PolicyController::values');
 
@@ -148,6 +149,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->get('home-sections', 'ContentController::homeSections');
         $routes->get('faq', 'ContentController::faq');
         $routes->get('pages', 'ContentController::pages');
+        $routes->get('pages/overrides', 'ContentController::pageOverrides');
         $routes->get('pages/(:segment)', 'ContentController::page/$1');
     });
 
@@ -223,7 +225,9 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->get('pages', 'Admin\PageAdminController::index');
         $routes->post('pages', 'Admin\PageAdminController::create');
         $routes->get('pages/(:num)', 'Admin\PageAdminController::show/$1');
-        $routes->patch('pages/(:num)', 'Admin\PageAdminController::update/$1');
+        $routes->patch('pages/(:num)', 'Admin\PageAdminController::update/$1', ['filter' => 'role:admin']);
+        $routes->get('pages/(:num)/revisions', 'Admin\PageAdminController::revisions/$1', ['filter' => 'role:admin']);
+        $routes->post('pages/(:num)/restore/(:num)', 'Admin\PageAdminController::restore/$1/$2', ['filter' => 'role:admin']);
         $routes->delete('pages/(:num)', 'Admin\PageAdminController::delete/$1');
         $routes->patch('pages/(:num)/toggle', 'Admin\PageAdminController::toggle/$1');
 

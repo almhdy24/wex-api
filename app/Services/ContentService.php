@@ -20,6 +20,7 @@ class ContentService
     protected FaqItemModel $faqItems;
     protected PageModel $pages;
     protected AuditLogService $auditLogs;
+    private ?PageService $pageSvc = null;
 
     public function __construct(
         ?HeroSlideModel $heroSlides = null,
@@ -457,136 +458,50 @@ class ContentService
     // PAGES
     // ==========================================
 
+    // Pages live in PageService (validation, revisions, protected pages); these keep the old call sites working.
     public function getActivePages(): array
     {
-        return $this->pages
-            ->select('id, slug, title, updated_at')
-            ->where('is_active', 1)
-            ->orderBy('id', 'ASC')
-            ->findAll();
+        return $this->pageService()->getActivePages();
     }
 
     public function getAllPages(): array
     {
-        return $this->pages
-            ->orderBy('id', 'ASC')
-            ->findAll();
+        return $this->pageService()->getAllPages();
     }
 
     public function getPageBySlug(string $slug): Page
     {
-        $page = $this->pages->where('slug', $slug)->where('is_active', 1)->first();
-        if (!$page) {
-            throw new NotFoundException('الصفحة المطلوبة غير موجودة.');
-        }
-        return $page;
+        return $this->pageService()->getPageBySlug($slug);
     }
 
     public function getPageById(int $id): Page
     {
-        $page = $this->pages->find($id);
-        if (!$page) {
-            throw new NotFoundException('الصفحة المطلوبة غير موجودة.');
-        }
-        return $page;
+        return $this->pageService()->getPageById($id);
     }
 
     public function createPage(array $data, int $userId, ?string $ip = null): Page
     {
-        $slug  = trim((string) ($data['slug'] ?? ''));
-        $title = trim((string) ($data['title'] ?? ''));
-        $body  = trim((string) ($data['body'] ?? ''));
-
-        $errors = [];
-        if ($slug === '') {
-            $errors['slug'] = 'معرف الرابط (slug) مطلوب.';
-        } elseif ($this->pages->where('slug', $slug)->countAllResults() > 0) {
-            $errors['slug'] = 'معرف الرابط مستخدم بالفعل.';
-        }
-        if ($title === '') {
-            $errors['title'] = 'عنوان الصفحة مطلوب.';
-        }
-        if ($body === '') {
-            $errors['body'] = 'محتوى الصفحة مطلوب.';
-        }
-
-        if (!empty($errors)) {
-            throw new ValidationFailedException('يرجى التحقق من حقول الصفحة.', $errors);
-        }
-
-        $page = new Page([
-            'slug'      => $slug,
-            'title'     => $title,
-            'body'      => $body,
-            'is_active' => isset($data['is_active']) ? (int) \App\Libraries\Input::bool($data['is_active']) : 1,
-        ]);
-
-        $id = (int) $this->pages->insert($page);
-        $saved = $this->getPageById($id);
-
-        $this->auditLogs->log($userId, 'page_created', 'page', $id, ['new' => $saved->toArray()], $ip);
-        return $saved;
+        return $this->pageService()->createPage($data, $userId, $ip);
     }
 
     public function updatePage(int $id, array $data, int $userId, ?string $ip = null): Page
     {
-        $existing = $this->getPageById($id);
-        $oldData = $existing->toArray();
-
-        $update = [];
-        if (isset($data['slug'])) {
-            $val = trim((string) $data['slug']);
-            if ($val === '') {
-                throw new ValidationFailedException('معرف الرابط (slug) مطلوب.', ['slug' => 'معرف الرابط مطلوب.']);
-            }
-            $duplicate = $this->pages->where('slug', $val)->where('id !=', $id)->countAllResults();
-            if ($duplicate > 0) {
-                throw new ValidationFailedException('معرف الرابط مستخدم بالفعل.', ['slug' => 'معرف الرابط مستخدم بالفعل.']);
-            }
-            $update['slug'] = $val;
-        }
-        if (isset($data['title'])) {
-            $val = trim((string) $data['title']);
-            if ($val === '') {
-                throw new ValidationFailedException('عنوان الصفحة مطلوب.', ['title' => 'عنوان الصفحة مطلوب.']);
-            }
-            $update['title'] = $val;
-        }
-        if (isset($data['body'])) {
-            $val = trim((string) $data['body']);
-            if ($val === '') {
-                throw new ValidationFailedException('محتوى الصفحة مطلوب.', ['body' => 'محتوى الصفحة مطلوب.']);
-            }
-            $update['body'] = $val;
-        }
-        if (isset($data['is_active'])) {
-            $update['is_active'] = (int) \App\Libraries\Input::bool($data['is_active']);
-        }
-
-        if (!empty($update)) {
-            $this->pages->update($id, $update);
-        }
-
-        $updated = $this->getPageById($id);
-        $this->auditLogs->log($userId, 'page_updated', 'page', $id, ['old' => $oldData, 'new' => $updated->toArray()], $ip);
-        return $updated;
+        return $this->pageService()->updatePage($id, $data, $userId, $ip);
     }
 
     public function deletePage(int $id, int $userId, ?string $ip = null): void
     {
-        $existing = $this->getPageById($id);
-        $this->pages->delete($id);
-        $this->auditLogs->log($userId, 'page_deleted', 'page', $id, ['old' => $existing->toArray()], $ip);
+        $this->pageService()->deletePage($id, $userId, $ip);
     }
 
     public function togglePage(int $id, int $userId, ?string $ip = null): Page
     {
-        $existing = $this->getPageById($id);
-        $newActive = $existing->is_active ? 0 : 1;
-        $this->pages->update($id, ['is_active' => $newActive]);
-        $updated = $this->getPageById($id);
-        $this->auditLogs->log($userId, 'page_toggled', 'page', $id, ['is_active' => $newActive], $ip);
-        return $updated;
+        return $this->pageService()->togglePage($id, $userId, $ip);
+    }
+
+    private function pageService(): PageService
+    {
+        return $this->pageSvc ??= new PageService($this->pages, null, $this->auditLogs);
     }
 
     /**

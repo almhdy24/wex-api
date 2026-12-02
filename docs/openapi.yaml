@@ -2040,8 +2040,9 @@ paths:
   /api/v1/pages:
     get:
       operationId: content_pages
-      summary: "Pages (content)"
+      summary: "Active pages (content)"
       tags: [pages]
+      description: "Active pages: data = [{id, slug, title, updated_at}]."
       x-routes-line: 139
       security: []
       responses:
@@ -2053,23 +2054,75 @@ paths:
         '400': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
+  /api/v1/pages/overrides:
+    get:
+      operationId: content_page_overrides
+      summary: "Published (overriding) pages"
+      tags: [pages]
+      description: "Cheap list for the storefront and the app: ACTIVE pages with a non-empty body, no body. data = [{slug, title, updated_at}] (updated_at ISO-8601 UTC). ETag + Cache-Control public, max-age=60, stale-while-revalidate=120; a matching If-None-Match gets 304."
+      x-routes-line: 143
+      security: []
+      responses:
+        '200':
+          description: Success envelope (ETag, 304 on If-None-Match)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '400': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
   /api/v1/pages/{slug}:
     get:
       operationId: content_page
       summary: "Page (content)"
       tags: [pages]
-      x-routes-line: 140
+      description: "Admin-edited page, tokens resolved. data = {slug, title, body, effective_date (YYYY-MM-DD|null), updated_at, etag, lang}. ?lang=en serves the English text where the admin wrote it (lang says which was served, ar otherwise). Body format: docs/PAGES-FORMAT.md ('## ' heading, '### ' sub-heading, '- ' list item, blank line = paragraph). The block token {{delete_account_form}} is left in the body for the client to replace with the real deletion form. 404 when missing, inactive or empty. ETag + Cache-Control 'public, max-age=300, must-revalidate'; 304 on a matching If-None-Match; the validator changes on every save, toggle or restore."
+      x-routes-line: 145
       security: []
       parameters:
         - {name: slug, in: path, required: true, schema: {type: string}}
+        - {name: lang, in: query, schema: {type: string, enum: [ar, en]}}
       responses:
         '200':
           description: Success envelope
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Envelope'}
-        '400': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+        '400': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/pages/{slug}/html:
+    get:
+      operationId: content_page_html
+      summary: "Page as static HTML"
+      tags: [pages]
+      description: "Complete script-free HTML document (lang/dir, h1, headings, lists, resolved tokens, last updated, canonical, link back) of one of: privacy, terms, returns, delivery, contact, faq, delete-account, about. Same document as GET /{slug}. 404 with the generic 'الصفحة غير متاحة حاليًا' HTML when missing or inactive."
+      x-routes-line: 144
+      security: []
+      parameters:
+        - {name: slug, in: path, required: true, schema: {type: string}}
+        - {name: lang, in: query, schema: {type: string, enum: [ar, en]}}
+      responses:
+        '200':
+          description: text/html document (ETag, 304)
+        '404':
+          description: text/html 'الصفحة غير متاحة حاليًا'
+  /api/v1/policies/values:
+    get:
+      operationId: policies_values
+      summary: "Owner policy values (public, read-only)"
+      tags: [pages]
+      description: "The 13 policy values (legal_entity, contact_email, effective_date, grace_days, retention_days, hosting_country, return_window, refund_method, delivery_time, failed_delivery, governing_law, liability, suspension_terms). data = {key: string | {ar, en}}; every key present, unconfirmed values are ''. Defaults are the owner-confirmed values; grace_days / retention_days always equal the settings account_deletion_grace_days / order_retention_days. Edited through PATCH /admin/settings {policy_values}. ETag + Cache-Control public, max-age=60."
+      x-routes-line: 146
+      security: []
+      responses:
+        '200':
+          description: Success envelope (ETag, 304)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '400': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
   /api/v1/content/hero-slides:
@@ -2126,6 +2179,22 @@ paths:
       summary: "Pages (content)"
       tags: [content]
       x-routes-line: 146
+      security: []
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '400': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/content/pages/overrides:
+    get:
+      operationId: content_page_overrides_2
+      summary: "Published (overriding) pages (alias)"
+      tags: [pages]
+      x-routes-line: 153
       security: []
       responses:
         '200':
@@ -3511,7 +3580,7 @@ paths:
       operationId: adminPageAdmin_create
       summary: "Create page"
       tags: [admin-pages]
-      description: "Roles: admin,staff."
+      description: "Roles: admin,staff. Body {slug (a-z0-9 and dashes, <=64, 'overrides' reserved), title (<=120), body (<=60000, plain text, docs/PAGES-FORMAT.md), title_en?, body_en?, effective_date? (YYYY-MM-DD|null), is_active?}. 422 (standard error contract, fields per input) for: banned phrase, reference-currency word, unknown {{token}} (the message lists them), http:/javascript:/data: links, a text that contradicts the return policy (no returns after receipt), too long, protected-page rules. Tags are stripped. Page data: {id, slug, title, body, title_en, body_en, effective_date, is_active, seeded_hash, edited_at, created_at, updated_at}."
       x-routes-line: 218
       security:
         - bearerAuth: []
@@ -3560,7 +3629,7 @@ paths:
       operationId: adminPageAdmin_update
       summary: "Update page"
       tags: [admin-pages]
-      description: "Roles: admin,staff."
+      description: "Roles: admin ONLY. Same fields and validation as create (all optional). A change of title/body/title_en/body_en/effective_date first keeps the previous version in page_revisions (last 10 per page). Audit: page_updated (lengths and a digest, never the text)."
       x-routes-line: 220
       security:
         - bearerAuth: []
@@ -3588,7 +3657,7 @@ paths:
       operationId: adminPageAdmin_delete
       summary: "Delete page"
       tags: [admin-pages]
-      description: "Roles: admin,staff."
+      description: "Roles: admin,staff. 422 for the protected pages privacy, terms, delete-account (Google Play requires them)."
       x-routes-line: 221
       security:
         - bearerAuth: []
@@ -3612,7 +3681,7 @@ paths:
       operationId: adminPageAdmin_toggle
       summary: "Toggle active state of page"
       tags: [admin-pages]
-      description: "Roles: admin,staff."
+      description: "Roles: admin,staff. 422 when it would deactivate privacy, terms or delete-account."
       x-routes-line: 222
       security:
         - bearerAuth: []
@@ -3634,6 +3703,54 @@ paths:
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/pages/{id}/revisions:
+    get:
+      operationId: adminPageAdmin_revisions
+      summary: "Page revisions"
+      tags: [admin-pages]
+      description: "Roles: admin ONLY. data.items = last 10 previous versions, newest first: [{id, page_id, title, body, title_en, body_en, effective_date, user_id (who saved the replacing version), created_at, body_length}]."
+      x-routes-line: 230
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '400': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /api/v1/admin/pages/{id}/restore/{revisionId}:
+    post:
+      operationId: adminPageAdmin_restore
+      summary: "Restore a page revision"
+      tags: [admin-pages]
+      description: "Roles: admin ONLY. Copies the revision back into the page (re-validated; the version being replaced is kept as a new revision, so a restore can be undone). Returns the page. 404 for a revision of another page; 422 when the old text now fails validation."
+      x-routes-line: 231
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: revisionId, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Success envelope
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '400': {$ref: '#/components/responses/Error'}
         '429': {$ref: '#/components/responses/Error'}
         '500': {$ref: '#/components/responses/Error'}
   /api/v1/admin/coupons:
@@ -5162,7 +5279,7 @@ paths:
       operationId: adminSettingAdmin_index
       summary: "List setting"
       tags: [admin-settings]
-      description: "Roles: admin,staff + admin. Round C: price_rounding_step (integer SDG, default 5000), trust_points (effective list, defaults until saved), and PATCH accepts both; price_rounding_step must be 1..100000 (422 otherwise; legacy key rounding_step_sdg writes the same setting). A new step marks stored final prices stale and refills a first chunk; the rest is done by the cron task prices:recompute or php spark prices:recompute [--all] [--chunk=200] [--seconds=20]."
+      description: "Roles: admin,staff + admin. Round C: price_rounding_step (integer SDG, default 5000), trust_points (effective list, defaults until saved), and PATCH accepts both; price_rounding_step must be 1..100000 (422 otherwise; legacy key rounding_step_sdg writes the same setting). policy_values (PATCH): object with only the 13 policy keys (legal_entity, contact_email, effective_date, grace_days, retention_days, hosting_country, return_window, refund_method, delivery_time, failed_delivery, governing_law, liability, suspension_terms); each a string or {ar,en} (<=1000 chars, no {{tokens}}, banned phrases / currency words / return-policy contradictions rejected); effective_date YYYY-MM-DD or empty; grace_days 1..90 and retention_days 30..3650 are also written to account_deletion_grace_days / order_retention_days in the same transaction, and a change of those settings updates policy_values; keys merge over the stored object and an empty value falls back to the default; unknown keys are a 422 on field policy_values. GET returns the effective object. A new step marks stored final prices stale and refills a first chunk; the rest is done by the cron task prices:recompute or php spark prices:recompute [--all] [--chunk=200] [--seconds=20]."
       x-routes-line: 295
       security:
         - bearerAuth: []
@@ -5901,16 +6018,126 @@ paths:
       responses:
         '200':
           description: HTML, XML or text document (not the JSON envelope)
-  /faq:
+  /privacy:
     get:
-      operationId: seo_page_3
-      summary: "Page (seo)"
+      operationId: store_page_html_privacy
+      summary: "Store page /privacy as static HTML"
       tags: [server-rendered]
-      x-routes-line: 334
+      description: "The admin-edited page as a complete script-free HTML document (also /api/v1/pages/{slug}/html); ?lang=en for the English text where it exists. ETag + 'public, max-age=300, must-revalidate'. 404 with the generic 'الصفحة غير متاحة حاليًا' document when missing or inactive. The root .htaccess sends exactly these 8 paths to the API (step 3c); /delete-account/request stays an SPA route."
+      x-routes-line: 358
       security: []
+      parameters:
+        - {name: lang, in: query, schema: {type: string, enum: [ar, en]}}
       responses:
         '200':
-          description: HTML, XML or text document (not the JSON envelope)
+          description: text/html document
+        '404':
+          description: text/html 'الصفحة غير متاحة حاليًا'
+  /terms:
+    get:
+      operationId: store_page_html_terms
+      summary: "Store page /terms as static HTML"
+      tags: [server-rendered]
+      description: "The admin-edited page as a complete script-free HTML document (also /api/v1/pages/{slug}/html); ?lang=en for the English text where it exists. ETag + 'public, max-age=300, must-revalidate'. 404 with the generic 'الصفحة غير متاحة حاليًا' document when missing or inactive. The root .htaccess sends exactly these 8 paths to the API (step 3c); /delete-account/request stays an SPA route."
+      x-routes-line: 358
+      security: []
+      parameters:
+        - {name: lang, in: query, schema: {type: string, enum: [ar, en]}}
+      responses:
+        '200':
+          description: text/html document
+        '404':
+          description: text/html 'الصفحة غير متاحة حاليًا'
+  /returns:
+    get:
+      operationId: store_page_html_returns
+      summary: "Store page /returns as static HTML"
+      tags: [server-rendered]
+      description: "The admin-edited page as a complete script-free HTML document (also /api/v1/pages/{slug}/html); ?lang=en for the English text where it exists. ETag + 'public, max-age=300, must-revalidate'. 404 with the generic 'الصفحة غير متاحة حاليًا' document when missing or inactive. The root .htaccess sends exactly these 8 paths to the API (step 3c); /delete-account/request stays an SPA route."
+      x-routes-line: 358
+      security: []
+      parameters:
+        - {name: lang, in: query, schema: {type: string, enum: [ar, en]}}
+      responses:
+        '200':
+          description: text/html document
+        '404':
+          description: text/html 'الصفحة غير متاحة حاليًا'
+  /delivery:
+    get:
+      operationId: store_page_html_delivery
+      summary: "Store page /delivery as static HTML"
+      tags: [server-rendered]
+      description: "The admin-edited page as a complete script-free HTML document (also /api/v1/pages/{slug}/html); ?lang=en for the English text where it exists. ETag + 'public, max-age=300, must-revalidate'. 404 with the generic 'الصفحة غير متاحة حاليًا' document when missing or inactive. The root .htaccess sends exactly these 8 paths to the API (step 3c); /delete-account/request stays an SPA route."
+      x-routes-line: 358
+      security: []
+      parameters:
+        - {name: lang, in: query, schema: {type: string, enum: [ar, en]}}
+      responses:
+        '200':
+          description: text/html document
+        '404':
+          description: text/html 'الصفحة غير متاحة حاليًا'
+  /contact:
+    get:
+      operationId: store_page_html_contact
+      summary: "Store page /contact as static HTML"
+      tags: [server-rendered]
+      description: "The admin-edited page as a complete script-free HTML document (also /api/v1/pages/{slug}/html); ?lang=en for the English text where it exists. ETag + 'public, max-age=300, must-revalidate'. 404 with the generic 'الصفحة غير متاحة حاليًا' document when missing or inactive. The root .htaccess sends exactly these 8 paths to the API (step 3c); /delete-account/request stays an SPA route."
+      x-routes-line: 358
+      security: []
+      parameters:
+        - {name: lang, in: query, schema: {type: string, enum: [ar, en]}}
+      responses:
+        '200':
+          description: text/html document
+        '404':
+          description: text/html 'الصفحة غير متاحة حاليًا'
+  /faq:
+    get:
+      operationId: store_page_html_faq
+      summary: "Store page /faq as static HTML"
+      tags: [server-rendered]
+      description: "The admin-edited page as a complete script-free HTML document (also /api/v1/pages/{slug}/html); ?lang=en for the English text where it exists. ETag + 'public, max-age=300, must-revalidate'. 404 with the generic 'الصفحة غير متاحة حاليًا' document when missing or inactive. The root .htaccess sends exactly these 8 paths to the API (step 3c); /delete-account/request stays an SPA route."
+      x-routes-line: 358
+      security: []
+      parameters:
+        - {name: lang, in: query, schema: {type: string, enum: [ar, en]}}
+      responses:
+        '200':
+          description: text/html document
+        '404':
+          description: text/html 'الصفحة غير متاحة حاليًا'
+  /delete-account:
+    get:
+      operationId: store_page_html_delete_account
+      summary: "Store page /delete-account as static HTML"
+      tags: [server-rendered]
+      description: "The admin-edited page as a complete script-free HTML document (also /api/v1/pages/{slug}/html); ?lang=en for the English text where it exists. ETag + 'public, max-age=300, must-revalidate'. 404 with the generic 'الصفحة غير متاحة حاليًا' document when missing or inactive. The root .htaccess sends exactly these 8 paths to the API (step 3c); /delete-account/request stays an SPA route."
+      x-routes-line: 358
+      security: []
+      parameters:
+        - {name: lang, in: query, schema: {type: string, enum: [ar, en]}}
+      responses:
+        '200':
+          description: text/html document
+        '404':
+          description: text/html 'الصفحة غير متاحة حاليًا'
+  /about:
+    get:
+      operationId: store_page_html_about
+      summary: "Store page /about as static HTML"
+      tags: [server-rendered]
+      description: "The admin-edited page as a complete script-free HTML document (also /api/v1/pages/{slug}/html); ?lang=en for the English text where it exists. ETag + 'public, max-age=300, must-revalidate'. 404 with the generic 'الصفحة غير متاحة حاليًا' document when missing or inactive. The root .htaccess sends exactly these 8 paths to the API (step 3c); /delete-account/request stays an SPA route."
+      x-routes-line: 358
+      security: []
+      parameters:
+        - {name: lang, in: query, schema: {type: string, enum: [ar, en]}}
+      responses:
+        '200':
+          description: text/html document
+        '404':
+          description: text/html 'الصفحة غير متاحة حاليًا'
   /products/{slug}:
     get:
       operationId: seo_page_4

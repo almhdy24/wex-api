@@ -18,6 +18,11 @@ class PageModel extends Model
         'body',
         'is_active',
         'media_id',
+        'effective_date',
+        'title_en',
+        'body_en',
+        'seeded_hash',
+        'edited_at',
         'created_at',
         'updated_at',
     ];
