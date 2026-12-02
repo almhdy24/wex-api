@@ -27,10 +27,12 @@ AddType image/avif .avif
     # 1b. Maintenance mode: create an empty file named .maintenance in this folder to
     #     return 503 with the Arabic maintenance page everywhere (delete it to go live).
     #     The page and its icon stay reachable; Retry-After tells clients to come back.
-    #     /snapshots/*.json (static public data the app falls back to) stays reachable too.
+    #     /snapshots/*.json (static public data the app falls back to) stays reachable too, and /api/ is left to PHP,
+    #     which answers the same condition with a 503 JSON error contract + Retry-After (app/Filters/MaintenanceFilter.php).
     RewriteCond %{DOCUMENT_ROOT}/.maintenance -f
     RewriteCond %{REQUEST_URI} !^/(?:maintenance\.html|favicon\.(?:svg|png))$
     RewriteCond %{REQUEST_URI} !^/snapshots/[a-z0-9-]+\.json$
+    RewriteCond %{REQUEST_URI} !^/api/
     RewriteRule ^ - [R=503,L]
 
     # 2. Never serve the core, dotfiles (except ACME), or sensitive file types

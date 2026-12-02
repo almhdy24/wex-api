@@ -9,6 +9,7 @@ return [
     'validation_failed'        => 'Validation failed, check submitted fields',
     'conflict'                 => 'Request could not be completed due to conflict',
     'too_many_requests'        => 'Too many requests, please slow down',
+    'maintenance'              => 'The server is in short maintenance. Retrying automatically.',
     'server_error'             => 'An unexpected server error occurred',
     'otp_sent'                 => 'Verification code sent to your email',
     'otp_invalid'              => 'Invalid or expired verification code',

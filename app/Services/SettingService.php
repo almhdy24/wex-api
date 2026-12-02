@@ -149,6 +149,9 @@ class SettingService
                 'updated_at' => $now,
             ]);
         }
+        if ($key === 'maintenance_enabled') {
+            \App\Libraries\Maintenance::syncFlag(self::isOn($value, false));
+        }
     }
 
     /**
@@ -483,6 +486,9 @@ class SettingService
         $db->transComplete();
         if ($db->transStatus() === false) {
             throw new \RuntimeException('settings update failed');
+        }
+        if (array_key_exists('maintenance_enabled', $updates)) {
+            \App\Libraries\Maintenance::syncFlag(self::isOn((string) $updates['maintenance_enabled'], false));
         }
 
         // A new rounding step changes every final price: stored values go stale, cron/CLI refills them in chunks.

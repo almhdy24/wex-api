@@ -25,6 +25,7 @@ enum ErrorCode: string
     case UnsupportedMedia = 'UNSUPPORTED_MEDIA_TYPE';
     case IdempotencyKeyReused = 'IDEMPOTENCY_KEY_REUSED';
     case MailUnavailable  = 'MAIL_UNAVAILABLE';
+    case ServiceUnavailable = 'SERVICE_UNAVAILABLE';
 
     public static function fromStatus(int $status): self
     {
@@ -62,6 +63,7 @@ enum ErrorCode: string
             self::UnsupportedMedia => 'Api.unsupported_media',
             self::IdempotencyKeyReused => 'Api.idempotency_key_reused',
             self::MailUnavailable  => 'Api.mail_unavailable',
+            self::ServiceUnavailable => 'Api.maintenance',
         };
     }
 }

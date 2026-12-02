@@ -46,16 +46,22 @@ class ThrottleFilter implements FilterInterface
 
         foreach ($buckets as [$key, $cap]) {
             if ($throttler->check($key, $cap, $seconds) === false) {
-                $retryAfter = $throttler->getTokenTime();
-                if ($retryAfter < 1) {
-                    $retryAfter = 60;
-                }
-
-                return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 429, lang('Api.too_many_requests'))->setHeader('Retry-After', (string) $retryAfter);
+                return self::tooMany(Services::response(), $throttler->getTokenTime());
             }
         }
 
         return null;
+    }
+
+    /** 429 in the error contract with Retry-After in whole seconds (never below 1). */
+    public static function tooMany(ResponseInterface $response, int|float $retryAfter): ResponseInterface
+    {
+        $secs = (int) ceil($retryAfter);
+        if ($secs < 1) {
+            $secs = 60;
+        }
+
+        return \App\Libraries\ErrorResponder::make($response, 429, lang('Api.too_many_requests'))->setHeader('Retry-After', (string) $secs);
     }
 
     private function verifiedUserId(RequestInterface $request): ?string
