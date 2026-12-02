@@ -1977,7 +1977,7 @@ paths:
   /api/v1/recent-purchases:
     get:
       operationId: recentPurchases_index
-      summary: "Returns recent anonymized purchases for the live storefront ticker"
+      summary: "Recent purchases feed (off unless setting recent_purchases_enabled). Items: label (area only), product_name, thumbnail, purchased_at; each derived from a real confirmed/ready_for_pickup/out_for_delivery/completed order. Contract: docs/contracts/recent-purchases.json"
       tags: [recent-purchases]
       x-routes-line: 133
       security: []
@@ -2964,7 +2964,7 @@ paths:
   /api/v1/admin/recent-purchases/settings:
     patch:
       operationId: adminRecentPurchasesAdmin_settings
-      summary: "Settings (recent purchases)"
+      summary: "Switch the recent purchases feed on or off. Body: recent_purchases_enabled (bool); the retired name ticker_enabled is still accepted. Default off."
       tags: [admin-recent-purchases]
       description: "Roles: admin,staff."
       x-routes-line: 187

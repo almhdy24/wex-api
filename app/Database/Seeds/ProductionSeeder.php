@@ -25,6 +25,7 @@ class ProductionSeeder extends Seeder
             'shop_name'            => 'ويكس تكنولوجي',
             'push_enabled'         => '1',
             'ticker_enabled'       => '0',
+            'recent_purchases_enabled' => '0',
             'prices_updated_at'    => $now,
         ];
 

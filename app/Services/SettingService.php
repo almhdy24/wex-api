@@ -34,7 +34,16 @@ class SettingService
     /**
      * Allowed settings keys that can be updated via the admin settings API.
      */
-    public const BOOLEAN_KEYS = ['orders_enabled', 'ticker_enabled', 'push_enabled', 'maintenance_enabled'];
+    public const BOOLEAN_KEYS = ['orders_enabled', 'ticker_enabled', 'recent_purchases_enabled', 'push_enabled', 'maintenance_enabled'];
+
+    /** Canonical key of the recent-purchases switch. `ticker_enabled` is its retired name (still accepted and echoed). */
+    public const RECENT_PURCHASES_KEY = 'recent_purchases_enabled';
+
+    /** Effective recent-purchases switch: the canonical key, else the retired one, else OFF. */
+    public static function recentPurchasesOn(array $map): bool
+    {
+        return self::isOn($map[self::RECENT_PURCHASES_KEY] ?? ($map['ticker_enabled'] ?? null), false);
+    }
 
     /**
      * Reads a stored boolean setting. Missing -> $default. '' counts as off: it is what a
@@ -67,6 +76,7 @@ class SettingService
         'orders_enabled',
         'orders_disabled_message',
         'ticker_enabled',
+        'recent_purchases_enabled',
         'shop_map_link',
         'social_facebook',
         'social_instagram',
@@ -189,6 +199,10 @@ class SettingService
             $result[$k] = (int) ($result[$k] ?? $d) ?: $d;
         }
 
+        // The retired name stays in the admin payload so the current admin page keeps working.
+        $result[self::RECENT_PURCHASES_KEY] = self::recentPurchasesOn($result);
+        $result['ticker_enabled']           = $result[self::RECENT_PURCHASES_KEY];
+
         $result['policy_values'] = (new PolicyValuesService($this->settings))->effective();
         $result['price_rounding_step'] = (int) ($result['price_rounding_step'] ?? 0) ?: PriceService::DEFAULT_STEP;
         // Admin form data: the effective trust points (defaults until saved), tokens left in place so they can be edited.
@@ -208,7 +222,7 @@ class SettingService
         $all = $this->getAllSettings();
 
         $ordersEnabled = self::isOn($all['orders_enabled'] ?? null, true);
-        $tickerEnabled = self::isOn($all['ticker_enabled'] ?? null, false);
+        $tickerEnabled = self::recentPurchasesOn($all);
 
         return [
             'shop_name'               => (string) ($all['shop_name'] ?? 'Wex Technology'),
@@ -232,6 +246,7 @@ class SettingService
             'app_discount_percent'    => (int) ($all['app_discount_percent'] ?? 3),
             'orders_enabled'          => (bool) $ordersEnabled,
             'orders_disabled_message' => (string) ($all['orders_disabled_message'] ?? 'استقبال الطلبات متوقف مؤقتاً في الوقت الحالي، نعتذر عن الإزعاج.'),
+            'recent_purchases_enabled' => (bool) $tickerEnabled,
             'ticker_enabled'          => (bool) $tickerEnabled,
             'payment_general_notes'   => (string) ($all['payment_general_notes'] ?? ''),
             'prices_updated_at'       => $this->getPricesUpdatedAt(),
@@ -410,7 +425,7 @@ class SettingService
             } elseif (in_array($key, self::BOOLEAN_KEYS, true)) {
                 // JSON booleans: (string) false === '' was stored and read back as "on", so
                 // turning orders off from the admin panel never reached the storefront.
-                $updates[$key] = \App\Libraries\Input::bool($value) ? '1' : '0';
+                $updates[$key === 'ticker_enabled' ? self::RECENT_PURCHASES_KEY : $key] = \App\Libraries\Input::bool($value) ? '1' : '0';
             } elseif ($key === 'shop_map_link') {
                 $val = trim((string) $value);
                 if (!\App\Libraries\SafeUrl::isSafeLink($val)) {

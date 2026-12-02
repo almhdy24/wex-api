@@ -48,10 +48,12 @@ class RecentPurchasesAdminController extends BaseApiController
         $body = $this->request->getJSON(true) ?? $this->request->getRawInput() ?? [];
 
         // A missing field used to mean "disable" silently (the admin page sent `enabled`).
-        if (!is_array($body) || !array_key_exists('ticker_enabled', $body)) {
-            throw new \App\Exceptions\ValidationFailedException(['ticker_enabled' => 'حقل ticker_enabled مطلوب (true أو false).']);
+        // `ticker_enabled` is the retired name of recent_purchases_enabled.
+        $field = is_array($body) ? (array_key_exists('recent_purchases_enabled', $body) ? 'recent_purchases_enabled' : (array_key_exists('ticker_enabled', $body) ? 'ticker_enabled' : null)) : null;
+        if ($field === null) {
+            throw new \App\Exceptions\ValidationFailedException(['recent_purchases_enabled' => 'حقل recent_purchases_enabled مطلوب (true أو false).']);
         }
-        $enabled = \App\Libraries\Input::bool($body['ticker_enabled']);
+        $enabled = \App\Libraries\Input::bool($body[$field]);
 
         $this->service->updateSettings(
             enabled: $enabled,
@@ -59,6 +61,6 @@ class RecentPurchasesAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(['ticker_enabled' => $enabled], 'تم تحديث إعدادات شريط المشتريات.');
+        return $this->respondSuccess(['recent_purchases_enabled' => $enabled, 'ticker_enabled' => $enabled], 'تم تحديث إعدادات شريط المشتريات.');
     }
 }

@@ -73,6 +73,14 @@ class Wex extends BaseConfig
         self::ORDER_STATUS_EXPIRED,
     ];
 
+    /** Orders that may appear in the public recent-purchases feed: payment is confirmed (a real, paid order). */
+    public const RECENT_PURCHASE_STATUSES = [
+        self::ORDER_STATUS_CONFIRMED,
+        self::ORDER_STATUS_READY_FOR_PICKUP,
+        self::ORDER_STATUS_OUT_FOR_DELIVERY,
+        self::ORDER_STATUS_COMPLETED,
+    ];
+
     // Payment Proof Statuses
     public const PROOF_STATUS_PENDING  = 'pending';
     public const PROOF_STATUS_APPROVED = 'approved';

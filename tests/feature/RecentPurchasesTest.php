@@ -50,7 +50,7 @@ final class RecentPurchasesTest extends CIUnitTestCase
     public function testTickerDisabledReturnsEmptyArray(): void
     {
         $settings = new SettingService();
-        $settings->set('ticker_enabled', '0');
+        $settings->set('recent_purchases_enabled', '0');
 
         $res = $this->get('/api/v1/recent-purchases');
         $res->assertStatus(200);
@@ -64,7 +64,7 @@ final class RecentPurchasesTest extends CIUnitTestCase
     {
         $db = Database::connect();
         $settings = new SettingService();
-        $settings->set('ticker_enabled', '1');
+        $settings->set('recent_purchases_enabled', '1');
 
         $now = gmdate('Y-m-d H:i:s');
         $futureNow = gmdate('Y-m-d H:i:s', time() + 7200);
@@ -115,6 +115,7 @@ final class RecentPurchasesTest extends CIUnitTestCase
             $this->assertArrayHasKey('product_name', $item);
             $this->assertArrayHasKey('thumbnail', $item);
             $this->assertArrayHasKey('purchased_at', $item);
+            $this->assertArrayHasKey('label', $item);
 
             // STRICT ANONYMIZATION CHECKS: Absolutely NO personal or sensitive order identifiers
             $this->assertArrayNotHasKey('order_number', $item);
@@ -158,6 +159,6 @@ final class RecentPurchasesTest extends CIUnitTestCase
             ->patch('/api/v1/admin/recent-purchases/settings');
         $ok->assertStatus(200);
         $this->assertTrue(json_decode($ok->getJSON(), true)['data']['ticker_enabled']);
-        $this->assertSame('1', (string) (new \App\Services\SettingService())->get('ticker_enabled'));
+        $this->assertSame('1', (string) (new \App\Services\SettingService())->get('recent_purchases_enabled'));
     }
 }

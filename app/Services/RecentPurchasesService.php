@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\NotFoundException;
+use App\Exceptions\ValidationFailedException;
 use App\Models\OrderModel;
 use Config\Database;
 use Config\Wex;
@@ -24,65 +25,82 @@ class RecentPurchasesService
     }
 
     /**
-     * Public recent purchases ticker. Returns max 8 items from completed orders in the last 30 days.
-     * STRICTLY anonymized: returns ONLY product_name, thumbnail, purchased_at.
-     * NO customer name, phone, address, or order number.
+     * Public recent purchases feed. Every entry is derived from a real order whose payment is confirmed
+     * (Wex::RECENT_PURCHASE_STATUSES); there is no free-text entry anywhere. Off unless recent_purchases_enabled.
+     * STRICTLY anonymised: label ("عميل من {shipping area}" or just "عميل"), product_name, thumbnail, purchased_at.
+     * Never a name, phone, email, address text or order number.
      *
-     * @return array<int, array{product_name: string, thumbnail: ?string, purchased_at: string}>
+     * @return array<int, array{label: string, product_name: string, thumbnail: ?string, purchased_at: string}>
      */
     public function getRecentPurchases(): array
     {
-        $tickerEnabled = $this->settings->get('ticker_enabled', '0');
-        if ($tickerEnabled !== '1' && $tickerEnabled !== 1 && $tickerEnabled !== true) {
+        if (!$this->enabled()) {
             return [];
         }
 
-        $db = Database::connect();
-        $thirtyDaysAgo = gmdate('Y-m-d H:i:s', strtotime('-30 days'));
-
-        // Query completed orders with order_items and product primary image
-        $builder = $db->table('orders')
-            ->select('order_items.product_name_snapshot as product_name, orders.updated_at as purchased_at, COALESCE(product_images.thumb_path, product_images.path) as thumbnail')
-            ->join('order_items', 'order_items.order_id = orders.id', 'inner')
-            ->join('product_images', 'product_images.product_id = order_items.product_id AND product_images.is_primary = 1', 'left')
-            ->where('orders.status', Wex::ORDER_STATUS_COMPLETED)
+        $since = gmdate('Y-m-d H:i:s', strtotime('-30 days'));
+        $rows  = $this->eligibleQuery()
+            ->select('shipping_zones.state_name_ar as area')
             ->where('orders.ticker_hidden', 0)
-            ->where('orders.updated_at >=', $thirtyDaysAgo)
+            ->where('orders.updated_at >=', $since)
             ->orderBy('orders.updated_at', 'DESC')
-            ->limit(8);
-
-        $rows = $builder->get()->getResultArray();
+            ->limit(40)
+            ->get()->getResultArray();
 
         $result = [];
+        $seen   = [];
         foreach ($rows as $row) {
+            if (isset($seen[$row['order_id']])) {
+                continue; // one entry per order
+            }
+            $seen[$row['order_id']] = true;
+            $area     = trim((string) ($row['area'] ?? ''));
             $result[] = [
+                'label'        => $area !== '' ? 'عميل من ' . $area : 'عميل',
                 'product_name' => (string) $row['product_name'],
                 'thumbnail'    => !empty($row['thumbnail']) ? (string) $row['thumbnail'] : null,
                 'purchased_at' => gmdate('Y-m-d\TH:i:s\Z', strtotime($row['purchased_at'])),
             ];
+            if (count($result) >= 8) {
+                break;
+            }
         }
 
         return $result;
     }
 
+    public function enabled(): bool
+    {
+        return SettingService::recentPurchasesOn([
+            SettingService::RECENT_PURCHASES_KEY => $this->settings->get(SettingService::RECENT_PURCHASES_KEY),
+            'ticker_enabled'                     => $this->settings->get('ticker_enabled'),
+        ]);
+    }
+
+    /** Orders joined with their first item, product image and shipping area; only eligible statuses. */
+    private function eligibleQuery(): \CodeIgniter\Database\BaseBuilder
+    {
+        return Database::connect()->table('orders')
+            ->select('orders.id as order_id, order_items.product_name_snapshot as product_name, orders.updated_at as purchased_at, COALESCE(product_images.thumb_path, product_images.path) as thumbnail')
+            ->join('order_items', 'order_items.order_id = orders.id', 'inner')
+            ->join('product_images', 'product_images.product_id = order_items.product_id AND product_images.is_primary = 1', 'left')
+            ->join('shipping_zones', 'shipping_zones.id = orders.shipping_zone_id', 'left')
+            ->whereIn('orders.status', Wex::RECENT_PURCHASE_STATUSES);
+    }
+
     /**
-     * Admin view of recent eligible purchases (includes order number and hide status).
+     * Admin view of the eligible orders behind the feed (order_id is always present: the feed has no other source).
      */
     public function getEligibleOrdersForAdmin(): array
     {
-        $db = Database::connect();
-        $thirtyDaysAgo = gmdate('Y-m-d H:i:s', strtotime('-30 days'));
+        $since = gmdate('Y-m-d H:i:s', strtotime('-30 days'));
 
-        $builder = $db->table('orders')
-            ->select('orders.id as order_id, orders.order_number, orders.ticker_hidden, orders.updated_at as completed_at, order_items.product_name_snapshot as product_name, COALESCE(product_images.thumb_path, product_images.path) as thumbnail')
-            ->join('order_items', 'order_items.order_id = orders.id', 'inner')
-            ->join('product_images', 'product_images.product_id = order_items.product_id AND product_images.is_primary = 1', 'left')
-            ->where('orders.status', Wex::ORDER_STATUS_COMPLETED)
-            ->where('orders.updated_at >=', $thirtyDaysAgo)
+        return $this->eligibleQuery()
+            ->select('orders.order_number, orders.status, orders.ticker_hidden, orders.updated_at as completed_at')
+            ->where('orders.updated_at >=', $since)
             ->orderBy('orders.updated_at', 'DESC')
-            ->limit(50);
-
-        return $builder->get()->getResultArray();
+            ->limit(50)
+            ->get()->getResultArray();
     }
 
     /**
@@ -93,6 +111,9 @@ class RecentPurchasesService
         $order = $this->orders->find($orderId);
         if (!$order) {
             throw new NotFoundException('الطلب المطلوب غير موجود.');
+        }
+        if (!in_array($order->status, Wex::RECENT_PURCHASE_STATUSES, true)) {
+            throw new ValidationFailedException(['order' => 'هذا الطلب غير مؤكد ولا يظهر في شريط المشتريات.']);
         }
 
         $newHidden = $order->ticker_hidden ? 0 : 1;
@@ -114,19 +135,19 @@ class RecentPurchasesService
     }
 
     /**
-     * Update ticker_enabled setting.
+     * Update the recent_purchases_enabled setting (the retired name ticker_enabled maps onto it).
      */
     public function updateSettings(bool $enabled, int $userId, ?string $ip = null): void
     {
         $val = $enabled ? '1' : '0';
-        $this->settings->set('ticker_enabled', $val);
+        $this->settings->set(SettingService::RECENT_PURCHASES_KEY, $val);
 
         $this->auditLogs->log(
             userId: $userId,
             action: 'ticker_settings_updated',
             entity: 'setting',
             entityId: null,
-            details: ['ticker_enabled' => $val],
+            details: [SettingService::RECENT_PURCHASES_KEY => $val],
             ip: $ip
         );
     }
