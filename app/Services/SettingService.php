@@ -106,6 +106,7 @@ class SettingService
         'media_max_assets',
         'review_sla_hours',
         'max_open_orders',
+        'policy_values',
     ];
 
     public function __construct(
@@ -185,6 +186,7 @@ class SettingService
             $result[$k] = (int) ($result[$k] ?? $d) ?: $d;
         }
 
+        $result['policy_values'] = (new PolicyValuesService($this->settings))->effective();
         $result['price_rounding_step'] = (int) ($result['price_rounding_step'] ?? 0) ?: PriceService::DEFAULT_STEP;
         // Admin form data: the effective trust points (defaults until saved), tokens left in place so they can be edited.
         $stored = $result['trust_points'] ?? null;
@@ -285,6 +287,7 @@ class SettingService
     {
         $errors = [];
         $updates = [];
+        $policySync = [];
 
         // App-config keys have their own validation class (versions, hours JSON, feature flags, policy URLs).
         [$appClean, $appErrors] = \App\Validation\Store\AppConfigSettingsRequest::check($data);
@@ -339,6 +342,16 @@ class SettingService
             if ($key === 'trust_points') {
                 [$json, $err] = \App\Validation\Store\TrustPointsRequest::check($value);
                 $err !== null ? $errors[$key] = $err : $updates[$key] = (string) $json;
+                continue;
+            }
+            if ($key === 'policy_values') {
+                [$merged, $err, $sync] = \App\Validation\Store\PolicyValuesRequest::check($value, (new PolicyValuesService($this->settings))->stored());
+                if ($err !== null) {
+                    $errors[$key] = $err;
+                } else {
+                    $updates[$key] = (string) json_encode($merged, JSON_UNESCAPED_UNICODE);
+                    $policySync    = $sync;
+                }
                 continue;
             }
             if ($key === 'reviewer_account') {
@@ -421,6 +434,25 @@ class SettingService
             throw new ValidationFailedException('بيانات الإعدادات غير صحيحة.', $errors);
         }
 
+        // grace_days / retention_days live in two places that must never disagree.
+        foreach ($policySync as $settingKey => $val) {
+            if (isset($updates[$settingKey]) && $updates[$settingKey] !== $val) {
+                throw new ValidationFailedException('بيانات الإعدادات غير صحيحة.', ['policy_values' => lang('Pages.pv_conflict', [$settingKey])]);
+            }
+            $updates[$settingKey] = $val;
+        }
+        $pvKeys = array_flip(PolicyValuesService::SYNCED);
+        $touched = array_intersect_key($updates, $pvKeys);
+        if ($touched !== []) {
+            $pv = isset($updates['policy_values'])
+                ? (json_decode($updates['policy_values'], true) ?: [])
+                : (new PolicyValuesService($this->settings))->stored();
+            foreach ($touched as $settingKey => $val) {
+                $pv[$pvKeys[$settingKey]] = $val;
+            }
+            $updates['policy_values'] = (string) json_encode($pv, JSON_UNESCAPED_UNICODE);
+        }
+
         if (empty($updates)) {
             return $this->getAllSettings();
         }
@@ -428,6 +460,8 @@ class SettingService
         $now = gmdate('Y-m-d H:i:s');
         $oldValues = [];
 
+        $db = \Config\Database::connect();
+        $db->transStart();
         foreach ($updates as $key => $val) {
             $row = $this->settings->where('key', $key)->first();
             if ($row) {
@@ -444,6 +478,11 @@ class SettingService
                     'updated_at' => $now,
                 ]);
             }
+        }
+
+        $db->transComplete();
+        if ($db->transStatus() === false) {
+            throw new \RuntimeException('settings update failed');
         }
 
         // A new rounding step changes every final price: stored values go stale, cron/CLI refills them in chunks.

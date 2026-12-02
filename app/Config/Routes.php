@@ -141,6 +141,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('faq', 'ContentController::faq');
     $routes->get('pages', 'ContentController::pages');
     $routes->get('pages/(:segment)', 'ContentController::page/$1');
+    $routes->get('policies/values', 'PolicyController::values');
 
     $routes->group('content', static function (RouteCollection $routes) {
         $routes->get('hero-slides', 'ContentController::heroSlides');
