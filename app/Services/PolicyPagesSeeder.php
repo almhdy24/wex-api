@@ -60,7 +60,27 @@ class PolicyPagesSeeder
         }
         $c = $p->created_at ? $p->created_at->getTimestamp() : 0;
         $u = $p->updated_at ? $p->updated_at->getTimestamp() : 0;
+        if ($c === $u) {
+            return true;
+        }
 
-        return $c === $u;
+        // Later system migrations rewrote some legacy defaults (updated_at moved) without any admin edit. A page that
+        // still carries a sentence of the original default text, and was never saved through the new editor
+        // (no edited_at, no seeded_hash), is still the legacy default.
+        $body = (string) ($p->body ?? '');
+        foreach (self::LEGACY_MARKERS as $marker) {
+            if (str_contains($body, $marker)) {
+                return true;
+            }
+        }
+
+        return false;
     }
+
+    /** Sentences from the original default texts (migration 2026-11-20-000002 and its later rewrites). */
+    private const LEGACY_MARKERS = [
+        'الأجهزة المعروضة مستوردة',
+        'ونظام تثبيت السعر',
+        'متجر لأجهزة اللابتوب ومستلزمات الحواسيب',
+    ];
 }

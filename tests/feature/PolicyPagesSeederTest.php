@@ -114,6 +114,18 @@ final class PolicyPagesSeederTest extends CIUnitTestCase
         $this->assertSame('نص المالك قبل الترقية', $rows['about']['body']);
     }
 
+    public function testLegacyDefaultRewrittenBySystemMigrationsIsStillReplaced(): void
+    {
+        $db = \Config\Database::connect();
+        $db->table('pages')->insert(['slug' => 'returns', 'title' => 'سياسة الاستلام والتسليم', 'body' => "نحرص على الشفافية:\n1. الأجهزة المعروضة مستوردة.\n2. يتأكد المشتري من مطابقة الجهاز.", 'is_active' => 1, 'created_at' => '2026-11-20 10:00:00', 'updated_at' => '2026-11-30 10:00:00']);
+        $db->table('pages')->insert(['slug' => 'about', 'title' => 'عن', 'body' => 'ويكس تكنولوجي - متجر لأجهزة اللابتوب ومستلزمات الحواسيب. مع نظام تثبيت السعر.', 'is_active' => 1, 'created_at' => '2026-11-20 10:00:00', 'updated_at' => '2026-11-30 10:00:00']);
+        $res = (new PolicyPagesSeeder())->seed();
+        $this->assertContains('returns', $res['replaced']);
+        $this->assertContains('about', $res['replaced']);
+        $this->assertStringNotContainsString('الأجهزة المعروضة مستوردة', $this->rows()['returns']['body']);
+        $this->assertStringContainsString('{{return_window}}', $this->rows()['returns']['body']);
+    }
+
     public function testSpecialSeederClassAndUpgradeEndpointSeedToo(): void
     {
         \Config\Database::seeder()->setSilent(true)->call(\App\Database\Seeds\PolicyPagesSeeder::class);
