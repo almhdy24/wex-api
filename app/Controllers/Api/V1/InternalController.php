@@ -87,6 +87,10 @@ class InternalController extends BaseApiController
         // Store pages: missing ones are created, an edited page is never touched (idempotent).
         $pages = (new \App\Services\PolicyPagesSeeder())->seed();
         log_message('notice', 'Upgrade: policy pages seeded: ' . json_encode($pages));
+        // After seeding (the pages now exist): old FAQ entries into the faq page, legacy duplicate pages deactivated. Idempotent.
+        (new \App\Services\LegacyPagesDeactivator())->run();
+        $faq = (new \App\Services\FaqPageConverter())->run();
+        log_message('notice', 'Upgrade: faq migration: ' . ($faq['status'] ?? ''));
 
         return $this->respondSuccess(['migrated' => true, 'known_migrations' => $before, 'pages' => $pages], 'تم تحديث قاعدة البيانات.');
     }
