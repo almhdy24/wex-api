@@ -21,7 +21,7 @@ class PromotionController extends BaseApiController
         $platform  = (string) $this->request->getGet('platform');
         $data = $this->service->listActive($placement ?: null, $platform ?: null);
 
-        return $this->respondSuccess($data, 'العروض')->setHeader('Cache-Control', 'public, max-age=60');
+        return \App\Libraries\HttpCache::apply($this->request, $this->respondSuccess($data, 'العروض'), 60, 0, null, true);
     }
 
     /** POST /api/v1/promotions/{id}/events {type: view|click} */

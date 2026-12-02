@@ -26,6 +26,6 @@ class CategoryController extends BaseApiController
     {
         $data = $this->categoryModel->publicPayload();
 
-        return $this->respondSuccess($data, 'فئات المنتجات');
+        return \App\Libraries\HttpCache::apply($this->request, $this->respondSuccess($data, 'فئات المنتجات'), 60, 0, null, true);
     }
 }

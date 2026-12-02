@@ -35,6 +35,6 @@ class SettingsController extends BaseApiController
     {
         $data = (new \App\Services\PublicShopService($this->settingModel, $this->pricingService))->data();
 
-        return $this->respondSuccess($data, 'معلومات المتجر');
+        return \App\Libraries\HttpCache::apply($this->request, $this->respondSuccess($data, 'معلومات المتجر'), 60, 0, null, true);
     }
 }

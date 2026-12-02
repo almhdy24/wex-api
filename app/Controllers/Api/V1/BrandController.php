@@ -26,6 +26,6 @@ class BrandController extends BaseApiController
     {
         $data = $this->brandModel->publicPayload();
 
-        return $this->respondSuccess($data, 'الماركات المتوفرة');
+        return \App\Libraries\HttpCache::apply($this->request, $this->respondSuccess($data, 'الماركات المتوفرة'), 60, 0, null, true);
     }
 }
