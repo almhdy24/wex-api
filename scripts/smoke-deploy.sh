@@ -37,7 +37,7 @@ done
 
 # 4. SPA deep links return the app shell with 200
 SLUG=$(curl -sk "${API[@]}" "$BASE/api/v1/products?per_page=1" | jq -r '.data[0].slug')
-for p in / /admin/products "/products/$SLUG" /catalog /faq /orders /cart; do
+for p in / /admin/products "/products/$SLUG" /catalog /orders /cart /delete-account/request; do
   out=$(curl -sk -w '\n%{http_code}' "$BASE$p"); c=${out##*$'\n'}
   [[ "$c" == 200 && "$out" == *'id="root"'* ]] && ok "SPA $p" || bad "SPA $p -> $c"
 done
@@ -51,6 +51,24 @@ grep -qE 'AED|درهم' <<<"$page" && bad "AED on product page" || ok "no AED on
 expect_code "404" "$BASE/products/no-such-slug-xyz"
 xml=$(curl -sk "$BASE/sitemap.xml"); grep -q "/products/$SLUG</loc>" <<<"$xml" && ok "sitemap lists products" || bad "sitemap"
 curl -sk "$BASE/robots.txt" | grep -q 'Disallow: /admin' && ok "robots.txt" || bad "robots.txt"
+
+# 4c. Store pages (Google Play URLs): complete static HTML straight from the admin-edited pages, no JavaScript needed
+for s in privacy terms returns delivery contact faq delete-account about; do
+  hh=$(curl -sk -D - -o /tmp/page_$s.html "$BASE/$s" | tr -d '\r'); c=$(head -1 <<<"$hh" | awk '{print $2}')
+  T=$(curl -sk "${API[@]}" "$BASE/api/v1/pages/$s" | jq -r '.data.title')
+  [[ "$c" == 200 ]] && ok "page /$s -> 200" || bad "page /$s -> $c"
+  grep -qi '^content-type: text/html' <<<"$hh" && ok "page /$s is text/html" || bad "page /$s content-type"
+  [[ -n "$T" && "$T" != null ]] && grep -qF "<h1>$T</h1>" /tmp/page_$s.html && ok "page /$s has its text in the raw HTML" || bad "page /$s text missing from raw HTML ($T)"
+  grep -q '<script' /tmp/page_$s.html && bad "page /$s contains a script tag" || ok "page /$s has no script"
+  grep -q '{{' /tmp/page_$s.html && bad "page /$s has an unresolved token" || ok "page /$s tokens resolved"
+done
+grep -q 'href="/delete-account/request"' /tmp/page_delete-account.html && ok "delete-account links to the deletion form" || bad "delete-account form link"
+en=$(curl -sk "$BASE/privacy?lang=en"); grep -q '<html lang="en" dir="ltr">' <<<"$en" && ok "/privacy?lang=en is English" || bad "/privacy?lang=en not English"
+expect_code "200" "${API[@]}" "$BASE/api/v1/pages/privacy/html"
+ph=$(hdr "$BASE/privacy"); PE=$(grep -i '^etag:' <<<"$ph" | cut -d' ' -f2-); [[ -n "$PE" ]] && ok "page ETag" || bad "page ETag missing"
+expect_code "304" -H "If-None-Match: $PE" "$BASE/privacy"
+expect_code "200" "${API[@]}" "$BASE/api/v1/policies/values"
+expect_code "200" "${API[@]}" "$BASE/api/v1/pages/overrides"
 
 # 5. Caching and security headers
 h=$(hdr "$BASE/admin/products"); grep -qi '^cache-control: no-cache' <<<"$h" && ok "static app shell no-cache" || bad "static shell cache-control"

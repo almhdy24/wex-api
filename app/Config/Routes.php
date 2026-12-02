@@ -141,6 +141,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('faq', 'ContentController::faq');
     $routes->get('pages', 'ContentController::pages');
     $routes->get('pages/overrides', 'ContentController::pageOverrides');
+    $routes->get('pages/(:segment)/html', 'PageHtmlController::show/$1');
     $routes->get('pages/(:segment)', 'ContentController::page/$1');
     $routes->get('policies/values', 'PolicyController::values');
 
@@ -353,7 +354,15 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
 // The SPA takes over in the browser; see App\Services\SeoService.
 $routes->get('/', 'SeoController::page');
 $routes->get('catalog', 'SeoController::page/catalog');
-$routes->get('faq', 'SeoController::page/faq');
+// The store pages come from the admin-edited pages table as static HTML (no JavaScript needed).
+$routes->get('privacy', 'Api\V1\PageHtmlController::show/privacy');
+$routes->get('terms', 'Api\V1\PageHtmlController::show/terms');
+$routes->get('returns', 'Api\V1\PageHtmlController::show/returns');
+$routes->get('delivery', 'Api\V1\PageHtmlController::show/delivery');
+$routes->get('contact', 'Api\V1\PageHtmlController::show/contact');
+$routes->get('faq', 'Api\V1\PageHtmlController::show/faq');
+$routes->get('delete-account', 'Api\V1\PageHtmlController::show/delete-account');
+$routes->get('about', 'Api\V1\PageHtmlController::show/about');
 $routes->get('products/(:segment)', 'SeoController::page/products/$1');
 $routes->get('pages/(:segment)', 'SeoController::page/pages/$1');
 $routes->get('sitemap.xml', 'SeoController::sitemap');

@@ -153,6 +153,9 @@ engines keep the index). Delete the file to reopen.
    `curl -X POST -H "Content-Type: application/json" -H "X-Cron-Token: <CRON_TOKEN>" -d '{}' https://wex-technology.com/api/v1/internal/upgrade`
    (HelioHost's firewall rejects a POST with no body — the `-d '{}'` is required.)
    → `"success": true` and «تم تحديث قاعدة البيانات.» (403 without the token; rate-limited).
+   The same call also seeds any missing store page (privacy, terms, returns, delivery, contact, faq, delete-account, about;
+   `data.pages` lists inserted / replaced / kept; an edited page is never touched). Then open the 8 page URLs and check
+   they answer 200 with their text in the raw HTML. Details: `docs/PAGES-FORMAT.md`.
 4. The app shell is `no-cache`, so phones pick up the new build on the next visit.
 5. Compare `MANIFEST.txt` (version, commits, sha256 per file) to see what changed.
 

@@ -68,7 +68,7 @@ class InternalController extends BaseApiController
 
     /**
      * POST /api/v1/internal/upgrade   header: X-Cron-Token: <CRON_TOKEN>
-     * After uploading an upgrade zip: runs pending migrations (idempotent: nothing to do
+     * After uploading an upgrade zip: runs pending migrations and the idempotent policy-pages seeder (nothing to do
      * returns the same success). Header only; never accepts the token in the query string.
      */
     public function upgrade(): ResponseInterface
@@ -84,7 +84,10 @@ class InternalController extends BaseApiController
         $before = count($runner->findMigrations());
         $runner->latest();
         log_message('notice', 'Upgrade: migrations brought to latest.');
+        // Store pages: missing ones are created, an edited page is never touched (idempotent).
+        $pages = (new \App\Services\PolicyPagesSeeder())->seed();
+        log_message('notice', 'Upgrade: policy pages seeded: ' . json_encode($pages));
 
-        return $this->respondSuccess(['migrated' => true, 'known_migrations' => $before], 'تم تحديث قاعدة البيانات.');
+        return $this->respondSuccess(['migrated' => true, 'known_migrations' => $before, 'pages' => $pages], 'تم تحديث قاعدة البيانات.');
     }
 }

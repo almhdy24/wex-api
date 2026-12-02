@@ -50,7 +50,12 @@ AddType image/avif .avif
 
     # 3b. Public storefront pages get server-side meta (WhatsApp/social previews, search
     #     engines); the same SPA shell is returned, so the app behaves identically.
-    RewriteRule ^(?:|catalog|faq|products/[^/]+|pages/[^/]+|sitemap\.xml|robots\.txt)$ api/index.php [L,QSA]
+    RewriteRule ^(?:|catalog|products/[^/]+|pages/[^/]+|sitemap\.xml|robots\.txt)$ api/index.php [L,QSA]
+
+    # 3c. The store pages (Google Play / crawler URLs) are complete static HTML rendered by the API from the
+    #     admin-edited pages: readable without JavaScript. Exactly these paths; /delete-account/request (the real
+    #     deletion form), /admin and every other route stay with the SPA (step 6).
+    RewriteRule ^(?:privacy|terms|returns|delivery|contact|faq|delete-account|about)/?$ api/index.php [L,QSA]
 
     # 4. Real files are served as-is
     RewriteCond %{REQUEST_FILENAME} -f

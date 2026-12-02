@@ -3,7 +3,7 @@
 # Builds wex-technology-upgrade-<version>.zip from an assembled release webroot (CI): the
 # same files minus everything the live site owns: the core .env, writable/ (logs, sessions,
 # receipts, install.lock) and uploaded product images (uploads/.htaccess is kept so
-# security rules still update). After extracting it over public_html, run migrations:
+# security rules still update). After extracting it over public_html, run migrations and seed any missing store page (idempotent):
 #   curl -X POST -H "X-Cron-Token: <CRON_TOKEN>" https://<domain>/api/v1/internal/upgrade
 set -euo pipefail
 ROOT="$(cd "${1:?webroot}" && pwd)"; VERSION="${2:?version}"; CORE="${3:-_wex_core}"
