@@ -3580,7 +3580,7 @@ paths:
       operationId: adminPageAdmin_create
       summary: "Create page"
       tags: [admin-pages]
-      description: "Roles: admin,staff. Body {slug (a-z0-9 and dashes, <=64, 'overrides' reserved), title (<=120), body (<=60000, plain text, docs/PAGES-FORMAT.md), title_en?, body_en?, effective_date? (YYYY-MM-DD|null), is_active?}. 422 (standard error contract, fields per input) for: banned phrase, reference-currency word, unknown {{token}} (the message lists them), http:/javascript:/data: links, a text that contradicts the return policy (no returns after receipt), too long, protected-page rules. Tags are stripped. Page data: {id, slug, title, body, title_en, body_en, effective_date, is_active, seeded_hash, edited_at, created_at, updated_at}."
+      description: "Roles: admin ONLY (staff 403). Body {slug (a-z0-9 and dashes, <=64, 'overrides' reserved), title (<=120), body (<=60000, plain text, docs/PAGES-FORMAT.md), title_en?, body_en?, effective_date? (YYYY-MM-DD|null), is_active?}. 422 (standard error contract, fields per input) for: banned phrase, reference-currency word, unknown {{token}} (the message lists them), http:/javascript:/data: links, a text that contradicts the return policy (no returns after receipt), too long, protected-page rules. Tags are stripped. Page data: {id, slug, title, body, title_en, body_en, effective_date, is_active, seeded_hash, edited_at, created_at, updated_at}."
       x-routes-line: 218
       security:
         - bearerAuth: []
@@ -3657,7 +3657,7 @@ paths:
       operationId: adminPageAdmin_delete
       summary: "Delete page"
       tags: [admin-pages]
-      description: "Roles: admin,staff. 422 for the protected pages privacy, terms, delete-account (Google Play requires them)."
+      description: "Roles: admin ONLY (staff 403). 422 for the protected pages privacy, terms, delete-account (Google Play requires them)."
       x-routes-line: 221
       security:
         - bearerAuth: []
@@ -3681,7 +3681,7 @@ paths:
       operationId: adminPageAdmin_toggle
       summary: "Toggle active state of page"
       tags: [admin-pages]
-      description: "Roles: admin,staff. 422 when it would deactivate privacy, terms or delete-account."
+      description: "Roles: admin ONLY (staff 403). 422 when it would deactivate privacy, terms or delete-account."
       x-routes-line: 222
       security:
         - bearerAuth: []

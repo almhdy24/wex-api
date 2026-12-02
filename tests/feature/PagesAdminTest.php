@@ -183,6 +183,27 @@ final class PagesAdminTest extends CIUnitTestCase
         $this->api('PATCH', "/api/v1/admin/pages/$id", null, ['title' => 'x'])->assertStatus(401);
     }
 
+    public function testStaffCanOnlyReadPages(): void
+    {
+        $this->create(['slug' => 'about', 'body' => 'نص بسيط.'])->assertStatus(201);
+        $id    = $this->id('about');
+        $staff = $this->tokenFor($this->makeUser('pages-staff2@example.test', 'staff'));
+        $cust  = $this->tokenFor($this->makeUser('pages-cust2@example.test'));
+        foreach ([$staff, $cust] as $tok) {
+            $this->api('POST', '/api/v1/admin/pages', $tok, ['slug' => 'x1', 'title' => 'ت', 'body' => 'نص'])->assertStatus(403);
+            $this->api('PATCH', "/api/v1/admin/pages/$id", $tok, ['title' => 'x'])->assertStatus(403);
+            $this->api('PATCH', "/api/v1/admin/pages/$id/toggle", $tok)->assertStatus(403);
+            $this->api('DELETE', "/api/v1/admin/pages/$id", $tok)->assertStatus(403);
+            $this->api('POST', "/api/v1/admin/pages/$id/restore/1", $tok)->assertStatus(403);
+            $this->api('GET', "/api/v1/admin/pages/$id/revisions", $tok)->assertStatus(403);
+        }
+        $this->assertSame(0, \Config\Database::connect()->table('pages')->where('slug', 'x1')->countAllResults());
+        $this->api('GET', '/api/v1/admin/pages', $staff)->assertStatus(200);
+        $this->api('GET', "/api/v1/admin/pages/$id", $staff)->assertStatus(200);
+        $this->api('GET', '/api/v1/admin/pages', $cust)->assertStatus(403);
+        $this->assertNotNull(\Config\Database::connect()->table('pages')->where('id', $id)->get()->getRowArray(), 'still there after the refused delete');
+    }
+
     // ---- revisions ----
 
     public function testRevisionsKeepTenAndRestoreWorks(): void

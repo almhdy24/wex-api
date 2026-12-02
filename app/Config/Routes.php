@@ -222,15 +222,15 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $routes->patch('faq/(:num)/toggle', 'Admin\FaqAdminController::toggle/$1');
         $routes->post('faq/reorder', 'Admin\FaqAdminController::reorder');
 
-        // Content Management - Pages (Admin & Staff)
+        // Content Management - Pages (staff read only; every write, restore and revisions are admin only)
         $routes->get('pages', 'Admin\PageAdminController::index');
-        $routes->post('pages', 'Admin\PageAdminController::create');
+        $routes->post('pages', 'Admin\PageAdminController::create', ['filter' => 'role:admin']);
         $routes->get('pages/(:num)', 'Admin\PageAdminController::show/$1');
         $routes->patch('pages/(:num)', 'Admin\PageAdminController::update/$1', ['filter' => 'role:admin']);
         $routes->get('pages/(:num)/revisions', 'Admin\PageAdminController::revisions/$1', ['filter' => 'role:admin']);
         $routes->post('pages/(:num)/restore/(:num)', 'Admin\PageAdminController::restore/$1/$2', ['filter' => 'role:admin']);
-        $routes->delete('pages/(:num)', 'Admin\PageAdminController::delete/$1');
-        $routes->patch('pages/(:num)/toggle', 'Admin\PageAdminController::toggle/$1');
+        $routes->delete('pages/(:num)', 'Admin\PageAdminController::delete/$1', ['filter' => 'role:admin']);
+        $routes->patch('pages/(:num)/toggle', 'Admin\PageAdminController::toggle/$1', ['filter' => 'role:admin']);
 
         // Coupons (Admin only)
         $routes->get('coupons', 'Admin\CouponAdminController::index', ['filter' => 'role:admin']);
