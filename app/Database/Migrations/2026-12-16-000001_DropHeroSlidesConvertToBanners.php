@@ -250,8 +250,10 @@ class DropHeroSlidesConvertToBanners extends Migration
         if (str_starts_with($image, '/') && !str_starts_with($image, '//')) {
             $image = ltrim($image, '/');
         }
-        if (preg_match('#^[a-z]+://#i', $image) || str_starts_with($image, '//') || mb_strlen($image) > 255) {
-            return [null, ['external or long image not copied: ' . $image]];
+        // Only files the API itself serves (uploads/...) can back a banner image; /assets/... belongs to the web
+        // store (a banner pointing there would be a broken image) and external URLs are not hot-linked.
+        if (!str_starts_with($image, 'uploads/') || mb_strlen($image) > 255) {
+            return [null, ['image not hosted by the API, not copied: ' . $image]];
         }
 
         return [$image, []];

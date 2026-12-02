@@ -82,10 +82,10 @@ final class HeroSlidesRemovalTest extends CIUnitTestCase
 
         $base = ['created_at' => $now, 'updated_at' => $now];
         $db->table('hero_slides')->insertBatch([
-            $base + ['title' => 'شريحة جديدة أولى', 'subtitle' => 'وصف أول', 'image' => null, 'button_label' => 'تفاصيل', 'link' => 'https://example.com/a', 'sort_order' => 1, 'is_active' => 1],
+            $base + ['title' => 'شريحة جديدة أولى', 'subtitle' => 'وصف أول', 'image' => '/assets/hero/hero-9.webp', 'button_label' => 'تفاصيل', 'link' => 'https://example.com/a', 'sort_order' => 1, 'is_active' => 1],
             $base + ['title' => self::BANNED, 'subtitle' => 'x', 'image' => null, 'button_label' => 'كيفية الطلب', 'link' => '/#how', 'sort_order' => 2, 'is_active' => 1],
             $base + ['title' => 'عرض قائم', 'subtitle' => 'نفس العرض', 'image' => null, 'button_label' => 'اشترِ', 'link' => null, 'sort_order' => 3, 'is_active' => 1],
-            $base + ['title' => 'شريحة متوقفة', 'subtitle' => null, 'image' => null, 'button_label' => null, 'link' => null, 'sort_order' => 4, 'is_active' => 0],
+            $base + ['title' => 'شريحة متوقفة', 'subtitle' => null, 'image' => '/uploads/media/zz.webp', 'button_label' => null, 'link' => null, 'sort_order' => 4, 'is_active' => 0],
         ]);
 
         $m->up();
@@ -102,7 +102,9 @@ final class HeroSlidesRemovalTest extends CIUnitTestCase
 
         $a = $db->table('promotions')->where('title', 'شريحة جديدة أولى')->get()->getRowArray();
         $this->assertSame(['وصف أول', 'تفاصيل', 'url', 'https://example.com/a', 1], [$a['subtitle'], $a['cta_label'], $a['action_type'], $a['action_value'], (int) $a['is_active']]);
+        $this->assertSame(['text', null], [$a['layout'], $a['image_path']], 'a web-store asset path is not copied: it would be a broken image');
         $off = $db->table('promotions')->where('title', 'شريحة متوقفة')->get()->getRowArray();
+        $this->assertSame(['image', 'uploads/media/zz.webp'], [$off['layout'], $off['image_path']], 'an API-hosted upload is kept');
         $this->assertSame(0, (int) $off['is_active']);
         $this->assertGreaterThan((int) $off['priority'], (int) $a['priority'], 'slide order is kept (higher priority first)');
         $kept = $db->table('promotions')->where('id', $existingId)->get()->getRowArray();
