@@ -72,3 +72,6 @@ writable/install.lock
 writable/*.sqlite
 /public/snapshots/*.json
 /public/snapshots/*.tmp*
+/writable/slow_requests.json
+/writable/maintenance.flag
+/writable/snapshots.dirty
