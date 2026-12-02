@@ -38,9 +38,9 @@ class ContentController extends BaseApiController
      */
     public function pages(): ResponseInterface
     {
-        $pages = (new PageService())->getActivePages();
+        $svc = new PageService();
 
-        return $this->respondSuccess(array_map(static fn ($p) => $p->toArray(), $pages));
+        return $this->respondSuccess(array_map(static fn ($p) => $svc->listShape($p), $svc->getActivePages()));
     }
 
     /**

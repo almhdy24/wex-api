@@ -1,0 +1,155 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cart quote with an optional coupon: POST /api/v1/cart/quote (and POST /api/v1/coupons/validate on success). discount_sdg is what the server applies; the order stores the same number.",
+  "definitions": {
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product_id",
+        "quantity",
+        "available",
+        "unit_price_sdg",
+        "line_total_sdg"
+      ],
+      "properties": {
+        "product_id": {
+          "type": "integer"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "unit_price_sdg": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line_total_sdg": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "couponValid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valid",
+        "code",
+        "type",
+        "discount_sdg",
+        "message"
+      ],
+      "properties": {
+        "valid": {
+          "const": true
+        },
+        "code": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "percent",
+            "fixed"
+          ]
+        },
+        "discount_sdg": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "message": {
+          "type": "null"
+        }
+      }
+    },
+    "couponRejected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valid",
+        "code",
+        "discount_sdg",
+        "reason",
+        "message"
+      ],
+      "properties": {
+        "valid": {
+          "const": false
+        },
+        "code": {
+          "type": "string"
+        },
+        "discount_sdg": {
+          "const": 0
+        },
+        "reason": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items",
+    "subtotal_sdg",
+    "discount_percent",
+    "discount_sdg",
+    "coupon",
+    "coupon_discount_sdg",
+    "delivery_fee_sdg",
+    "total_sdg"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/line"
+      }
+    },
+    "subtotal_sdg": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "discount_percent": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "discount_sdg": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "coupon": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/couponValid"
+        },
+        {
+          "$ref": "#/definitions/couponRejected"
+        }
+      ]
+    },
+    "coupon_discount_sdg": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "delivery_fee_sdg": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "total_sdg": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

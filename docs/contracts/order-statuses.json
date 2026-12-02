@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Order statuses. The ONLY list of statuses and their customer-facing Arabic labels (OrderStateMachine::getStatusLabel). Clients must not invent labels.",
+  "definitions": {
+    "status": {
+      "enum": [
+        "pending_payment",
+        "payment_review",
+        "confirmed",
+        "ready_for_pickup",
+        "out_for_delivery",
+        "completed",
+        "cancelled",
+        "expired"
+      ]
+    },
+    "orderStatus": {
+      "type": "object",
+      "required": [
+        "status",
+        "status_label"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/status"
+        },
+        "status_label": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "x-labels": {
+    "pending_payment": "في انتظار التحويل البنكي",
+    "payment_review": "قيد المراجعة",
+    "confirmed": "تم التأكيد",
+    "ready_for_pickup": "جاهز للاستلام",
+    "out_for_delivery": "خرج للتوصيل",
+    "completed": "تم التسليم",
+    "cancelled": "ملغي",
+    "expired": "منتهي الصلاحية"
+  },
+  "type": "object"
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Recent purchase: GET /api/v1/recent-purchases item. Anonymous by design: area only, never name/phone/email/address/order number.",
+  "definitions": {
+    "recentPurchase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "product_name",
+        "thumbnail",
+        "purchased_at"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "pattern": "^عميل( من .+)?$"
+        },
+        "product_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "thumbnail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "purchased_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  },
+  "type": "array",
+  "maxItems": 8,
+  "items": {
+    "$ref": "#/definitions/recentPurchase"
+  }
+}

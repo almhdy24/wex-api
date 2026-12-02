@@ -42,6 +42,12 @@ class PageService
         return array_map(fn (Page $p): array => ['slug' => $p->slug, 'title' => $p->title, 'updated_at' => self::iso($p->updated_at)], $rows);
     }
 
+    /** Public list item (GET /pages): dates as ISO-8601 strings, never a serialised PHP date object. */
+    public function listShape(Page $p): array
+    {
+        return ['id' => (int) $p->id, 'slug' => (string) $p->slug, 'title' => (string) $p->title, 'updated_at' => self::iso($p->updated_at)];
+    }
+
     public function getActivePages(): array
     {
         return $this->pages->select('id, slug, title, updated_at')->where('is_active', 1)->orderBy('id', 'ASC')->findAll();

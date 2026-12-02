@@ -1,0 +1,123 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Store profile: GET /api/v1/shop (and the shop snapshot). The single source of address, hours, contact, return wording.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "address",
+    "phone",
+    "whatsapp",
+    "working_hours",
+    "shop_map_link",
+    "footer_text",
+    "social_facebook",
+    "social_instagram",
+    "orders_disabled_message",
+    "delivery_notes",
+    "policy_inspection_title",
+    "policy_inspection",
+    "policy_pickup",
+    "policy_return",
+    "returns_note",
+    "extra_delivery_note",
+    "inspection_note",
+    "store_hours",
+    "lock_hours",
+    "app_discount_percent",
+    "prices_updated_at",
+    "orders_enabled",
+    "recent_purchases_enabled",
+    "ticker_enabled"
+  ],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "whatsapp": {
+      "type": "string"
+    },
+    "working_hours": {
+      "type": "string"
+    },
+    "shop_map_link": {
+      "type": "string"
+    },
+    "footer_text": {
+      "type": "string"
+    },
+    "social_facebook": {
+      "type": "string"
+    },
+    "social_instagram": {
+      "type": "string"
+    },
+    "orders_disabled_message": {
+      "type": "string"
+    },
+    "delivery_notes": {
+      "type": "string"
+    },
+    "policy_inspection_title": {
+      "type": "string"
+    },
+    "policy_inspection": {
+      "type": "string"
+    },
+    "policy_pickup": {
+      "type": "string"
+    },
+    "policy_return": {
+      "type": "string"
+    },
+    "returns_note": {
+      "type": "string"
+    },
+    "extra_delivery_note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "inspection_note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "store_hours": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "lock_hours": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "app_discount_percent": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prices_updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "orders_enabled": {
+      "type": "boolean"
+    },
+    "recent_purchases_enabled": {
+      "type": "boolean"
+    },
+    "ticker_enabled": {
+      "type": "boolean",
+      "description": "deprecated alias of recent_purchases_enabled"
+    }
+  }
+}
