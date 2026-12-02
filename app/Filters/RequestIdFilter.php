@@ -14,6 +14,7 @@ class RequestIdFilter implements FilterInterface
     public function before(RequestInterface $request, $arguments = null)
     {
         RequestId::reset();
+        \App\Services\ErrorEventService::resetRequest();
         $id = RequestId::sanitize($request->getHeaderLine('X-Request-Id')) ?? RequestId::generate();
         RequestId::set($id);
         $request->setHeader('X-Request-Id', $id);

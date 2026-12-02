@@ -19,6 +19,7 @@ final class ErrorResponder
         ?array $meta = null,
     ): ResponseInterface {
         $requestId = RequestId::current();
+        (new \App\Services\ErrorEventService())->record(service('request'), $status, null, $message); // never throws
         $body = ErrorBody::build($code ?? ErrorCode::fromStatus($status), $message, $errors, $requestId, $meta);
 
         $response

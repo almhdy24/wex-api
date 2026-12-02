@@ -113,6 +113,8 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
             'line'       => $exception->getLine(),
         ]);
 
+        (new \App\Services\ErrorEventService())->record($request, $statusCode, $exception); // never throws
+
         $response->setStatusCode($statusCode);
         $response->setHeader('Content-Type', 'application/json; charset=UTF-8');
         $response->setJSON(ErrorBody::build($code ?? ErrorCode::fromStatus($statusCode), $message, $errors, $requestId, $meta));

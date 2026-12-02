@@ -14,7 +14,7 @@ namespace App\Services;
  * - Resume next tick: tasks skipped for time, tasks that report 'more', and tasks that hit their per-tick cap
  *   (CAPS) are remembered in the state file and run FIRST on the next tick.
  * - Idempotent: every task is safe to repeat (CAS expiry, leased outboxes, deduped reminders).
- * - integrity:check runs at most once per UTC day (state in WRITEPATH/cron_state.json).
+ * - errors:prune (30-day error_events retention) and integrity:check each run at most once per UTC day (state in WRITEPATH/cron_state.json).
  */
 class CronRunner
 {
@@ -55,6 +55,7 @@ class CronRunner
             'mail:send'        => static fn () => (new MailService())->processOutbox(20),
             'cache:purge'      => static fn () => (new RetentionService())->purgeCache(),
             'retention:sweep'  => static fn () => (new RetentionService())->sweep(),
+            'errors:prune'     => static fn (float $deadline) => (new ErrorEventService())->prune(ErrorEventService::PRUNE_CHUNK, $deadline),
             'integrity:check'  => static fn () => (new IntegrityService())->checkIntegrity()['total_violations'] ?? null,
         ];
     }
@@ -93,6 +94,9 @@ class CronRunner
                 if ($name === 'retention:sweep' && ($state['retention_day'] ?? '') === gmdate('Y-m-d')) {
                     continue; // daily task already done today
                 }
+                if ($name === 'errors:prune' && ($state['errors_prune_day'] ?? '') === gmdate('Y-m-d')) {
+                    continue; // daily task already done today
+                }
                 if ($name === 'integrity:check' && ($state['integrity_day'] ?? '') === gmdate('Y-m-d')) {
                     continue; // daily task already done today
                 }
@@ -115,6 +119,9 @@ class CronRunner
                     }
                     if ($name === 'retention:sweep') {
                         $state['retention_day'] = gmdate('Y-m-d');
+                    }
+                    if ($name === 'errors:prune') {
+                        $state['errors_prune_day'] = gmdate('Y-m-d');
                     }
                     if ($name === 'integrity:check') {
                         $state['integrity_day'] = gmdate('Y-m-d');

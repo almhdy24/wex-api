@@ -78,8 +78,8 @@ final class RequestIdContractTest extends CIUnitTestCase
         return [
             'auth 401'            => ['get', 'api/v1/me', 401],
             'not found 404'       => ['get', 'api/v1/nonexistent-route-xyz', 404],
-            'validation 422'      => ['post', 'api/v1/auth/otp/request', 422],
-            'method not allowed'  => ['delete', 'api/v1/ping', 404],
+            'validation 422'      => ['post', 'api/v1/auth/email/request', 422],
+            'wrong method'        => ['get', 'api/v1/auth/email/request', 404],
         ];
     }
 
@@ -90,7 +90,7 @@ final class RequestIdContractTest extends CIUnitTestCase
             ->withBody('{}')->call($method, $path);
         $body = json_decode($res->getJSON(), true);
 
-        $this->assertGreaterThanOrEqual(400, $res->response()->getStatusCode());
+        $this->assertSame($status, $res->response()->getStatusCode());
         $this->assertSame(self::REF, $res->response()->getHeaderLine('X-Request-Id'));
         $this->assertSame(self::REF, $body['error']['request_id']);
     }
