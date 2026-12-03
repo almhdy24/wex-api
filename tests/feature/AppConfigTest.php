@@ -38,7 +38,7 @@ final class AppConfigTest extends CIUnitTestCase
         \Config\Database::connect()->table('settings')->whereIn('key', [
             'min_supported_version', 'latest_version', 'maintenance_enabled', 'maintenance_message_ar',
             'store_hours', 'feature_flags', 'policy_url_privacy', 'policy_url_terms', 'policy_url_returns',
-            'policy_url_delivery', 'policy_url_delete_account', 'policy_url_contact', 'store_url',
+            'policy_url_delivery', 'policy_url_delete_account', 'policy_url_contact', 'store_url', 'network_config',
         ])->delete();
     }
 
@@ -92,6 +92,44 @@ final class AppConfigTest extends CIUnitTestCase
             $r->assertStatus(422);
             $this->assertArrayHasKey('store_url', $this->json($r)['error']['fields'], $bad);
         }
+    }
+
+    public function testNetworkDefaults(): void
+    {
+        $n = $this->json($this->api('GET', '/api/v1/app-config'))['data']['network'];
+        $this->assertSame([
+            'slow_after_ms' => 12000, 'probe_slow_ms' => 2500, 'probe_fast_ms' => 1500, 'health_slow_ms' => 3000,
+            'probe_timeout_ms' => 4000, 'health_timeout_ms' => 5000, 'grace_first_ms' => 3000, 'min_display_ms' => 4000,
+            'back_online_min_visible_ms' => 10000, 'back_online_show_ms' => 2000, 'retry_interval_ms' => 30000,
+            'fail_retry_gap_ms' => 4000, 'probe_retry_gap_ms' => 2000, 'device_offline_debounce_ms' => 2000,
+            'probes' => ['https://connectivitycheck.gstatic.com/generate_204', 'https://www.cloudflare.com/cdn-cgi/trace'],
+        ], $n);
+    }
+
+    public function testNetworkOverrideIsPartialAndFallsBackPerKey(): void
+    {
+        $this->api('PATCH', '/api/v1/admin/settings', $this->admin, [
+            'network_config' => ['slow_after_ms' => 15000, 'probes' => ['https://example.com/ping']],
+        ])->assertStatus(200);
+        $n = $this->json($this->api('GET', '/api/v1/app-config'))['data']['network'];
+        $this->assertSame(15000, $n['slow_after_ms']);
+        $this->assertSame(['https://example.com/ping'], $n['probes']);
+        $this->assertSame(2500, $n['probe_slow_ms']);
+    }
+
+    public function testNetworkValidation(): void
+    {
+        $bad = [
+            ['slow_after_ms' => 10], ['slow_after_ms' => 'x'], ['slow_after_ms' => 999999], ['nope' => 1],
+            ['probes' => ['http://insecure.example/x']], ['probes' => []],
+            ['probes' => array_fill(0, 5, 'https://a.example/x')], ['probes' => ['javascript:alert(1)']], ['probes' => 'https://a.example'],
+        ];
+        foreach ($bad as $i => $v) {
+            $r = $this->api('PATCH', '/api/v1/admin/settings', $this->admin, ['network_config' => $v]);
+            $r->assertStatus(422);
+            $this->assertArrayHasKey('network_config', $this->json($r)['error']['fields'], 'case ' . $i);
+        }
+        $this->assertSame(12000, $this->json($this->api('GET', '/api/v1/app-config'))['data']['network']['slow_after_ms']);
     }
 
     public function testNoSecretsLeak(): void

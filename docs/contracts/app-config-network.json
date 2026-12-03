@@ -1,0 +1,104 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Network V3 settings as served in GET /api/v1/app-config -> network (all keys always present; see docs/NETWORK-STATE-V3.md)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slow_after_ms",
+    "probe_slow_ms",
+    "probe_fast_ms",
+    "health_slow_ms",
+    "probe_timeout_ms",
+    "health_timeout_ms",
+    "grace_first_ms",
+    "min_display_ms",
+    "back_online_min_visible_ms",
+    "back_online_show_ms",
+    "retry_interval_ms",
+    "fail_retry_gap_ms",
+    "probe_retry_gap_ms",
+    "device_offline_debounce_ms",
+    "probes"
+  ],
+  "properties": {
+    "slow_after_ms": {
+      "type": "integer",
+      "minimum": 3000,
+      "maximum": 60000
+    },
+    "probe_slow_ms": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 10000
+    },
+    "probe_fast_ms": {
+      "type": "integer",
+      "minimum": 300,
+      "maximum": 10000
+    },
+    "health_slow_ms": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 15000
+    },
+    "probe_timeout_ms": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 20000
+    },
+    "health_timeout_ms": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 30000
+    },
+    "grace_first_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15000
+    },
+    "min_display_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000
+    },
+    "back_online_min_visible_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60000
+    },
+    "back_online_show_ms": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 15000
+    },
+    "retry_interval_ms": {
+      "type": "integer",
+      "minimum": 5000,
+      "maximum": 300000
+    },
+    "fail_retry_gap_ms": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 60000
+    },
+    "probe_retry_gap_ms": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 60000
+    },
+    "device_offline_debounce_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15000
+    },
+    "probes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "pattern": "^https://"
+      }
+    }
+  }
+}

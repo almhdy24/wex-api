@@ -60,8 +60,34 @@ class AppConfigService
             'feature_flags'         => $this->flags($map['feature_flags'] ?? null),
             'store_url'             => $this->storeUrl($map['store_url'] ?? null),
             'policy_urls'           => $this->policyUrls($map),
+            'network'               => $this->network($map['network_config'] ?? null),
             'promotions_version'    => max(0, (int) ($map['promotions_version'] ?? 0)),
         ];
+    }
+
+    /** @return array<string,mixed> defaults overridden per key by valid stored values (bad stored data never breaks the config) */
+    private function network(mixed $raw): array
+    {
+        $out    = AppConfigSettingsRequest::networkDefaults();
+        $stored = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($stored)) {
+            return $out;
+        }
+        foreach ($stored as $k => $v) {
+            if (is_string($k) && isset(AppConfigSettingsRequest::NETWORK[$k]) && is_int($v)) {
+                [, $min, $max] = AppConfigSettingsRequest::NETWORK[$k];
+                if ($v >= $min && $v <= $max) {
+                    $out[$k] = $v;
+                }
+            }
+        }
+        $probes = $stored['probes'] ?? null;
+        if (is_array($probes) && $probes !== [] && count($probes) <= AppConfigSettingsRequest::NETWORK_MAX_PROBES
+            && array_is_list($probes) && count(array_filter($probes, static fn ($u) => is_string($u) && AppConfigSettingsRequest::isHttpsUrl($u))) === count($probes)) {
+            $out['probes'] = $probes;
+        }
+
+        return $out;
     }
 
     private function version(mixed $v, string $default): string

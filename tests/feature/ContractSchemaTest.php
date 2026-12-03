@@ -110,6 +110,17 @@ final class ContractSchemaTest extends CIUnitTestCase
         $this->assertValid(new JsonSchemaLite($s), $cfg['trust_points'], 'app-config trust_points');
     }
 
+    public function testNetworkConfigMatchesTheContract(): void
+    {
+        $s = $this->schema('app-config-network');
+        $this->assertSame(array_keys(\App\Validation\Store\AppConfigSettingsRequest::NETWORK), array_values(array_diff(array_keys($s['properties']), ['probes'])));
+        foreach (\App\Validation\Store\AppConfigSettingsRequest::NETWORK as $k => [, $min, $max]) {
+            $this->assertSame([$min, $max], [$s['properties'][$k]['minimum'], $s['properties'][$k]['maximum']], $k);
+        }
+        $cfg = $this->data('GET', '/api/v1/app-config');
+        $this->assertValid(new JsonSchemaLite($s), $cfg['network'], 'app-config network');
+    }
+
     public function testShopProfileMatchesTheContract(): void
     {
         $v = new JsonSchemaLite($this->schema('shop'));

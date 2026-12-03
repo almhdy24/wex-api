@@ -103,6 +103,7 @@ class SettingService
         'policy_url_delete_account',
         'policy_url_contact',
         'store_url',
+        'network_config',
         'reviewer_account',
         'account_deletion_grace_days',
         'order_retention_days',
