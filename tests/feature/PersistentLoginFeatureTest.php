@@ -251,7 +251,7 @@ final class PersistentLoginFeatureTest extends CIUnitTestCase
         $resMissing->assertStatus(401);
         $bodyMissing = json_decode($resMissing->getJSON(), true);
         $this->assertFalse($bodyMissing['success']);
-        $this->assertSame('انتهت صلاحية جلسة الدخول، يرجى تسجيل الدخول مجدداً', $bodyMissing['message']);
+        $this->assertSame('انتهت جلسة الدخول. سجّل الدخول من جديد.', $bodyMissing['message']);
 
         // 2. Garbage invalid token
         $resInvalid = $this->withHeaders(['Cookie' => 'wex_refresh_token=totally_fake_random_garbage_token'])
@@ -259,7 +259,7 @@ final class PersistentLoginFeatureTest extends CIUnitTestCase
         $resInvalid->assertStatus(401);
         $bodyInvalid = json_decode($resInvalid->getJSON(), true);
         $this->assertFalse($bodyInvalid['success']);
-        $this->assertSame('انتهت صلاحية جلسة الدخول، يرجى تسجيل الدخول مجدداً', $bodyInvalid['message']);
+        $this->assertSame('انتهت جلسة الدخول. سجّل الدخول من جديد.', $bodyInvalid['message']);
     }
 
     /**

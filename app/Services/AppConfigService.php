@@ -13,7 +13,7 @@ use App\Validation\Store\AppConfigSettingsRequest;
  */
 class AppConfigService
 {
-    public const DEFAULT_MAINTENANCE_AR = 'المتجر في صيانة قصيرة. نعود قريباً.';
+    public const DEFAULT_MAINTENANCE_AR = 'المتجر في صيانة قصيرة. سيعود قريبًا.';
 
     /** Web policy pages: key => [path on the site, settings key that overrides it]. */
     public const POLICY_PAGES = [

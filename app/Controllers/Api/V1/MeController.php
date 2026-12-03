@@ -142,7 +142,7 @@ class MeController extends BaseApiController
 
         return $this->respondSuccess(
             $this->authService->formatUserData($freshUser),
-            'تم ربط حساب Google بنجاح'
+            'رُبط حساب Google.'
         );
     }
 
@@ -168,7 +168,7 @@ class MeController extends BaseApiController
 
         return $this->respondSuccess(
             $this->authService->formatUserData($freshUser),
-            'تم إلغاء ربط حساب Google بنجاح'
+            'أُلغي ربط حساب Google.'
         );
     }
 }

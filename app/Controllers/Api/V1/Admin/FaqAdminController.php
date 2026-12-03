@@ -39,7 +39,7 @@ class FaqAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($faq->toArray(), 'تم إنشاء السؤال الشائع بنجاح.', 201);
+        return $this->respondSuccess($faq->toArray(), 'أُنشئ السؤال الشائع.', 201);
     }
 
     public function update(int $id): ResponseInterface
@@ -54,7 +54,7 @@ class FaqAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($faq->toArray(), 'تم تحديث السؤال الشائع بنجاح.');
+        return $this->respondSuccess($faq->toArray(), 'حُدّث السؤال الشائع.');
     }
 
     public function delete(int $id): ResponseInterface
@@ -66,7 +66,7 @@ class FaqAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(null, 'تم حذف السؤال الشائع بنجاح.');
+        return $this->respondSuccess(null, 'حُذف السؤال الشائع.');
     }
 
     public function toggle(int $id): ResponseInterface

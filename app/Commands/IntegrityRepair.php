@@ -62,7 +62,7 @@ class IntegrityRepair extends BaseCommand
             CLI::write('لتطبيق هذه الإجراءات، أعد تشغيل الأمر مع إضافة --apply: php spark integrity:repair --apply', 'cyan');
         } else {
             CLI::newLine();
-            CLI::write('✅ تم تطبيق كافة الإصلاحات بنجاح.', 'green');
+            CLI::write('✅ طُبّقت جميع الإصلاحات.', 'green');
         }
 
         return 0;

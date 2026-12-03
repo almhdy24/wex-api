@@ -43,7 +43,7 @@ class SettingAdminController extends BaseApiController
 
         $updated = $this->settingService->updateSettings($raw, $user?->id, $ip);
 
-        return $this->respondSuccess($updated, 'تم تحديث الإعدادات بنجاح');
+        return $this->respondSuccess($updated, 'حُدّثت الإعدادات.');
     }
 
     /**

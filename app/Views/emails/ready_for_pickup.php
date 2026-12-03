@@ -2,8 +2,8 @@
 
 <?= $this->section('content') ?>
 <h2 style="color: #17356F; margin-top: 0; font-size: 18px;">طلبك جاهز للاستلام من المحل</h2>
-<p>مرحباً <?= esc($user_name ?? 'عميلنا العزيز') ?>،</p>
-<p>يسرنا إبلاغك بأن طلبك رقم <strong><?= esc($order_number) ?></strong> جاهز الآن للاستلام من المحل.</p>
+<p>مرحبًا <?= esc($user_name ?? 'عزيزي العميل') ?>،</p>
+<p>طلبك رقم <strong><?= esc($order_number) ?></strong> جاهز الآن للاستلام من المحل.</p>
 
 <table class="info-table">
     <?php if (!empty($shop_address)): // from admin settings; never a hard-coded place ?>
@@ -26,5 +26,5 @@
     <?php endif; ?>
 </table>
 
-<p style="font-size: 13px; color: #555;">يرجى إبراز رقم الطلب (<?= esc($order_number) ?>) لموظف المبيعات عند الحضور.</p>
+<p style="font-size: 13px; color: #555;">أبرز رقم الطلب (<?= esc($order_number) ?>) لموظف المبيعات عند الحضور.</p>
 <?= $this->endSection() ?>

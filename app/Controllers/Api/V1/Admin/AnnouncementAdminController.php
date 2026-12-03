@@ -39,7 +39,7 @@ class AnnouncementAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($item->toArray(), 'تم إنشاء الإعلان بنجاح.', 201);
+        return $this->respondSuccess($item->toArray(), 'أُنشئ الإعلان.', 201);
     }
 
     public function update(int $id): ResponseInterface
@@ -54,7 +54,7 @@ class AnnouncementAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($item->toArray(), 'تم تحديث الإعلان بنجاح.');
+        return $this->respondSuccess($item->toArray(), 'حُدّث الإعلان.');
     }
 
     public function delete(int $id): ResponseInterface
@@ -66,7 +66,7 @@ class AnnouncementAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(null, 'تم حذف الإعلان بنجاح.');
+        return $this->respondSuccess(null, 'حُذف الإعلان.');
     }
 
     public function toggle(int $id): ResponseInterface

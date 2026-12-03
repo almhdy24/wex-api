@@ -76,7 +76,7 @@ class ContentService
         }
 
         if (!empty($errors)) {
-            throw new ValidationFailedException('يرجى التحقق من حقول القسم.', $errors);
+            throw new ValidationFailedException('تحقق من حقول القسم.', $errors);
         }
 
         $sec = new HomeSection([
@@ -214,7 +214,7 @@ class ContentService
         }
 
         if (!empty($errors)) {
-            throw new ValidationFailedException('يرجى التحقق من حقول السؤال والإجابة.', $errors);
+            throw new ValidationFailedException('تحقق من حقول السؤال والإجابة.', $errors);
         }
 
         $faq = new FaqItem([

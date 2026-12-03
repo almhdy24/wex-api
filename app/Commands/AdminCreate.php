@@ -53,7 +53,7 @@ class AdminCreate extends BaseCommand
         }
 
         if (empty($name)) {
-            $name = 'مدير النظام';
+            $name = 'مسؤول النظام';
         }
 
         $userModel = new UserModel();

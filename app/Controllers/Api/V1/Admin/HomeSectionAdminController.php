@@ -39,7 +39,7 @@ class HomeSectionAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($section->toArray(), 'تم إنشاء قسم الصفحة الرئيسية بنجاح.', 201);
+        return $this->respondSuccess($section->toArray(), 'أُنشئ قسم الصفحة الرئيسية.', 201);
     }
 
     public function update(int $id): ResponseInterface
@@ -54,7 +54,7 @@ class HomeSectionAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($section->toArray(), 'تم تحديث قسم الصفحة الرئيسية بنجاح.');
+        return $this->respondSuccess($section->toArray(), 'حُدّث قسم الصفحة الرئيسية.');
     }
 
     public function delete(int $id): ResponseInterface
@@ -66,7 +66,7 @@ class HomeSectionAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(null, 'تم حذف قسم الصفحة الرئيسية بنجاح.');
+        return $this->respondSuccess(null, 'حُذف قسم الصفحة الرئيسية.');
     }
 
     public function toggle(int $id): ResponseInterface

@@ -1,9 +1,9 @@
 <?= $this->extend('emails/layout') ?>
 
 <?= $this->section('content') ?>
-<h2 style="color: #0A1A33; margin-top: 0; font-size: 18px;">تم استلام طلبك بنجاح</h2>
-<p>مرحباً <?= esc($user_name ?? 'عميلنا العزيز') ?>،</p>
-<p>تم استلام طلبك رقم <strong><?= esc($order_number) ?></strong> وتثبيت السعر حتى <strong><?= esc($lock_expires_at) ?></strong>.</p>
+<h2 style="color: #0A1A33; margin-top: 0; font-size: 18px;">استُلم طلبك</h2>
+<p>مرحبًا <?= esc($user_name ?? 'عزيزي العميل') ?>،</p>
+<p>استُلم طلبك رقم <strong><?= esc($order_number) ?></strong>، والسعر مثبّت حتى <strong><?= esc($lock_expires_at) ?></strong>.</p>
 
 <table class="info-table">
     <tr>
@@ -29,6 +29,6 @@
     <p style="margin: 4px 0;"><strong>اسم البنك:</strong> بنك الخرطوم (تطبيق بنكك)</p>
     <p style="margin: 4px 0;"><strong>اسم الحساب:</strong> <?= esc($bank_account_name ?? 'Wex Technology') ?></p>
     <p style="margin: 4px 0;"><strong>رقم الحساب:</strong> <span style="font-size: 16px; font-weight: bold; letter-spacing: 2px; color: #0A1A33;"><?= esc($bank_account_number ?? '') ?></span></p>
-    <p style="margin: 8px 0 0; font-size: 13px; color: #666;">يرجى كتابة رقم الطلب (<?= esc($order_number) ?>) في خانة الملاحظات عند التحويل، ثم رفع صورة الإشعار من التطبيق.</p>
+    <p style="margin: 8px 0 0; font-size: 13px; color: #666;">اكتب رقم الطلب (<?= esc($order_number) ?>) في خانة الملاحظات عند التحويل، ثم ارفع صورة الإشعار من التطبيق.</p>
 </div>
 <?= $this->endSection() ?>

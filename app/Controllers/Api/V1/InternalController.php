@@ -53,17 +53,17 @@ class InternalController extends BaseApiController
             return $this->respondError('رمز التثبيت غير صحيح.', 403);
         }
         if ($installer->isLocked()) {
-            return $this->respondError('تم التثبيت مسبقاً. احذف INSTALL_TOKEN من ملف .env.', 410);
+            return $this->respondError('تم التثبيت مسبقًا. احذف INSTALL_TOKEN من ملف .env.', 410);
         }
 
         $body = $this->getJsonBody();
         $result = $installer->install(
             (string) ($body['admin_email'] ?? ''),
-            (string) ($body['admin_name'] ?? 'مدير المتجر'),
+            (string) ($body['admin_name'] ?? 'مسؤول المتجر'),
             \App\Libraries\Input::bool($body['sample_content'] ?? false)
         );
 
-        return $this->respondSuccess($result, 'تم التثبيت بنجاح. احذف INSTALL_TOKEN من ملف .env الآن.');
+        return $this->respondSuccess($result, 'اكتمل التثبيت. احذف INSTALL_TOKEN من ملف .env الآن.');
     }
 
     /**

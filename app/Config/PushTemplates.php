@@ -95,24 +95,24 @@ class PushTemplates
 
         return match ($type) {
             'order_created' => [
-                'title' => 'تم استلام طلبك بنجاح',
-                'body'  => "تم إنشاء طلبك رقم {$orderNumber} وتثبيت السعر. ارفع إشعار التحويل لإتمام الطلب.",
+                'title' => 'استُلم طلبك',
+                'body'  => "أُنشئ طلبك رقم {$orderNumber} وثُبّت السعر. ارفع إشعار التحويل لإتمام الطلب.",
             ],
             'payment_proof_uploaded' => [
-                'title' => 'تم استلام إشعار التحويل',
+                'title' => 'استُلم إشعار التحويل',
                 'body'  => "طلبك رقم {$orderNumber} قيد المراجعة.",
             ],
             'payment_approved' => [
-                'title' => 'تم تأكيد الدفع بنجاح',
-                'body'  => "تم تأكيد الدفع لطلبك رقم {$orderNumber} وجارٍ تجهيزه.",
+                'title' => 'أُكّد الدفع',
+                'body'  => "أُكّد الدفع لطلبك رقم {$orderNumber}. جارٍ تجهيزه.",
             ],
             'payment_rejected' => [
-                'title' => 'تعذر تأكيد إشعار التحويل',
-                'body'  => "تعذر قبول إشعار التحويل للطلب رقم {$orderNumber}. افتح الطلب وارفع إشعاراً صحيحاً.",
+                'title' => 'تعذّر تأكيد إشعار التحويل',
+                'body'  => "تعذّر قبول إشعار التحويل للطلب رقم {$orderNumber}. افتح الطلب وارفع إشعارًا صحيحًا.",
             ],
             'order_confirmed' => [
-                'title' => 'تم تأكيد طلبك',
-                'body'  => "تم تأكيد طلبك رقم {$orderNumber}، وجارٍ تجهيزه.",
+                'title' => 'أُكّد طلبك',
+                'body'  => "أُكّد طلبك رقم {$orderNumber}. جارٍ تجهيزه.",
             ],
             'order_ready_pickup' => [
                 'title' => 'طلبك جاهز للاستلام',
@@ -123,16 +123,16 @@ class PushTemplates
                 'body'  => "طلبك رقم {$orderNumber} خرج للتوصيل.",
             ],
             'order_completed' => [
-                'title' => 'تم تسليم طلبك',
-                'body'  => "تم تسليم طلبك رقم {$orderNumber} بنجاح. شكراً لثقتك في ويكس تكنولوجي.",
+                'title' => 'سُلّم طلبك',
+                'body'  => "سُلّم طلبك رقم {$orderNumber}. شكرًا لثقتك في ويكس تكنولوجي.",
             ],
             'order_cancelled' => [
-                'title' => 'تم إلغاء الطلب',
-                'body'  => "تم إلغاء طلبك رقم {$orderNumber}.",
+                'title' => 'أُلغي الطلب',
+                'body'  => "أُلغي طلبك رقم {$orderNumber}.",
             ],
             'price_lock_expiring' => [
                 'title' => 'يقترب انتهاء تثبيت السعر',
-                'body'  => "ينتهي تثبيت السعر للطلب رقم {$orderNumber} قريباً. ارفع إشعار التحويل قبل انتهاء المهلة.",
+                'body'  => "ينتهي تثبيت السعر للطلب رقم {$orderNumber} قريبًا. ارفع إشعار التحويل قبل انتهاء المهلة.",
             ],
             'price_lock_extended' => [
                 'title' => lang('Notify.lockExtendedTitle'),
@@ -144,11 +144,11 @@ class PushTemplates
             ],
             'admin_new_order' => [
                 'title' => 'طلب جديد',
-                'body'  => "تم استلام طلب جديد رقم {$orderNumber}.",
+                'body'  => "وصل طلب جديد رقم {$orderNumber}.",
             ],
             'admin_receipt_uploaded' => [
                 'title' => 'إشعار تحويل جديد',
-                'body'  => "تم رفع إشعار تحويل بنكي للطلب رقم {$orderNumber}.",
+                'body'  => "رُفع إشعار تحويل للطلب رقم {$orderNumber}.",
             ],
             'admin_payment_reminder' => [
                 'title' => 'تذكير بمراجعة الدفع',
@@ -168,7 +168,7 @@ class PushTemplates
             ],
             'test' => [
                 'title' => 'إشعار تجريبي من ويكس',
-                'body'  => 'تم تفعيل الإشعارات بنجاح على هذا الجهاز.',
+                'body'  => 'فُعّلت الإشعارات على هذا الجهاز.',
             ],
             default => [
                 'title' => (string) ($vars['title'] ?? 'إشعار من ويكس'),

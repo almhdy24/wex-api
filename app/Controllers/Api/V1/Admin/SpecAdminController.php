@@ -144,7 +144,7 @@ class SpecAdminController extends BaseApiController
             $this->audit('spec_option_created', 'spec_option', (int) $r['option']['id'], ['after' => $r['option']]);
             return $this->respondCreated($r['option'], 'تمت إضافة الخيار');
         }
-        return $this->respondSuccess($r['option'], 'الخيار موجود مسبقاً');
+        return $this->respondSuccess($r['option'], 'الخيار موجود مسبقًا');
     }
 
     public function reorderOptions(int $fieldId): ResponseInterface

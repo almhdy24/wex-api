@@ -181,7 +181,7 @@ class UserAdminController extends BaseApiController
         return $this->respondSuccess([
             'id'   => $updatedUser->id,
             'role' => $updatedUser->role,
-        ], 'تم تحديث دور المستخدم بنجاح');
+        ], 'حُدّث دور المستخدم.');
     }
 
     /**
@@ -227,7 +227,7 @@ class UserAdminController extends BaseApiController
 
         $updatedUser = $this->users->find($id);
 
-        $msg = $newStatus ? 'تم تفعيل الحساب بنجاح' : 'تم تعطيل الحساب بنجاح';
+        $msg = $newStatus ? 'فُعّل الحساب.' : 'عُطّل الحساب.';
 
         return $this->respondSuccess([
             'id'        => $updatedUser->id,

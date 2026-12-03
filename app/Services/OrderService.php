@@ -86,7 +86,7 @@ class OrderService
         // Guard 1: Are orders enabled?
         // '' (a bug-era JSON false) must also close ordering, not only '0'.
         if (!SettingService::isOn($this->settingService->get('orders_enabled', '1'), true)) {
-            $msg = (string) $this->settingService->get('orders_disabled_message', 'استقبال الطلبات متوقف مؤقتاً في الوقت الحالي، نعتذر عن الإزعاج.');
+            $msg = (string) $this->settingService->get('orders_disabled_message', 'استقبال الطلبات متوقف مؤقتًا.');
             throw new ValidationFailedException($msg, ['orders' => $msg]);
         }
 
@@ -118,7 +118,7 @@ class OrderService
         $normalizedPhone = PhoneValidator::normalizeSudanPhone($rawPhone);
         if (!$normalizedPhone) {
             throw new ValidationFailedException('رقم الهاتف للتواصل غير صحيح.', [
-                'contact_phone' => 'يرجى إدخال رقم سوداني صحيح (09 / 01).',
+                'contact_phone' => 'أدخل رقمًا سودانيًا صحيحًا (09 أو 01).',
             ]);
         }
 
@@ -187,7 +187,7 @@ class OrderService
         if ($idempotencyKey !== '') {
             if (!preg_match('/^[A-Za-z0-9_-]{8,64}$/', $idempotencyKey)) {
                 throw new ValidationFailedException('مفتاح منع التكرار غير صالح.', [
-                    'idempotency_key' => 'يجب أن يتكون المفتاح من 8 إلى 64 حرفاً أو رقماً.',
+                    'idempotency_key' => 'يجب أن يتكون المفتاح من 8 إلى 64 حرفًا أو رقمًا.',
                 ]);
             }
             $existing = $this->findByIdempotencyKey($userId, $idempotencyKey);
@@ -207,7 +207,7 @@ class OrderService
         // R-05: bound how much stock one account can hold with unpaid orders.
         $maxOpen = max(1, (int) $this->settingService->get('max_open_orders', 10));
         if ($this->orders->where('user_id', $userId)->whereIn('status', [Wex::ORDER_STATUS_PENDING_PAYMENT, Wex::ORDER_STATUS_PAYMENT_REVIEW])->countAllResults() >= $maxOpen) {
-            throw new ConflictException('لديك عدد كبير من الطلبات غير المكتملة. أكمل الدفع أو ألغِ بعضها أولاً.');
+            throw new ConflictException('لديك عدد كبير من الطلبات غير المكتملة. أكمل الدفع أو ألغِ بعضها أولًا.');
         }
 
         // DB Transaction for atomic stock reservation and order creation
@@ -609,7 +609,7 @@ class OrderService
             );
 
             if ($db->affectedRows() !== 1) {
-                throw new ConflictException('تعذر إلغاء الطلب، قد تكون حالته قد تغيرت بالفعل.');
+                throw new ConflictException('تعذّر إلغاء الطلب، قد تكون حالته قد تغيرت بالفعل.');
             }
 
             // Restore reserved stock
@@ -1227,7 +1227,7 @@ class OrderService
         // PATCH may confirm it only when an approved proof already exists.
         if ($fromStatus === Wex::ORDER_STATUS_PAYMENT_REVIEW && $newStatus === Wex::ORDER_STATUS_CONFIRMED
             && $this->paymentProofs->where('order_id', $order->id)->where('status', 'approved')->countAllResults() === 0) {
-            throw new ConflictException('يجب مراجعة إشعار التحويل واعتماده أولاً.');
+            throw new ConflictException('يجب مراجعة إشعار التحويل واعتماده أولًا.');
         }
 
         $nowStr = gmdate('Y-m-d H:i:s');
@@ -1262,7 +1262,7 @@ class OrderService
                 ->update($updateData);
 
             if ($db->affectedRows() !== 1) {
-                throw new ConflictException('تغيرت حالة الطلب أثناء المعالجة، يرجى تحديث الصفحة والمحاولة مجدداً.');
+                throw new ConflictException('تغيّرت حالة الطلب أثناء المعالجة. حدّث الصفحة وحاول مجددًا.');
             }
 
             // R-04: a closed order must not keep a proof waiting in the review queue
@@ -1427,7 +1427,7 @@ class OrderService
                 'updated_at'      => gmdate('Y-m-d H:i:s'),
             ]);
         if ($this->orders->db->affectedRows() !== 1) {
-            throw new ConflictException('تغيرت حالة الطلب أثناء المعالجة، يرجى تحديث الصفحة والمحاولة مجدداً.');
+            throw new ConflictException('تغيّرت حالة الطلب أثناء المعالجة. حدّث الصفحة وحاول مجددًا.');
         }
 
         $this->audit($actorUserId, 'order_lock_extended', (int) $order->id, [
@@ -1544,7 +1544,7 @@ class OrderService
 
         $pendingCount = $this->paymentProofs->where('order_id', $order->id)->where('status', Wex::PROOF_STATUS_PENDING)->countAllResults();
         if ($pendingCount > 0) {
-            throw new ConflictException('الطلب يحتوي على إشعار تحويل قيد المراجعة ولا يعتبر يتيماً.');
+            throw new ConflictException('الطلب يحتوي على إشعار تحويل قيد المراجعة ولا يعتبر يتيمًا.');
         }
 
         $now = time();
@@ -1616,7 +1616,7 @@ class OrderService
             ->update(['status' => $newStatus, 'updated_at' => $nowStr]);
 
         if ($this->orders->db->affectedRows() !== 1) {
-            throw new ConflictException('تغيرت حالة الطلب أثناء المعالجة، يرجى تحديث الصفحة والمحاولة مجدداً.');
+            throw new ConflictException('تغيّرت حالة الطلب أثناء المعالجة. حدّث الصفحة وحاول مجددًا.');
         }
     }
 

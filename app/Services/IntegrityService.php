@@ -96,7 +96,7 @@ class IntegrityService
                 'proof_id'     => (int) $row['proof_id'],
                 'order_number' => $row['order_number'],
                 'order_status' => $row['order_status'],
-                'message'      => "إشعار معلق #{$row['proof_id']} لطلب بحالة {$row['order_status']} بدلاً من payment_review",
+                'message'      => "إشعار معلق #{$row['proof_id']} لطلب بحالة {$row['order_status']} بدلًا من payment_review",
             ];
         }
 

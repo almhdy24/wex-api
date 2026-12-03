@@ -108,7 +108,7 @@
         </div>
         <div class="footer">
             <p>ويكس تكنولوجي (Wex Technology)</p>
-            <p>أُرسل هذا البريد تلقائياً، يرجى عدم الرد عليه.</p>
+            <p>أُرسل هذا البريد تلقائيًا. لا ترد عليه.</p>
             <?php $unsub = \App\Libraries\Mailer::unsubscribeAddress(); if ($unsub !== ''): ?><p>لإيقاف استلام الرسائل اكتب إلى <span dir="ltr"><?= esc($unsub) ?></span></p><?php endif; ?>
         </div>
     </div>

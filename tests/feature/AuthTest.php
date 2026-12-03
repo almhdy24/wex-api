@@ -36,7 +36,7 @@ final class AuthTest extends CIUnitTestCase
         $result->assertStatus(200);
         $body = json_decode($result->getJSON(), true);
         $this->assertTrue($body['success']);
-        $this->assertSame('تم إرسال رمز التحقق إلى بريدك الإلكتروني', $body['message']);
+        $this->assertSame('أُرسل رمز التحقق إلى بريدك الإلكتروني.', $body['message']);
     }
 
     public function testVerifyOtpWrongCodeIncrementsAttempts(): void

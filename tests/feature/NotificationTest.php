@@ -155,7 +155,7 @@ final class NotificationTest extends CIUnitTestCase
             ->first();
 
         $this->assertNotNull($notif);
-        $this->assertSame('تم استلام طلبك بنجاح', $notif->title);
+        $this->assertSame('استُلم طلبك', $notif->title);
 
         // Check email outbox queued
         $email = $outboxModel

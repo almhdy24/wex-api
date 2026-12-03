@@ -36,7 +36,7 @@ class PushFcmTest extends BaseCommand
 
         $result = $provider->send($sub, [
             'title' => 'إشعار تجريبي من ويكس',
-            'body'  => 'تم اختبار توصيل إشعارات FCM بنجاح.',
+            'body'  => 'نجح اختبار إشعارات FCM.',
             'tag'   => 'wex-fcm-test',
             'data'  => [
                 'type' => 'test',

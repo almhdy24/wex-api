@@ -76,7 +76,7 @@ class SpecOptionService
         ]);
         $db->transComplete();
         if (!$db->transStatus() || !$id) {
-            throw new ConflictException('تعذر إضافة الخيار الآن، أعد المحاولة.');
+            throw new ConflictException('تعذّر إضافة الخيار الآن، أعد المحاولة.');
         }
         SpecSchemaService::flush();
         return ['option' => $this->options->find((int) $id), 'created' => true];

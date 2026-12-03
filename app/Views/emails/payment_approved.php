@@ -1,11 +1,11 @@
 <?= $this->extend('emails/layout') ?>
 
 <?= $this->section('content') ?>
-<h2 style="color: #2E7D32; margin-top: 0; font-size: 18px;">تم تأكيد دفع الطلب بنجاح</h2>
-<p>مرحباً <?= esc($user_name ?? 'عميلنا العزيز') ?>،</p>
-<p>يسرنا إبلاغك بأنه تمت مطابقة التحويل البنكي وتأكيد طلبك رقم <strong><?= esc($order_number) ?></strong> بنجاح.</p>
+<h2 style="color: #2E7D32; margin-top: 0; font-size: 18px;">أُكّد دفع الطلب</h2>
+<p>مرحبًا <?= esc($user_name ?? 'عزيزي العميل') ?>،</p>
+<p>طُوبق التحويل البنكي وأُكّد طلبك رقم <strong><?= esc($order_number) ?></strong>.</p>
 
-<p>يقوم فريق المتجر حالياً بتجهيز طلبك وتغليفه للاستلام أو التوصيل.</p>
+<p>يجهّز فريق المتجر طلبك الآن للاستلام أو التوصيل.</p>
 
 <table class="info-table">
     <tr>

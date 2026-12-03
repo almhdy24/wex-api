@@ -46,8 +46,8 @@ class PaymentAdminController extends BaseApiController
         );
 
         $msg = ($action === 'approve')
-            ? 'تم قبول إشعار التحويل البنكي وتأكيد الطلب بنجاح'
-            : 'تم رفض إشعار التحويل البنكي وتحديث حالة الطلب';
+            ? 'قُبل إشعار التحويل وأُكّد الطلب.'
+            : 'رُفض إشعار التحويل وحُدّثت حالة الطلب.';
 
         $presented = AdminOrderPresenter::present($result);
 

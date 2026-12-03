@@ -70,7 +70,7 @@ final class OtpRequestMailFailureTest extends CIUnitTestCase
         $res->assertStatus(503);
         $body = json_decode($res->getJSON(), true);
         $this->assertSame('MAIL_UNAVAILABLE', $body['error']['code']);
-        $this->assertSame('تعذر إرسال رمز التحقق الآن. حاول مرة أخرى بعد قليل.', $body['error']['message']);
+        $this->assertSame('تعذّر إرسال رمز التحقق الآن. حاول مرة أخرى بعد قليل.', $body['error']['message']);
         $this->assertNotEmpty($body['error']['request_id']);
         $this->assertStringNotContainsString('domain not verified', $res->getJSON(), 'provider details never reach the client');
         $this->assertStringNotContainsString('re_test_key', $res->getJSON());

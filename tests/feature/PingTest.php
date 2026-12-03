@@ -21,7 +21,7 @@ final class PingTest extends CIUnitTestCase
 
         $body = json_decode($result->getJSON(), true);
         $this->assertTrue($body['success']);
-        $this->assertSame('خدمة ويكس تكنولوجي تعمل بنجاح', $body['message']);
+        $this->assertSame('خدمة ويكس تكنولوجي تعمل.', $body['message']);
         $this->assertSame('wex-api', $body['data']['service']);
         $this->assertNull($body['errors']);
     }

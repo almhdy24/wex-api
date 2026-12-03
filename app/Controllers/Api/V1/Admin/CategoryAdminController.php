@@ -136,7 +136,7 @@ class CategoryAdminController extends BaseApiController
         // category that still has products (soft-deleted ones included) raised a DB error (500).
         $inUse = (new \App\Models\ProductModel())->withDeleted()->where('category_id', $id)->countAllResults();
         if ($inUse > 0) {
-            throw new \App\Exceptions\ConflictException('لا يمكن حذف الفئة لوجود منتجات مرتبطة بها، انقل المنتجات إلى فئة أخرى أولاً.');
+            throw new \App\Exceptions\ConflictException('لا يمكن حذف الفئة لوجود منتجات مرتبطة بها، انقل المنتجات إلى فئة أخرى أولًا.');
         }
 
         $this->categoryModel->delete($id);

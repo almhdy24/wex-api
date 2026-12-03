@@ -68,7 +68,7 @@ class ShippingZoneAdminController extends BaseApiController
         ];
 
         if (!$this->validateData($input, $rules)) {
-            throw new ValidationFailedException('بيانات منطقة التوصيل غير صالحة أو الولاية مسجلة مسبقاً.', $this->validator->getErrors());
+            throw new ValidationFailedException('بيانات منطقة التوصيل غير صالحة أو الولاية مسجلة مسبقًا.', $this->validator->getErrors());
         }
 
         $zone = new ShippingZone([
@@ -95,7 +95,7 @@ class ShippingZoneAdminController extends BaseApiController
             'state_name_ar' => $saved->state_name_ar,
             'fee_sdg'       => (int) $saved->fee_sdg,
             'is_active'     => (bool) $saved->is_active,
-        ], 'تمت إضافة منطقة التوصيل بنجاح', ResponseInterface::HTTP_CREATED);
+        ], 'أُضيفت منطقة التوصيل.', ResponseInterface::HTTP_CREATED);
     }
 
     /**
@@ -152,7 +152,7 @@ class ShippingZoneAdminController extends BaseApiController
             'state_name_ar' => $saved->state_name_ar,
             'fee_sdg'       => (int) $saved->fee_sdg,
             'is_active'     => (bool) $saved->is_active,
-        ], 'تم تحديث منطقة التوصيل بنجاح');
+        ], 'حُدّثت منطقة التوصيل.');
     }
 
     /**
@@ -179,6 +179,6 @@ class ShippingZoneAdminController extends BaseApiController
             $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(null, 'تم حذف منطقة التوصيل بنجاح');
+        return $this->respondSuccess(null, 'حُذفت منطقة التوصيل.');
     }
 }

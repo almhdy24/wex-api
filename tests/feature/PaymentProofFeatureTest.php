@@ -131,7 +131,7 @@ final class PaymentProofFeatureTest extends CIUnitTestCase
         $result->assertStatus(422);
         $body = json_decode($result->getJSON(), true);
         $this->assertFalse($body['success']);
-        $this->assertSame('يرجى إرفاق صورة إشعار التحويل البنكي.', $body['message']);
+        $this->assertSame('أرفق صورة إشعار التحويل.', $body['message']);
     }
 
     public function testNonOwnerAccessReturns404(): void

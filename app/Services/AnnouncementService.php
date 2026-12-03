@@ -89,14 +89,14 @@ class AnnouncementService
         }
         $errors += \App\Libraries\BannedPhrases::checkFields(['title' => $title, 'body' => $body, 'link_label' => (string) $linkLabel], ['title', 'body', 'link_label']);
         if (!\App\Libraries\SafeUrl::isSafeLink($linkUrl)) {
-            $errors['link_url'] = 'رابط الإعلان غير صالح. استخدم رابطاً داخلياً أو رابطاً كاملاً.';
+            $errors['link_url'] = 'رابط الإعلان غير صالح. استخدم رابطًا داخلياً أو رابطًا كاملًا.';
         }
         if ($startsAt && $endsAt && strtotime($startsAt) > strtotime($endsAt)) {
             $errors['ends_at'] = 'تاريخ نهاية الإعلان يجب أن يكون بعد تاريخ البداية.';
         }
 
         if (!empty($errors)) {
-            throw new ValidationFailedException('يرجى التحقق من حقول الإعلان.', $errors);
+            throw new ValidationFailedException('تحقق من حقول الإعلان.', $errors);
         }
 
         $item = new Announcement([
@@ -158,7 +158,7 @@ class AnnouncementService
             $update['link_url'] = $data['link_url'] !== null ? trim((string) $data['link_url']) : null;
             if (!\App\Libraries\SafeUrl::isSafeLink($update['link_url'])) {
                 throw new ValidationFailedException('رابط الإعلان غير صالح.', [
-                    'link_url' => 'رابط الإعلان غير صالح. استخدم رابطاً داخلياً أو رابطاً كاملاً.',
+                    'link_url' => 'رابط الإعلان غير صالح. استخدم رابطًا داخلياً أو رابطًا كاملًا.',
                 ]);
             }
         }

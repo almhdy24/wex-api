@@ -52,7 +52,7 @@ class InstallController extends Controller
                     );
                     $data['step'] = 'done';
                 } catch (\App\Exceptions\ValidationFailedException $e) {
-                    $data['error'] = 'بريد المدير مطلوب ويجب أن يكون صحيحاً.';
+                    $data['error'] = 'بريد المسؤول مطلوب ويجب أن يكون صحيحًا.';
                 } catch (\Throwable $e) {
                     log_message('error', 'Installer failed: {msg}', ['msg' => $e->getMessage()]);
                     $data['error'] = 'تعذّر إكمال التثبيت. راجع سجل الأخطاء في writable/logs.';

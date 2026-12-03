@@ -879,7 +879,7 @@ class ProductService
         if ($has('name') && trim((string) ($data['name'] ?? '')) === '') {
             $errors['name'] = 'اسم الجهاز مطلوب';
         } elseif ($has('name') && mb_strlen(trim((string) $data['name'])) > 191) {
-            $errors['name'] = 'اسم الجهاز طويل جداً';
+            $errors['name'] = 'اسم الجهاز طويل جدًا';
         }
         if ($has('type') && (empty($data['type']) || !in_array($data['type'], Wex::PRODUCT_TYPES, true))) {
             $errors['type'] = 'اختر نوع المنتج: حاسوب أو هاتف أو ملحق';
@@ -888,19 +888,19 @@ class ProductService
             $errors['condition'] = 'اختر حالة الجهاز: جديد أو مستعمل مستورد أو مجدد';
         }
         if ($has('price_aed') && !($draft && empty($data['price_aed'])) && (!isset($data['price_aed']) || filter_var($data['price_aed'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 10000000]]) === false)) {
-            $errors['price_aed'] = 'السعر مطلوب ويجب أن يكون رقماً صحيحاً أكبر من صفر';
+            $errors['price_aed'] = 'السعر مطلوب ويجب أن يكون رقمًا صحيحًا أكبر من صفر';
         }
         if (!empty($data['compare_at_price'])) {
             $cmp = filter_var($data['compare_at_price'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 10000000]]);
             $basePrice = isset($data['price_aed']) ? (int) $data['price_aed'] : null;
             if ($cmp === false) {
-                $errors['compare_at_price'] = 'السعر قبل الخصم يجب أن يكون رقماً صحيحاً';
+                $errors['compare_at_price'] = 'السعر قبل الخصم يجب أن يكون رقمًا صحيحًا';
             } elseif ($basePrice !== null && $cmp <= $basePrice) {
                 $errors['compare_at_price'] = 'السعر قبل الخصم يجب أن يكون أكبر من سعر البيع';
             }
         }
         if (array_key_exists('stock_quantity', $data) && filter_var($data['stock_quantity'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100000]]) === false) {
-            $errors['stock_quantity'] = 'الكمية يجب أن تكون رقماً صحيحاً بين 0 و 100000';
+            $errors['stock_quantity'] = 'الكمية يجب أن تكون رقمًا صحيحًا بين 0 و 100000';
         }
         if ($has('category_id')) {
             if (empty($data['category_id']) || !is_numeric($data['category_id'])) {
@@ -931,7 +931,7 @@ class ProductService
         }
         foreach (['sku' => 60, 'serial_number' => 80, 'private_notes' => 5000] as $k => $max) {
             if (isset($data[$k]) && (!is_string($data[$k]) || mb_strlen($data[$k]) > $max)) {
-                $errors[$k] = 'القيمة غير صالحة أو طويلة جداً';
+                $errors[$k] = 'القيمة غير صالحة أو طويلة جدًا';
             }
         }
         if (isset($data['status']) && (!is_string($data['status']) || ProductStatus::tryFrom($data['status']) === null)) {

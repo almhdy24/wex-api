@@ -193,7 +193,7 @@ class MailService
                     $this->controls->record('other');
                     $sentCount++;
                 } else {
-                    $this->markFailed($item, 'تعذر إرسال البريد عبر الخادم');
+                    $this->markFailed($item, 'تعذّر إرسال البريد عبر الخادم');
                     $failedCount++;
                 }
             } catch (\Throwable $e) {

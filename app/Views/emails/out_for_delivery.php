@@ -2,8 +2,8 @@
 
 <?= $this->section('content') ?>
 <h2 style="color: #17356F; margin-top: 0; font-size: 18px;">طلبك خرج للتوصيل</h2>
-<p>مرحباً <?= esc($user_name ?? 'عميلنا العزيز') ?>،</p>
-<p>يسعدنا إبلاغك بأن طلبك رقم <strong><?= esc($order_number) ?></strong> في طريقه إليك الآن مع مندوب التوصيل.</p>
+<p>مرحبًا <?= esc($user_name ?? 'عزيزي العميل') ?>،</p>
+<p>طلبك رقم <strong><?= esc($order_number) ?></strong> في طريقه إليك الآن مع مندوب التوصيل.</p>
 
 <table class="info-table">
     <tr>
@@ -22,5 +22,5 @@
     </tr>
 </table>
 
-<p style="font-size: 13px; color: #555;">احرص على إبقاء هاتفك متاحاً لاستلام الطلب.</p>
+<p style="font-size: 13px; color: #555;">احرص على إبقاء هاتفك متاحًا لاستلام الطلب.</p>
 <?= $this->endSection() ?>

@@ -143,7 +143,7 @@ class ProductAdminController extends BaseApiController
         $body = $this->getJsonBody();
 
         if (!isset($body['stock_quantity']) || !is_numeric($body['stock_quantity'])) {
-            throw new ValidationFailedException(['stock_quantity' => 'الكمية مطلوبة ويجب أن تكون رقماً']);
+            throw new ValidationFailedException(['stock_quantity' => 'الكمية مطلوبة ويجب أن تكون رقمًا']);
         }
 
         $before  = $this->productModel->find($id);
@@ -153,7 +153,7 @@ class ProductAdminController extends BaseApiController
             'to'   => (int) $product->stock_quantity,
         ]);
 
-        return $this->respondSuccess(AdminProductPresenter::present($product), 'تم تحديث كمية المخزون بنجاح');
+        return $this->respondSuccess(AdminProductPresenter::present($product), 'حُدّثت كمية المخزون.');
     }
 
     /**
@@ -170,7 +170,7 @@ class ProductAdminController extends BaseApiController
         $this->productService->linkAccessory($id, (int) $body['accessory_id']);
         $this->audit('product_accessory_linked', $id, ['accessory_id' => (int) $body['accessory_id']]);
 
-        return $this->respondSuccess(null, 'تم ربط الإكسسوار بالجهاز بنجاح');
+        return $this->respondSuccess(null, 'رُبط الإكسسوار بالجهاز.');
     }
 
     /**
@@ -181,7 +181,7 @@ class ProductAdminController extends BaseApiController
         $this->productService->unlinkAccessory($id, $accessoryId);
         $this->audit('product_accessory_unlinked', $id, ['accessory_id' => $accessoryId]);
 
-        return $this->respondSuccess(null, 'تم فك ارتباط الإكسسوار بنجاح');
+        return $this->respondSuccess(null, 'فُكّ ارتباط الإكسسوار.');
     }
 
     /**

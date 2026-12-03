@@ -159,20 +159,20 @@ final class PromotionRules
         if ($title === '') {
             $e['title'] = 'عنوان العرض مطلوب';
         } elseif ($len($title) > self::MAX_TITLE) {
-            $e['title'] = 'العنوان يجب ألا يتجاوز ' . self::MAX_TITLE . ' حرفاً';
+            $e['title'] = 'العنوان يجب ألا يتجاوز ' . self::MAX_TITLE . ' حرفًا';
         }
         // "نسخة:" is the prefix a duplicate gets: it must be renamed before it can go live.
         if (!empty($d['is_active']) && str_starts_with($title, self::COPY_PREFIX)) {
             $e['title'] ??= 'غيّر عنوان النسخة (يبدأ بـ «نسخة:») قبل التفعيل';
         }
         if (isset($d['subtitle']) && $len($d['subtitle']) > self::MAX_SUBTITLE) {
-            $e['subtitle'] = 'الوصف يجب ألا يزيد عن ' . self::MAX_SUBTITLE . ' حرفاً';
+            $e['subtitle'] = 'الوصف يجب ألا يزيد عن ' . self::MAX_SUBTITLE . ' حرفًا';
         }
         if (isset($d['badge_text']) && $len($d['badge_text']) > 24) {
-            $e['badge_text'] = 'الشارة يجب ألا تزيد عن 24 حرفاً';
+            $e['badge_text'] = 'الشارة يجب ألا تزيد عن 24 حرفًا';
         }
         if (isset($d['cta_label']) && $len($d['cta_label']) > 24) {
-            $e['cta_label'] = 'نص الزر يجب ألا يزيد عن 24 حرفاً';
+            $e['cta_label'] = 'نص الزر يجب ألا يزيد عن 24 حرفًا';
         }
 
         foreach (BannedPhrases::checkFields($d, ['title', 'subtitle', 'badge_text', 'cta_label', 'image_alt']) as $f => $msg) {
@@ -205,7 +205,7 @@ final class PromotionRules
             if ($value === '') {
                 $e['action_value'] = 'قيمة الإجراء مطلوبة';
             } elseif ($action === 'url' && !(preg_match('#^https://[^\s]+$#i', $value) && SafeUrl::isSafeLink($value))) {
-                $e['action_value'] = 'أدخل رابطاً صحيحاً يبدأ https://';
+                $e['action_value'] = 'أدخل رابطًا صحيحًا يبدأ https://';
             } elseif ($action === 'product' && isset($ctx['productExists']) && !$ctx['productExists']($value)) {
                 $e['action_value'] = 'المنتج المحدد غير موجود';
             } elseif ($action === 'category' && isset($ctx['categoryExists']) && !$ctx['categoryExists']($value)) {

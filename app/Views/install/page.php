@@ -44,12 +44,12 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     </form>
 
   <?php elseif ($step === 'locked'): ?>
-    <div class="warn">تم تثبيت المتجر مسبقاً. احذف السطر <code>INSTALL_TOKEN</code> من ملف <code>.env</code> الآن ليتوقف هذا الرابط نهائياً.</div>
+    <div class="warn">تم تثبيت المتجر مسبقًا. احذف السطر <code>INSTALL_TOKEN</code> من ملف <code>.env</code> الآن ليتوقف هذا الرابط نهائياً.</div>
 
   <?php elseif ($step === 'done'): ?>
     <div class="card">
-      <h2 class="ok">تم التثبيت بنجاح</h2>
-      <p>حساب المدير هو <code><?= $e($result['admin_email']) ?></code>، سجّل الدخول من <code>/login</code> برمز التحقق الذي يصل إلى هذا البريد.</p>
+      <h2 class="ok">اكتمل التثبيت</h2>
+      <p>حساب المسؤول هو <code><?= $e($result['admin_email']) ?></code>، سجّل الدخول من <code>/login</code> برمز التحقق الذي يصل إلى هذا البريد.</p>
       <p class="muted">استقبال الطلبات مغلق حتى تُكمل إعداد المتجر من لوحة الإدارة (بيانات التواصل، العنوان، ساعات العمل، حساب الدفع، سعر الصرف).</p>
     </div>
     <div class="warn">مهم: احذف السطر <code>INSTALL_TOKEN</code> من ملف <code>.env</code> الآن.</div>
@@ -99,14 +99,14 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     </div>
 
     <form method="post" class="card" autocomplete="off">
-      <h2>حساب المدير</h2>
-      <p class="muted">لا توجد كلمات مرور: يدخل المدير برمز تحقق يصل إلى بريده، لذا يجب أن يكون إعداد البريد (SMTP) صحيحاً.</p>
+      <h2>حساب المسؤول</h2>
+      <p class="muted">لا توجد كلمات مرور: يدخل المسؤول برمز تحقق يصل إلى بريده، لذا يجب أن يكون إعداد البريد (SMTP) صحيحًا.</p>
       <input type="hidden" name="install_token" value="<?= $e($token) ?>">
       <input type="hidden" name="action" value="install">
-      <label for="em">بريد المدير</label>
+      <label for="em">بريد المسؤول</label>
       <input id="em" name="admin_email" type="email" required>
-      <label for="nm">اسم المدير</label>
-      <input id="nm" name="admin_name" type="text" value="مدير المتجر">
+      <label for="nm">اسم المسؤول</label>
+      <input id="nm" name="admin_name" type="text" value="مسؤول المتجر">
       <label class="check"><input type="checkbox" name="sample_content" value="1"> إضافة محتوى تجريبي (أجهزة وماركات ومناطق توصيل للتجربة فقط)</label>
       <button type="submit">تثبيت المتجر</button>
     </form>

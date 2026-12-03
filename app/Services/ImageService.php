@@ -81,7 +81,7 @@ class ImageService
                 $target = $uploadDir . '/' . $name;
                 $written[] = $target;
                 if (!$this->encode($gd, $target, $fmt)) {
-                    throw new ValidationFailedException(['image' => 'تعذّر حفظ الصورة، يرجى المحاولة مرة أخرى.']);
+                    throw new ValidationFailedException(['image' => 'تعذّر حفظ الصورة. حاول مرة أخرى.']);
                 }
 
                 return 'uploads/' . $subdir . '/' . $name;
@@ -364,7 +364,7 @@ class ImageService
         $realMime = $finfo->file($file->getTempName());
 
         if (!in_array($realMime, $this->allowedMimes, true)) {
-            throw new ValidationFailedException(['image' => 'نوع الملف غير مدعوم، يرجى رفع صورة بصيغة JPG أو PNG أو WebP']);
+            throw new ValidationFailedException(['image' => 'نوع الملف غير مدعوم. ارفع صورة بصيغة JPG أو PNG أو WebP.']);
         }
 
         $ext = strtolower($file->getExtension());
@@ -393,7 +393,7 @@ class ImageService
         if (!$saved) {
             log_message('error', 'GD failed to write re-encoded {mime} image; rejected.', ['mime' => $mime]);
             @unlink($targetPath);
-            throw new ValidationFailedException([$field => 'تعذّر حفظ الصورة، يرجى المحاولة مرة أخرى.'], 'تعذّر حفظ الصورة، يرجى المحاولة مرة أخرى.');
+            throw new ValidationFailedException([$field => 'تعذّر حفظ الصورة. حاول مرة أخرى.'], 'تعذّر حفظ الصورة. حاول مرة أخرى.');
         }
     }
 
@@ -415,18 +415,18 @@ class ImageService
         };
         $info = @getimagesize($path);
         if (!$info || empty($info[0]) || empty($info[1])) {
-            return $reject('تعذّرت قراءة الصورة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP.');
+            return $reject('تعذّرت قراءة الصورة. ارفع صورة بصيغة JPG أو PNG أو WebP.');
         }
         $w = (int) $info[0];
         $h = (int) $info[1];
         // GD keeps ~4 bytes/pixel plus working copies: refuse what cannot fit before decoding (a fatal OOM is not catchable)
         $maxPixels = max(1, (int) env('UPLOAD_MAX_PIXELS', 24_000_000));
         if ($w * $h > $maxPixels || $w * $h * 5 > self::memoryHeadroom()) {
-            return $reject('أبعاد الصورة كبيرة جداً، يرجى رفع صورة أصغر.');
+            return $reject('أبعاد الصورة كبيرة جدًا. ارفع صورة أصغر.');
         }
         if (!extension_loaded('gd')) {
             log_message('critical', 'GD extension is not loaded; image uploads are rejected.');
-            return $reject('تعذّرت معالجة الصورة على الخادم حالياً، يرجى المحاولة لاحقاً.');
+            return $reject('تعذّرت معالجة الصورة على الخادم الآن. حاول لاحقًا.');
         }
         $mime = (string) $info['mime'];
         $img = match ($mime) {
@@ -437,7 +437,7 @@ class ImageService
         };
         if (!$img) {
             log_message('warning', 'GD could not decode an uploaded {mime} image; rejected.', ['mime' => $mime]);
-            return $reject('تعذّرت قراءة الصورة، يرجى رفع صورة بصيغة JPG أو PNG أو WebP.');
+            return $reject('تعذّرت قراءة الصورة. ارفع صورة بصيغة JPG أو PNG أو WebP.');
         }
         if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
             $o = (int) (@exif_read_data($path)['Orientation'] ?? 1);

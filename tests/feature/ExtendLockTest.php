@@ -62,7 +62,7 @@ final class ExtendLockTest extends CIUnitTestCase
         $this->assertSame(1, $audit);
         $n = $db->table('notifications')->where('order_id', $order->id)->where('type', 'price_lock_extended')->get()->getRow();
         $this->assertNotNull($n);
-        $this->assertMatchesRegularExpression('/^تم تمديد مدة تثبيت السعر حتى \d{2}(:\d{2}| \d{2}:\d{2}|\/\d{2} \d{2}:\d{2})\.$/u', $n->body);
+        $this->assertMatchesRegularExpression('/^مُدّدت مدة تثبيت السعر حتى \d{2}(:\d{2}| \d{2}:\d{2}|\/\d{2} \d{2}:\d{2})\.$/u', $n->body);
         $this->assertStringContainsString(\App\Services\OrderService::khartoumClock(gmdate('Y-m-d H:i:s', $this->expiry($no))), $n->body);
     }
 

@@ -45,7 +45,7 @@ class OrderController extends BaseApiController
         $replayed  = !empty($orderData['idempotent_replayed']);
         $presented = CustomerOrderPresenter::present($orderData);
 
-        $res = $this->respondSuccess($presented, 'تم إنشاء الطلب بنجاح وتثبيت السعر', ResponseInterface::HTTP_CREATED);
+        $res = $this->respondSuccess($presented, 'أُنشئ الطلب وثُبّت السعر.', ResponseInterface::HTTP_CREATED);
 
         return $replayed ? $res->setHeader('Idempotent-Replayed', 'true') : $res;
     }
@@ -99,7 +99,7 @@ class OrderController extends BaseApiController
         $order = $this->orderService->cancelOrder($orderNumber, (int) $user->id, $reason);
         $presented = CustomerOrderPresenter::present($order);
 
-        return $this->respondSuccess($presented, 'تم إلغاء الطلب بنجاح');
+        return $this->respondSuccess($presented, 'أُلغي الطلب.');
     }
 
     /**

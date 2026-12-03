@@ -44,7 +44,7 @@ class PublicShopService
             'app_discount_percent'    => isset($map['app_discount_percent']) ? (int) $map['app_discount_percent'] : 3,
             'prices_updated_at'       => $pricesUpdatedAt,
             'orders_enabled'          => \App\Services\SettingService::isOn($map['orders_enabled'] ?? null, true),
-            'orders_disabled_message' => $map['orders_disabled_message'] ?? 'استقبال الطلبات متوقف مؤقتاً في الوقت الحالي، نعتذر عن الإزعاج.',
+            'orders_disabled_message' => $map['orders_disabled_message'] ?? 'استقبال الطلبات متوقف مؤقتًا.',
             'recent_purchases_enabled' => \App\Services\SettingService::recentPurchasesOn($map),
             'ticker_enabled'          => \App\Services\SettingService::recentPurchasesOn($map),
             'delivery_notes'          => $map['delivery_notes'] ?? ($map['extra_delivery_note'] ?? ''),

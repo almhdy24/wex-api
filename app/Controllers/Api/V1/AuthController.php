@@ -43,7 +43,7 @@ class AuthController extends BaseApiController
 
         $this->setRefreshTokenCookie($data['refresh_token'], (int) ($data['refresh_expires_in'] ?? 30 * 86400));
 
-        return $this->respondSuccess($this->filterAuthData($data), 'تم تسجيل الدخول بنجاح');
+        return $this->respondSuccess($this->filterAuthData($data), 'سُجّل دخولك.');
     }
 
     /**
@@ -99,7 +99,7 @@ class AuthController extends BaseApiController
 
         $this->setRefreshTokenCookie($data['refresh_token'], (int) ($data['refresh_expires_in'] ?? 30 * 86400));
 
-        return $this->respondSuccess($this->filterAuthData($data), 'تم تأكيد الرمز وتسجيل الدخول بنجاح');
+        return $this->respondSuccess($this->filterAuthData($data), 'تأكّد الرمز وسُجّل دخولك.');
     }
 
     /**
@@ -145,7 +145,7 @@ class AuthController extends BaseApiController
             'expires_in'   => $access['expires_in'] ?? 900,
         ];
 
-        return $this->respondSuccess($data, 'تم تسجيل الدخول بنجاح لبيئة الاختبار');
+        return $this->respondSuccess($data, 'سُجّل الدخول إلى بيئة الاختبار.');
     }
 
     /**
@@ -222,7 +222,7 @@ class AuthController extends BaseApiController
 
         $this->setRefreshTokenCookie($data['refresh_token'], (int) ($data['refresh_expires_in'] ?? 30 * 86400));
 
-        return $this->respondSuccess($this->filterAuthData($data), 'تم تحديث جلسة الدخول بنجاح');
+        return $this->respondSuccess($this->filterAuthData($data), 'حُدّثت جلسة الدخول.');
     }
 
     /**

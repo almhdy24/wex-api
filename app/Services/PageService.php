@@ -113,7 +113,7 @@ class PageService
             $errors['slug'] = lang('Pages.slug_taken');
         }
         if ($errors !== []) {
-            throw new ValidationFailedException('يرجى التحقق من حقول الصفحة.', $errors);
+            throw new ValidationFailedException('تحقق من حقول الصفحة.', $errors);
         }
         $clean['is_active'] ??= 1;
         $clean['edited_at'] = gmdate('Y-m-d H:i:s');
@@ -137,7 +137,7 @@ class PageService
         }
         if ($errors !== []) {
             $db->transComplete();
-            throw new ValidationFailedException('يرجى التحقق من حقول الصفحة.', $errors);
+            throw new ValidationFailedException('تحقق من حقول الصفحة.', $errors);
         }
 
         $changed = false;
@@ -211,7 +211,7 @@ class PageService
         [$clean, $errors] = PageRequest::check($data, $existing->toArray());
         if ($errors !== []) {
             $db->transComplete();
-            throw new ValidationFailedException('يرجى التحقق من حقول الصفحة.', $errors);
+            throw new ValidationFailedException('تحقق من حقول الصفحة.', $errors);
         }
         $this->snapshot($existing, $userId); // the version being replaced stays restorable too
         $clean['edited_at'] = gmdate('Y-m-d H:i:s');

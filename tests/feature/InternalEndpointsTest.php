@@ -237,7 +237,7 @@ final class InternalEndpointsTest extends CIUnitTestCase
 
         $done = $this->post('api/install', ['install_token' => self::INST, 'action' => 'install', 'admin_email' => 'page_' . bin2hex(random_bytes(3)) . '@shop.test', 'admin_name' => 'مدير']);
         $done->assertStatus(200);
-        $this->assertStringContainsString('تم التثبيت بنجاح', (string) $done->getBody());
+        $this->assertStringContainsString('اكتمل التثبيت', (string) $done->getBody());
 
         $this->post('api/install', ['install_token' => self::INST])->assertStatus(410);
     }

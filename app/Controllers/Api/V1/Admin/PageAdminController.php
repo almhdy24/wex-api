@@ -40,7 +40,7 @@ class PageAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($page->toArray(), 'تم إنشاء الصفحة بنجاح.', 201);
+        return $this->respondSuccess($page->toArray(), 'أُنشئت الصفحة.', 201);
     }
 
     public function update(int $id): ResponseInterface
@@ -55,7 +55,7 @@ class PageAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($page->toArray(), 'تم تحديث الصفحة بنجاح.');
+        return $this->respondSuccess($page->toArray(), 'حُدّثت الصفحة.');
     }
 
     public function delete(int $id): ResponseInterface
@@ -67,7 +67,7 @@ class PageAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(null, 'تم حذف الصفحة بنجاح.');
+        return $this->respondSuccess(null, 'حُذفت الصفحة.');
     }
 
     public function toggle(int $id): ResponseInterface

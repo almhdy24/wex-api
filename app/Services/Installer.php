@@ -35,13 +35,13 @@ class Installer
     {
         $adminEmail = strtolower(trim($adminEmail));
         if (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
-            throw new ValidationFailedException(['admin_email' => 'بريد المدير مطلوب ويجب أن يكون صحيحاً.']);
+            throw new ValidationFailedException(['admin_email' => 'بريد المسؤول مطلوب ويجب أن يكون صحيحًا.']);
         }
 
         // Take the lock first (exclusive create): two concurrent installs cannot both run.
         $fh = @fopen($this->lockPath(), 'x');
         if ($fh === false) {
-            throw new \App\Exceptions\ConflictException('تم التثبيت مسبقاً.');
+            throw new \App\Exceptions\ConflictException('تم التثبيت مسبقًا.');
         }
         fwrite($fh, gmdate('c') . "\n");
         fclose($fh);
@@ -67,7 +67,7 @@ class Installer
                 $users->update($existing->id, ['role' => Wex::ROLE_ADMIN, 'is_active' => 1]);
             } else {
                 $users->insert([
-                    'name'                => trim($adminName) !== '' ? trim($adminName) : 'مدير المتجر',
+                    'name'                => trim($adminName) !== '' ? trim($adminName) : 'مسؤول المتجر',
                     'email'               => $adminEmail,
                     'role'                => Wex::ROLE_ADMIN,
                     'email_verified_at'   => gmdate('Y-m-d H:i:s'),

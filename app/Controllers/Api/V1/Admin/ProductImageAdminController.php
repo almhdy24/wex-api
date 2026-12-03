@@ -51,7 +51,7 @@ class ProductImageAdminController extends BaseApiController
         $files = $this->request->getFiles();
 
         if (empty($files) || !isset($files['images'])) {
-            throw new ValidationFailedException(['images' => 'يرجى اختيار صورة واحدة على الأقل']);
+            throw new ValidationFailedException(['images' => 'اختر صورة واحدة على الأقل.']);
         }
 
         $uploadList = is_array($files['images']) ? $files['images'] : [$files['images']];
@@ -149,7 +149,7 @@ class ProductImageAdminController extends BaseApiController
             ->orderBy('sort_order', 'ASC')
             ->findAll();
 
-        return $this->respondSuccess($images, 'تم تحديث ترتيب الصور بنجاح');
+        return $this->respondSuccess($images, 'حُدّث ترتيب الصور.');
     }
 
     /**

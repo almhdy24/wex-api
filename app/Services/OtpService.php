@@ -65,7 +65,7 @@ class OtpService
                 ->where('created_at >=', gmdate('Y-m-d H:i:s', $now - 3600))
                 ->countAllResults();
             if ($issuedLastHour >= $this->maxCodesPerHour) {
-                throw new TooManyRequestsException(3600, 'تجاوزت الحد المسموح من طلبات رمز التحقق، يرجى المحاولة لاحقاً.');
+                throw new TooManyRequestsException(3600, 'تجاوزت الحد المسموح من طلبات رمز التحقق. حاول لاحقًا.');
             }
         }
 

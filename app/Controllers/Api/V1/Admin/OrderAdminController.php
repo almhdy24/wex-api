@@ -84,7 +84,7 @@ class OrderAdminController extends BaseApiController
         );
         $presented = AdminOrderPresenter::present($updated);
 
-        return $this->respondSuccess($presented, 'تم تحديث حالة الطلب بنجاح');
+        return $this->respondSuccess($presented, 'حُدّثت حالة الطلب.');
     }
 
     /** POST /api/v1/admin/orders/{order_number}/notes — staff-only note, hidden from the customer. */
@@ -117,7 +117,7 @@ class OrderAdminController extends BaseApiController
         $updated = $this->orderService->extendLock($orderNumber, $hours, (int) $user->id);
         $presented = AdminOrderPresenter::present($updated);
 
-        return $this->respondSuccess($presented, 'تم تمديد فترة تثبيت السعر بنجاح');
+        return $this->respondSuccess($presented, 'مُدّدت فترة تثبيت السعر.');
     }
 
     /**
@@ -132,7 +132,7 @@ class OrderAdminController extends BaseApiController
         $user    = $this->currentUser();
         $updated = $this->orderService->extendPriceLock($orderNumber, $hours === false ? 0 : (int) $hours, (int) $user->id);
 
-        return $this->respondSuccess(AdminOrderPresenter::present($updated), 'تم تمديد فترة تثبيت السعر بنجاح');
+        return $this->respondSuccess(AdminOrderPresenter::present($updated), 'مُدّدت فترة تثبيت السعر.');
     }
 
     /**

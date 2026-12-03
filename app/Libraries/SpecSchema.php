@@ -103,7 +103,7 @@ class SpecSchema
                     ['key' => 'gpu_kind', 'label' => 'بطاقة الرسوميات', 'input' => 'segmented', 'options' => self::opts(['integrated' => 'مدمج', 'dedicated' => 'مخصص']), 'required' => true, 'group' => 'gpu'],
                     ['key' => 'gpu_model', 'label' => 'موديل الكرت', 'input' => 'text', 'group' => 'gpu', 'placeholder' => 'مثال: GTX 1650', 'max' => 40,
                         'when' => ['field' => 'gpu_kind', 'in' => ['dedicated']]],
-                    ['key' => 'battery_hours', 'label' => 'البطارية (ساعات تقريباً)', 'input' => 'number', 'min' => 1, 'max' => 24, 'unit' => 'ساعة', 'group' => 'extra'],
+                    ['key' => 'battery_hours', 'label' => 'البطارية (ساعات تقريبًا)', 'input' => 'number', 'min' => 1, 'max' => 24, 'unit' => 'ساعة', 'group' => 'extra'],
                     ['key' => 'os', 'label' => 'نظام التشغيل', 'input' => 'select', 'options' => self::opts(['win11' => 'Windows 11', 'win10' => 'Windows 10', 'macos' => 'macOS', 'linux' => 'Linux', 'none' => 'بدون نظام']), 'group' => 'extra'],
                 ],
                 'display' => [
@@ -112,7 +112,7 @@ class SpecSchema
                     ['label' => 'التخزين', 'icon' => 'storage', 'value' => '{storage_gb} {storage_type}', 'chip' => '{storage_gb.short} {storage_type}', 'card' => 3],
                     ['label' => 'بطاقة الرسوميات', 'icon' => 'gpu', 'value' => '{gpu_kind} {gpu_model}'],
                     ['label' => 'الشاشة', 'icon' => 'screen', 'value' => '{screen_inch} {resolution}'],
-                    ['label' => 'البطارية', 'icon' => 'battery', 'value' => '{battery_hours.raw} ساعة تقريباً'],
+                    ['label' => 'البطارية', 'icon' => 'battery', 'value' => '{battery_hours.raw} ساعة تقريبًا'],
                     ['label' => 'نظام التشغيل', 'icon' => 'os', 'value' => '{os}'],
                     ['label' => 'الموديل', 'icon' => 'model', 'value' => '{model}'],
                 ],
@@ -121,7 +121,7 @@ class SpecSchema
                 'type'   => 'phone',
                 'label'  => 'هواتف',
                 'icon'   => 'phone',
-                'hint_images' => 'ننصح برفع 4 صور على الأقل: الشاشة، الخلف، الجانبين',
+                'hint_images' => 'يُفضّل رفع 4 صور على الأقل: الشاشة، الخلف، الجانبين',
                 'fields' => [
                     ['key' => 'model', 'label' => 'الموديل', 'input' => 'text', 'required' => true, 'group' => 'basic', 'placeholder' => 'مثال: Galaxy S21', 'max' => 80],
                     ['key' => 'storage_gb', 'label' => 'سعة التخزين', 'input' => 'segmented', 'options' => self::pairs([[32, '32 GB'], [64, '64 GB'], [128, '128 GB'], [256, '256 GB'], [512, '512 GB'], [1024, '1 TB']]), 'required' => true, 'group' => 'memory'],
@@ -152,7 +152,7 @@ class SpecSchema
                 'label'  => 'ملحقات',
                 'icon'   => 'accessory',
                 'subtypes' => self::opts(self::ACCESSORY_SUBTYPES),
-                'hint_images' => 'ننصح برفع 3 صور على الأقل: المنتج من الأمام، من الجانب، والعبوة',
+                'hint_images' => 'يُفضّل رفع 3 صور على الأقل: المنتج من الأمام، من الجانب، والعبوة',
                 'fields' => [
                     ['key' => 'model', 'label' => 'الموديل', 'input' => 'text', 'group' => 'basic', 'placeholder' => 'مثال: MX Master 3', 'max' => 80],
                     ['key' => 'compat', 'label' => 'التوافق', 'input' => 'multi', 'options' => self::opts(['laptop' => 'لابتوب', 'phone' => 'هاتف', 'tablet' => 'تابلت', 'desktop' => 'كمبيوتر مكتبي']), 'group' => 'extra'],
@@ -258,7 +258,7 @@ class SpecSchema
                     break;
                 case 'number':
                     if (!is_numeric($v) || (isset($f['min']) && $v < $f['min']) || (isset($f['max']) && $v > $f['max'])) {
-                        $errors[$key] = sprintf('أدخل رقماً بين %s و%s في حقل: %s', $f['min'] ?? 0, $f['max'] ?? '∞', $f['label']);
+                        $errors[$key] = sprintf('أدخل رقمًا بين %s و%s في حقل: %s', $f['min'] ?? 0, $f['max'] ?? '∞', $f['label']);
                     }
                     break;
                 case 'boolean':
@@ -268,7 +268,7 @@ class SpecSchema
                     break;
                 default:
                     if (!is_string($v) || mb_strlen($v) > ($f['max'] ?? 120)) {
-                        $errors[$key] = 'النص طويل جداً: ' . $f['label'];
+                        $errors[$key] = 'النص طويل جدًا: ' . $f['label'];
                     }
             }
         }
@@ -335,7 +335,7 @@ class SpecSchema
                 }
                 return $label;
             }, $part);
-            // A part with literal text but no resolved placeholder ("ساعة تقريباً" alone) is dropped.
+            // A part with literal text but no resolved placeholder ("ساعة تقريبًا" alone) is dropped.
             if ($resolved > 0) {
                 $out[] = trim(preg_replace('/\s+/u', ' ', $text));
             }

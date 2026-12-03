@@ -90,7 +90,7 @@ class PaymentAccountService
         }
 
         if (!empty($errors)) {
-            throw new ValidationFailedException('يرجى التحقق من صحة حقول حساب الدفع.', $errors);
+            throw new ValidationFailedException('تحقق من حقول حساب الدفع.', $errors);
         }
 
         $account = new PaymentAccount([
@@ -316,7 +316,7 @@ class PaymentAccountService
         $confirmed = $data['confirm'] ?? false;
         if ($confirmed !== true && $confirmed !== '1' && $confirmed !== 1 && $confirmed !== 'true') {
             throw new ValidationFailedException(
-                'يتطلب تعديل بيانات الدفع تأكيداً صريحاً نظراً لحساسية وأهمية الحسابات البنكية.',
+                'يتطلب تعديل بيانات الدفع تأكيدًا صريحًا نظرًا لحساسية وأهمية الحسابات البنكية.',
                 ['confirm' => 'مطلوب تأكيد صريح (confirm = true) لتطبيق التغيير.']
             );
         }

@@ -26,7 +26,7 @@ final class MaintenanceContractTest extends CIUnitTestCase
     protected $refresh     = false;
     protected $seed        = DatabaseSeeder::class;
 
-    private const MSG = 'الخادم في صيانة قصيرة. نعيد المحاولة تلقائيًا.';
+    private const MSG = 'الخادم في صيانة قصيرة. جارٍ إعادة المحاولة تلقائيًا.';
 
     protected function tearDown(): void
     {

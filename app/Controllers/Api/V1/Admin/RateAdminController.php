@@ -51,7 +51,7 @@ class RateAdminController extends BaseApiController
         $raw = $this->request->getJSON(true) ?? $this->request->getPost();
 
         if (!isset($raw['rate_sdg']) || !is_numeric($raw['rate_sdg'])) {
-            throw new ValidationFailedException('سعر الصرف مطلوب ويجب أن يكون رقماً صحيحاً.', [
+            throw new ValidationFailedException('سعر الصرف مطلوب ويجب أن يكون رقمًا صحيحًا.', [
                 'rate_sdg' => 'حقل سعر الصرف مطلوب.',
             ]);
         }
@@ -62,6 +62,6 @@ class RateAdminController extends BaseApiController
 
         $updated = $this->settingService->updateExchangeRate($rateSdg, $user?->id, $ip);
 
-        return $this->respondSuccess($updated, 'تم تحديث سعر الصرف بنجاح');
+        return $this->respondSuccess($updated, 'حُدّث سعر الصرف.');
     }
 }

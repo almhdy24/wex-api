@@ -20,7 +20,7 @@ class PaymentAccountAdminController extends BaseApiController
     {
         $user = $this->request->auth_user ?? null;
         if (!$user || $user->role !== 'admin') {
-            throw new ForbiddenException('إدارة حسابات الدفع متاحة للمدير فقط.');
+            throw new ForbiddenException('إدارة حسابات الدفع متاحة للمسؤول فقط.');
         }
     }
 
@@ -51,7 +51,7 @@ class PaymentAccountAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($account->toArray(), 'تمت إضافة حساب الدفع بنجاح.', 201);
+        return $this->respondSuccess($account->toArray(), 'أُضيف حساب الدفع.', 201);
     }
 
     public function update(int $id): ResponseInterface
@@ -67,7 +67,7 @@ class PaymentAccountAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($account->toArray(), 'تم تحديث بيانات حساب الدفع بنجاح.');
+        return $this->respondSuccess($account->toArray(), 'حُدّث حساب الدفع.');
     }
 
     public function delete(int $id): ResponseInterface
@@ -83,7 +83,7 @@ class PaymentAccountAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(null, 'تم حذف حساب الدفع بنجاح.');
+        return $this->respondSuccess(null, 'حُذف حساب الدفع.');
     }
 
     public function toggle(int $id): ResponseInterface
