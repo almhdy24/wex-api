@@ -38,7 +38,8 @@ final class PublicCacheHeadersTest extends CIUnitTestCase
         $etag = $r->response()->getHeaderLine('ETag');
         $this->assertNotSame('', $etag, "$path ETag");
         $cc = $r->response()->getHeaderLine('Cache-Control');
-        $this->assertStringContainsString('max-age=60', $cc);
+        // /promotions revalidates every time (max-age=0) so a saved banner is never stale; the rest keep 60 s
+        $this->assertStringContainsString($path === '/api/v1/promotions' ? 'max-age=0' : 'max-age=60', $cc);
         $this->assertStringContainsString('public', $cc);
         $r2 = $this->withHeaders(['If-None-Match' => $etag])->get($path);
         $r2->assertStatus(304);

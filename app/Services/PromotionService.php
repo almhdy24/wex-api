@@ -8,6 +8,7 @@ use App\Libraries\PromotionRules;
 use App\Models\CategoryModel;
 use App\Models\ProductModel;
 use App\Models\PromotionModel;
+use App\Models\SettingModel;
 use CodeIgniter\HTTP\Files\UploadedFile;
 
 class PromotionService
@@ -54,6 +55,7 @@ class PromotionService
                 'views'     => (int) $p['views'],
                 'clicks'    => (int) $p['clicks'],
                 'ctr'       => (int) $p['views'] > 0 ? round(100 * (int) $p['clicks'] / (int) $p['views'], 1) : 0,
+                'visibility' => PromotionRules::visibility($p, $now),
                 'created_at' => $p['created_at'],
                 'updated_at' => $p['updated_at'],
             ];
@@ -67,13 +69,14 @@ class PromotionService
     {
         $b = $this->model->where('is_active', 1);
         if ($placement !== null && $placement !== '') {
-            $b->where('placement', $placement);
+            $b->whereIn('placement', PromotionRules::placementSpellings($placement));
         }
         $rows = $b->orderBy('priority', 'DESC')->orderBy('id', 'DESC')->findAll(50);
         $now  = $this->now();
         $out  = [];
         foreach ($rows as $p) {
-            if (PromotionRules::isActive($p, $now) && PromotionRules::matchesPlatform($p, $platform)) {
+            // same rule as the admin "visibility" note: schedule (UTC), image layout needs an image, platform
+            if (PromotionRules::hiddenReason($p, $now, $platform) === null) {
                 $out[] = $this->present($p);
             }
             if (count($out) >= PromotionRules::MAX_ACTIVE_PER_PLACEMENT) {
@@ -82,6 +85,29 @@ class PromotionService
         }
 
         return $out;
+    }
+
+    /** Monotonic counter (settings key promotions_version) that changes on every banner write; 0 when never written. */
+    public static function version(): int
+    {
+        $row = (new SettingModel())->where('key', 'promotions_version')->first();
+
+        return $row ? max(0, (int) $row->value) : 0;
+    }
+
+    /** Bumps the version (strictly increasing). Called after every create/update/delete/toggle/duplicate/image change. */
+    public static function bumpVersion(): int
+    {
+        $next = self::version() + 1;
+        $m    = new SettingModel();
+        $now  = gmdate('Y-m-d H:i:s');
+        if ($m->where('key', 'promotions_version')->first()) {
+            $m->where('key', 'promotions_version')->set(['value' => (string) $next, 'updated_at' => $now])->update();
+        } else {
+            $m->insert(['key' => 'promotions_version', 'value' => (string) $next, 'updated_at' => $now]);
+        }
+
+        return $next;
     }
 
     public function recordEvent(int $id, string $type): void
@@ -122,7 +148,7 @@ class PromotionService
                 return ctype_digit($v) ? (bool) $m->find((int) $v) : (bool) $m->where('slug', $v)->first();
             },
             'activeCount'    => function (string $placement, ?int $ignore): int {
-                $b = (new PromotionModel())->where('placement', $placement)->where('is_active', 1);
+                $b = (new PromotionModel())->whereIn('placement', PromotionRules::placementSpellings($placement))->where('is_active', 1);
                 if ($ignore !== null) {
                     $b->where('id !=', $ignore);
                 }
@@ -139,7 +165,7 @@ class PromotionService
         $dt  = static fn ($v) => ($v === null || $v === '') ? null : gmdate('Y-m-d H:i:s', strtotime((string) $v));
 
         return [
-            'placement'      => (string) ($d['placement'] ?? ''),
+            'placement'      => PromotionRules::normalizePlacement((string) ($d['placement'] ?? '')),
             'title'          => trim((string) ($d['title'] ?? '')),
             'subtitle'       => $str($d['subtitle'] ?? null),
             'badge_text'     => $str($d['badge_text'] ?? null),
@@ -176,6 +202,7 @@ class PromotionService
             $row['media_id']   = (int) $asset['id'];
         }
         $id  = $this->model->insert($row);
+        self::bumpVersion();
 
         return $this->get((int) $id);
     }
@@ -204,6 +231,7 @@ class PromotionService
             $row['media_id'] = null; // detached from the library (the stored image_path stays until replaced)
         }
         $this->model->update($id, $row);
+        self::bumpVersion();
 
         return $this->get($id);
     }
@@ -233,7 +261,10 @@ class PromotionService
         $cur['created_at'] = $now;
         $cur['updated_at'] = $now;
 
-        return $this->get((int) $this->model->insert($cur));
+        $newId = (int) $this->model->insert($cur);
+        self::bumpVersion();
+
+        return $this->get($newId);
     }
 
     public function delete(int $id): void
@@ -242,6 +273,7 @@ class PromotionService
             throw new NotFoundException('العرض غير موجود');
         }
         $this->model->delete($id);
+        self::bumpVersion();
     }
 
     /** Stores the banner image (jpg/png/webp, <= 600KB, GD re-encode) and returns the updated promo. */
@@ -256,6 +288,7 @@ class PromotionService
         HostingBudgetService::assertCanStore();
         $stored = (new ImageService())->storePromoImage($file);
         $this->model->update($id, ['image_path' => $stored, 'media_id' => null, 'updated_at' => $this->now()]);
+        self::bumpVersion();
 
         return $this->get($id);
     }

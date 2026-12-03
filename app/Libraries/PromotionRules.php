@@ -8,7 +8,30 @@ namespace App\Libraries;
  */
 final class PromotionRules
 {
-    public const PLACEMENTS = ['home_strip', 'home_hero', 'store_inline', 'cart_promo', 'web_strip', 'web_hero', 'web_inline'];
+    /**
+     * Client-neutral banner slots. WHERE a banner shows is the placement; WHICH client shows it is `platform`
+     * (all|app|web). Both clients read the same slots: the app sends platform=app, the website platform=web.
+     */
+    public const PLACEMENTS = ['home_strip', 'home_hero', 'store_inline', 'cart_promo'];
+
+    /** Old client-specific names, still accepted on read and write; stored and served as the new name. */
+    public const LEGACY_PLACEMENTS = ['web_hero' => 'home_hero', 'web_strip' => 'home_strip', 'web_inline' => 'store_inline'];
+
+    public static function normalizePlacement(?string $p): string
+    {
+        $p = trim((string) $p);
+
+        return self::LEGACY_PLACEMENTS[$p] ?? $p;
+    }
+
+    /** Every stored spelling of a placement (new name first, then legacy aliases): for `WHERE placement IN (...)`. */
+    public static function placementSpellings(string $placement): array
+    {
+        $n = self::normalizePlacement($placement);
+
+        return array_merge([$n], array_keys(array_filter(self::LEGACY_PLACEMENTS, static fn ($v) => $v === $n)));
+    }
+
     public const ACTIONS    = ['product', 'category', 'filter', 'url', 'whatsapp', 'none'];
     public const LAYOUTS    = ['text', 'image', 'split'];
     public const THEMES     = ['ink', 'navy', 'sun', 'paper'];
@@ -43,6 +66,56 @@ final class PromotionRules
         }
 
         return true;
+    }
+
+    public const REASONS_AR = [
+        'inactive'       => 'متوقف',
+        'not_started'    => 'لم يبدأ بعد',
+        'expired'        => 'انتهى',
+        'wrong_platform' => 'مقصور على منصة أخرى',
+        'no_image'       => 'لا توجد صورة لقالب الصورة',
+    ];
+
+    /**
+     * Why the promo is NOT shown, or null when it is. All dates are UTC ('Y-m-d H:i:s', same as $now).
+     * $platform ('app'|'web'|null): null = no platform asked (admin view), so wrong_platform cannot occur.
+     * Order: inactive, not_started, expired, no_image, wrong_platform. Image layouts need image_path.
+     */
+    public static function hiddenReason(array $p, string $now, ?string $platform = null): ?string
+    {
+        if (empty($p['is_active'])) {
+            return 'inactive';
+        }
+        if (!empty($p['starts_at']) && $now < $p['starts_at']) {
+            return 'not_started';
+        }
+        if (!empty($p['ends_at']) && $now >= $p['ends_at']) {
+            return 'expired';
+        }
+        if (in_array($p['layout'] ?? 'text', ['image', 'split'], true) && empty($p['image_path'])) {
+            return 'no_image';
+        }
+        if (!self::matchesPlatform($p, $platform)) {
+            return 'wrong_platform';
+        }
+
+        return null;
+    }
+
+    /** Admin explanation of where/whether a banner shows (no platform asked: only the platform limit is noted). */
+    public static function visibility(array $p, string $now): array
+    {
+        $target = in_array($p['platform'] ?? 'all', ['app', 'web'], true) ? $p['platform'] : 'all';
+        $reason = self::hiddenReason($p, $now, null);
+
+        return [
+            'visible'   => $reason === null,
+            'reason'    => $reason,
+            'reason_ar' => $reason === null ? null : self::REASONS_AR[$reason],
+            'platforms' => $target,
+            'shown_in'  => $target === 'all' ? ['app', 'web'] : [$target],
+            'label_ar'  => ['all' => 'يظهر في: التطبيق والموقع', 'app' => 'يظهر في: التطبيق فقط', 'web' => 'يظهر في: الموقع فقط'][$target],
+        ];
     }
 
     /** Admin status label: مجدول / نشط / منتهي / متوقف. */
@@ -106,7 +179,7 @@ final class PromotionRules
             $e[$f] ??= $msg;
         }
 
-        $placement = (string) ($d['placement'] ?? '');
+        $placement = self::normalizePlacement((string) ($d['placement'] ?? ''));
         if (!in_array($placement, self::PLACEMENTS, true)) {
             $e['placement'] = 'اختر مكان ظهور العرض';
         }

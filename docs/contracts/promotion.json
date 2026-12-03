@@ -31,10 +31,7 @@
             "home_strip",
             "home_hero",
             "store_inline",
-            "cart_promo",
-            "web_strip",
-            "web_hero",
-            "web_inline"
+            "cart_promo"
           ]
         },
         "title": {

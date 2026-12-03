@@ -96,7 +96,7 @@ final class ContractSchemaTest extends CIUnitTestCase
         $this->assertSame(PromotionRules::ACTIONS, $item['action_type']['enum']);
         $this->assertSame(PromotionRules::LAYOUTS, $item['layout']['enum']);
         $this->assertSame(PromotionRules::THEMES, $item['theme']['enum']);
-        foreach (['', '?placement=home_hero&platform=app', '?placement=web_strip&platform=web'] as $q) {
+        foreach (['', '?placement=home_hero&platform=app', '?placement=home_strip&platform=web', '?placement=web_strip&platform=web'] as $q) {
             $this->assertValid(new JsonSchemaLite($s), $this->data('GET', '/api/v1/promotions' . $q), 'GET /promotions' . $q);
         }
     }

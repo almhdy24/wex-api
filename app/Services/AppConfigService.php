@@ -60,6 +60,7 @@ class AppConfigService
             'feature_flags'         => $this->flags($map['feature_flags'] ?? null),
             'store_url'             => $this->storeUrl($map['store_url'] ?? null),
             'policy_urls'           => $this->policyUrls($map),
+            'promotions_version'    => max(0, (int) ($map['promotions_version'] ?? 0)),
         ];
     }
 
