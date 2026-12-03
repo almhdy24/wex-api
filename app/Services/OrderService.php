@@ -356,7 +356,7 @@ class OrderService
                 'actor_user_id' => $userId,
                 'event_type'    => \App\Libraries\OrderEventTypes::STORED_ORDER_CREATED,
                 'meta'          => json_encode($eventMeta),
-                'note'          => 'تم إنشاء الطلب وتثبيت السعر لمدة ' . \App\Libraries\ArabicDuration::hours($lockHours),
+                'note'          => 'أُنشئ الطلب وثُبّت السعر لمدة ' . \App\Libraries\ArabicDuration::hours($lockHours),
                 'created_at'    => gmdate('Y-m-d H:i:s', $nowTime),
             ]));
 
@@ -621,7 +621,7 @@ class OrderService
                 'from_status'   => Wex::ORDER_STATUS_PENDING_PAYMENT,
                 'to_status'     => Wex::ORDER_STATUS_CANCELLED,
                 'actor_user_id' => $userId,
-                'note'          => 'تم إلغاء الطلب بناءً على رغبة العميل: ' . $cancelReason,
+                'note'          => 'أُلغي الطلب بطلب من العميل: ' . $cancelReason,
                 'created_at'    => $nowStr,
             ]));
 
@@ -1277,7 +1277,7 @@ class OrderService
             }
 
             // Timeline event
-            $eventNote = $note ?? ('تم تغيير حالة الطلب إلى: ' . OrderStateMachine::getStatusLabel($newStatus));
+            $eventNote = $note ?? ('صارت حالة الطلب: ' . OrderStateMachine::getStatusLabel($newStatus));
             $eventMeta = [
                 'from_status' => $fromStatus,
                 'to_status'   => $newStatus,
@@ -1449,7 +1449,7 @@ class OrderService
             'actor_user_id' => $actorUserId,
             'event_type'    => \App\Libraries\OrderEventTypes::STORED_LOCK_EXTENDED,
             'meta'          => json_encode($eventMeta),
-            'note'          => 'تم تمديد تثبيت السعر لمدة ' . \App\Libraries\ArabicDuration::hours($extraHours),
+            'note'          => 'مُدّد تثبيت السعر لمدة ' . \App\Libraries\ArabicDuration::hours($extraHours),
             'created_at'    => gmdate('Y-m-d H:i:s'),
         ]));
 

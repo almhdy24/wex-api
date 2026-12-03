@@ -119,7 +119,7 @@ class OrderStateMachine
             Wex::ORDER_STATUS_PAYMENT_REVIEW   => 'قيد المراجعة',
             Wex::ORDER_STATUS_CONFIRMED        => 'تم التأكيد',
             Wex::ORDER_STATUS_READY_FOR_PICKUP => 'جاهز للاستلام',
-            Wex::ORDER_STATUS_OUT_FOR_DELIVERY => 'خرج للتوصيل',
+            Wex::ORDER_STATUS_OUT_FOR_DELIVERY => 'قيد التوصيل',
             Wex::ORDER_STATUS_COMPLETED        => 'تم التسليم',
             Wex::ORDER_STATUS_CANCELLED        => 'ملغي',
             Wex::ORDER_STATUS_EXPIRED          => 'منتهي الصلاحية',

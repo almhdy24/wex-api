@@ -478,7 +478,7 @@ class PaymentProofService
                     // Restore reserved stock
                     $this->orderService->restoreStock((int) $order->id);
 
-                    $eventNote = 'تم رفض إشعار التحويل البنكي، ونظرًا لانتهاء فترة تثبيت السعر فقد تم إلغاء الطلب وإعادة المنتجات إلى المخزون.';
+                    $eventNote = 'رُفض إشعار التحويل البنكي، ولانتهاء فترة تثبيت السعر أُلغي الطلب وأُعيدت المنتجات إلى المخزون.';
                     if ($reviewNote) {
                         $eventNote .= ' سبب الرفض: ' . $reviewNote;
                     }

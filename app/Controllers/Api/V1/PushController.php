@@ -100,7 +100,7 @@ class PushController extends BaseApiController
             'provider'     => $saved->provider,
             'device_label' => $saved->device_label,
             'is_active'    => $saved->is_active,
-        ], 'تم تفعيل الإشعارات لهذا الجهاز', ResponseInterface::HTTP_CREATED);
+        ], 'فُعّلت الإشعارات لهذا الجهاز', ResponseInterface::HTTP_CREATED);
     }
 
     /**
@@ -123,7 +123,7 @@ class PushController extends BaseApiController
 
         $deleted = $this->pushService->unregisterSubscription($endpointOrToken, (int) $user->id);
 
-        return $this->respondSuccess(['deleted' => $deleted], 'تم إلغاء الاشتراك من هذا الجهاز');
+        return $this->respondSuccess(['deleted' => $deleted], 'أُلغي الاشتراك من هذا الجهاز');
     }
 
     /**
@@ -157,7 +157,7 @@ class PushController extends BaseApiController
         $user = $this->currentUser();
         $body = $this->getJsonBody();
         $updated = $this->pushService->updatePreferences((int) $user->id, $body);
-        return $this->respondSuccess($updated, 'تم حفظ تفضيلات الإشعارات');
+        return $this->respondSuccess($updated, 'حُفظت تفضيلات الإشعارات');
     }
 
     /**
@@ -175,6 +175,6 @@ class PushController extends BaseApiController
             'tag'   => 'wex-test-' . time(),
         ]);
 
-        return $this->respondSuccess(['notification_id' => $notifId], 'تم إرسال الإشعار التجريبي');
+        return $this->respondSuccess(['notification_id' => $notifId], 'أُرسل الإشعار التجريبي');
     }
 }

@@ -85,7 +85,7 @@ class PaymentProofController extends BaseApiController
             );
         }
 
-        $res = $this->respondSuccess($result, 'تم استلام إشعار التحويل، وهو الآن قيد المراجعة', ResponseInterface::HTTP_CREATED);
+        $res = $this->respondSuccess($result, 'وصل إشعار التحويل، وهو الآن قيد المراجعة', ResponseInterface::HTTP_CREATED);
 
         return $replayed ? $res->setHeader('Idempotent-Replayed', 'true') : $res;
     }

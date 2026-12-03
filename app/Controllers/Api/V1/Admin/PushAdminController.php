@@ -95,7 +95,7 @@ class PushAdminController extends BaseApiController
 
         return $this->respondSuccess([
             'push_enabled' => $this->pushService->isGlobalEnabled(),
-        ], 'تم تحديث إعدادات الإشعارات');
+        ], 'حُفظت إعدادات الإشعارات');
     }
 
     /**
@@ -111,7 +111,7 @@ class PushAdminController extends BaseApiController
         $path = WRITEPATH . 'logs/fake_push.jsonl';
         if ($this->request->getMethod() === 'DELETE') {
             @unlink($path);
-            return $this->respondSuccess(['cleared' => true], 'تم مسح السجل التجريبي');
+            return $this->respondSuccess(['cleared' => true], 'مُسح السجل التجريبي');
         }
 
         $items = [];

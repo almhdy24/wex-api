@@ -79,7 +79,7 @@ class PageAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($page->toArray(), 'تم تغيير حالة تفعيل الصفحة.');
+        return $this->respondSuccess($page->toArray(), 'تغيّرت حالة تفعيل الصفحة.');
     }
 
     /** GET /admin/pages/{id}/revisions (admin only): the last 10 previous versions, newest first. */

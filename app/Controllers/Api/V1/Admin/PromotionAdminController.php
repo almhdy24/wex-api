@@ -33,29 +33,29 @@ class PromotionAdminController extends BaseApiController
 
     public function create(): ResponseInterface
     {
-        return $this->respondSuccess($this->service->create($this->body()), 'تم إنشاء العرض', 201);
+        return $this->respondSuccess($this->service->create($this->body()), 'أُنشئ العرض', 201);
     }
 
     public function update(int $id): ResponseInterface
     {
-        return $this->respondSuccess($this->service->update($id, $this->body()), 'تم تحديث العرض');
+        return $this->respondSuccess($this->service->update($id, $this->body()), 'حُدّث العرض');
     }
 
     public function toggle(int $id): ResponseInterface
     {
-        return $this->respondSuccess($this->service->toggle($id), 'تم تغيير حالة العرض');
+        return $this->respondSuccess($this->service->toggle($id), 'تغيّرت حالة العرض');
     }
 
     public function duplicate(int $id): ResponseInterface
     {
-        return $this->respondSuccess($this->service->duplicate($id), 'تم نسخ العرض، وهو متوقف حتى تفعّله', 201);
+        return $this->respondSuccess($this->service->duplicate($id), 'نُسخ العرض، وهو متوقف حتى تفعّله', 201);
     }
 
     public function delete(int $id): ResponseInterface
     {
         $this->service->delete($id);
 
-        return $this->respondSuccess(null, 'تم حذف العرض');
+        return $this->respondSuccess(null, 'حُذف العرض');
     }
 
     /** POST /admin/promotions/{id}/image (multipart: image) */
@@ -66,6 +66,6 @@ class PromotionAdminController extends BaseApiController
             throw new ValidationFailedException(['image' => 'اختر صورة بصيغة jpg أو png أو webp']);
         }
 
-        return $this->respondSuccess($this->service->setImage($id, $file), 'تم رفع الصورة');
+        return $this->respondSuccess($this->service->setImage($id, $file), 'رُفعت الصورة');
     }
 }

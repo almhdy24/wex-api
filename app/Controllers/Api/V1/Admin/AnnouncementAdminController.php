@@ -78,6 +78,6 @@ class AnnouncementAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($item->toArray(), 'تم تغيير حالة تفعيل الإعلان.');
+        return $this->respondSuccess($item->toArray(), 'تغيّرت حالة تفعيل الإعلان.');
     }
 }

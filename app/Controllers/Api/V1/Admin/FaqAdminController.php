@@ -78,7 +78,7 @@ class FaqAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($faq->toArray(), 'تم تغيير حالة تفعيل السؤال الشائع.');
+        return $this->respondSuccess($faq->toArray(), 'تغيّرت حالة تفعيل السؤال الشائع.');
     }
 
     public function reorder(): ResponseInterface
@@ -97,6 +97,6 @@ class FaqAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(null, 'تم تحديث ترتيب الأسئلة الشائعة.');
+        return $this->respondSuccess(null, 'حُفظ ترتيب الأسئلة الشائعة.');
     }
 }

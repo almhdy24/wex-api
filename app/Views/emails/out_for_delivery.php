@@ -1,7 +1,7 @@
 <?= $this->extend('emails/layout') ?>
 
 <?= $this->section('content') ?>
-<h2 style="color: #17356F; margin-top: 0; font-size: 18px;">طلبك خرج للتوصيل</h2>
+<h2 style="color: #17356F; margin-top: 0; font-size: 18px;">طلبك قيد التوصيل</h2>
 <p>مرحبًا <?= esc($user_name ?? 'عزيزي العميل') ?>،</p>
 <p>طلبك رقم <strong><?= esc($order_number) ?></strong> في طريقه إليك الآن مع مندوب التوصيل.</p>
 

@@ -44,7 +44,7 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     </form>
 
   <?php elseif ($step === 'locked'): ?>
-    <div class="warn">تم تثبيت المتجر مسبقًا. احذف السطر <code>INSTALL_TOKEN</code> من ملف <code>.env</code> الآن ليتوقف هذا الرابط نهائياً.</div>
+    <div class="warn">المتجر مثبّت مسبقًا. احذف السطر <code>INSTALL_TOKEN</code> من ملف <code>.env</code> الآن ليتوقف هذا الرابط نهائياً.</div>
 
   <?php elseif ($step === 'done'): ?>
     <div class="card">
@@ -82,7 +82,7 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
       </table>
       <?php if (!empty($secrets_result)): ?>
         <?php if ($secrets_result['written']): ?>
-          <p class="ok">تم توليد المفاتيح الناقصة وحفظها في ملف .env.</p>
+          <p class="ok">وُلّدت المفاتيح الناقصة وحُفظت في ملف .env.</p>
         <?php else: ?>
           <div class="warn">تعذّرت الكتابة في ملف .env. انسخ هذه القيم إليه الآن (لن تظهر مرة أخرى):
             <?php foreach ($secrets_result['values'] as $k => $v): ?><div><code><?= $e($k) ?> = <?= $e($v) ?></code></div><?php endforeach; ?>

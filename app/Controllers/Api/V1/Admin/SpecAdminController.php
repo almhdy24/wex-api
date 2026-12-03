@@ -51,21 +51,21 @@ class SpecAdminController extends BaseApiController
     {
         $t = $this->catalog->createType(ProductTypeRequest::validated($this->getJsonBody()));
         $this->audit('product_type_created', 'product_type', (int) $t['id'], ['after' => $t]);
-        return $this->respondCreated($t, 'تم إنشاء النوع');
+        return $this->respondCreated($t, 'أُنشئ النوع');
     }
 
     public function updateType(int $id): ResponseInterface
     {
         $t = $this->catalog->updateType($id, ProductTypeRequest::validated($this->getJsonBody(), true));
         $this->audit('product_type_updated', 'product_type', $id, ['after' => $t]);
-        return $this->respondSuccess($t, 'تم تحديث النوع');
+        return $this->respondSuccess($t, 'حُدّث النوع');
     }
 
     public function deleteType(int $id): ResponseInterface
     {
         $this->catalog->deleteType($id);
         $this->audit('product_type_deleted', 'product_type', $id);
-        return $this->respondSuccess(null, 'تم حذف النوع');
+        return $this->respondSuccess(null, 'حُذف النوع');
     }
 
     public function reorderTypes(): ResponseInterface
@@ -73,7 +73,7 @@ class SpecAdminController extends BaseApiController
         $ids = ReorderRequest::validated($this->getJsonBody())['ids'];
         $r = $this->catalog->reorderTypes($ids);
         $this->audit('product_types_reordered', 'product_type', $ids[0], ['ids' => $ids]);
-        return $this->respondSuccess($r, 'تم حفظ الترتيب');
+        return $this->respondSuccess($r, 'حُفظ الترتيب');
     }
 
     public function hideType(int $id): ResponseInterface
@@ -81,7 +81,7 @@ class SpecAdminController extends BaseApiController
         $h = HideRequest::validated($this->getJsonBody())['hidden'];
         $t = $this->catalog->hideType($id, (bool) $h);
         $this->audit('product_type_hidden', 'product_type', $id, ['hidden' => (bool) $h]);
-        return $this->respondSuccess($t, $h ? 'تم إخفاء النوع' : 'تم إظهار النوع');
+        return $this->respondSuccess($t, $h ? 'أُخفي النوع' : 'أُظهر النوع');
     }
 
     // ---- fields
@@ -96,21 +96,21 @@ class SpecAdminController extends BaseApiController
     {
         $f = $this->catalog->createField(SpecFieldRequest::validated($this->getJsonBody()));
         $this->audit('spec_field_created', 'spec_field', (int) $f['id'], ['after' => $f]);
-        return $this->respondCreated($f, 'تم إنشاء الحقل');
+        return $this->respondCreated($f, 'أُنشئ الحقل');
     }
 
     public function updateField(int $id): ResponseInterface
     {
         $f = $this->catalog->updateField($id, SpecFieldRequest::validated($this->getJsonBody(), true));
         $this->audit('spec_field_updated', 'spec_field', $id, ['after' => $f]);
-        return $this->respondSuccess($f, 'تم تحديث الحقل');
+        return $this->respondSuccess($f, 'حُدّث الحقل');
     }
 
     public function deleteField(int $id): ResponseInterface
     {
         $this->catalog->deleteField($id);
         $this->audit('spec_field_deleted', 'spec_field', $id);
-        return $this->respondSuccess(null, 'تم حذف الحقل');
+        return $this->respondSuccess(null, 'حُذف الحقل');
     }
 
     public function reorderFields(): ResponseInterface
@@ -118,7 +118,7 @@ class SpecAdminController extends BaseApiController
         $ids = ReorderRequest::validated($this->getJsonBody())['ids'];
         $r = $this->catalog->reorderFields($ids);
         $this->audit('spec_fields_reordered', 'spec_field', $ids[0], ['ids' => $ids]);
-        return $this->respondSuccess($r, 'تم حفظ الترتيب');
+        return $this->respondSuccess($r, 'حُفظ الترتيب');
     }
 
     public function hideField(int $id): ResponseInterface
@@ -126,7 +126,7 @@ class SpecAdminController extends BaseApiController
         $h = HideRequest::validated($this->getJsonBody())['hidden'];
         $f = $this->catalog->hideField($id, (bool) $h);
         $this->audit('spec_field_hidden', 'spec_field', $id, ['hidden' => (bool) $h]);
-        return $this->respondSuccess($f, $h ? 'تم إخفاء الحقل' : 'تم إظهار الحقل');
+        return $this->respondSuccess($f, $h ? 'أُخفي الحقل' : 'أُظهر الحقل');
     }
 
     // ---- options
@@ -152,14 +152,14 @@ class SpecAdminController extends BaseApiController
         $ids = ReorderRequest::validated($this->getJsonBody())['ids'];
         $r = $this->optionSvc->reorder($fieldId, $ids);
         $this->audit('spec_options_reordered', 'spec_field', $fieldId, ['ids' => $ids]);
-        return $this->respondSuccess($r, 'تم حفظ الترتيب');
+        return $this->respondSuccess($r, 'حُفظ الترتيب');
     }
 
     public function updateOption(int $id): ResponseInterface
     {
         $o = $this->optionSvc->update($id, SpecOptionRequest::validated($this->getJsonBody(), true));
         $this->audit('spec_option_updated', 'spec_option', $id, ['after' => $o]);
-        return $this->respondSuccess($o, 'تم تحديث الخيار');
+        return $this->respondSuccess($o, 'حُدّث الخيار');
     }
 
     public function hideOption(int $id): ResponseInterface
@@ -167,13 +167,13 @@ class SpecAdminController extends BaseApiController
         $h = HideRequest::validated($this->getJsonBody())['hidden'];
         $o = $this->optionSvc->hide($id, (bool) $h);
         $this->audit('spec_option_hidden', 'spec_option', $id, ['hidden' => (bool) $h]);
-        return $this->respondSuccess($o, $h ? 'تم إخفاء الخيار' : 'تم إظهار الخيار');
+        return $this->respondSuccess($o, $h ? 'أُخفي الخيار' : 'أُظهر الخيار');
     }
 
     public function deleteOption(int $id): ResponseInterface
     {
         $this->optionSvc->delete($id);
         $this->audit('spec_option_deleted', 'spec_option', $id);
-        return $this->respondSuccess(null, 'تم حذف الخيار');
+        return $this->respondSuccess(null, 'حُذف الخيار');
     }
 }

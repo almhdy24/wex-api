@@ -119,8 +119,8 @@ class PushTemplates
                 'body'  => "طلبك رقم {$orderNumber} جاهز للاستلام من المحل.",
             ],
             'order_out_delivery' => [
-                'title' => 'طلبك خرج للتوصيل',
-                'body'  => "طلبك رقم {$orderNumber} خرج للتوصيل.",
+                'title' => 'طلبك قيد التوصيل',
+                'body'  => "طلبك رقم {$orderNumber} قيد التوصيل.",
             ],
             'order_completed' => [
                 'title' => 'سُلّم طلبك',

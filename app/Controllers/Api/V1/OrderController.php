@@ -115,7 +115,7 @@ class OrderController extends BaseApiController
         $replayed  = !empty($newOrder['idempotent_replayed']);
         $presented = CustomerOrderPresenter::present($newOrder);
 
-        $res = $this->respondSuccess($presented, 'تم إنشاء طلب جديد من الطلب السابق', ResponseInterface::HTTP_CREATED);
+        $res = $this->respondSuccess($presented, 'أُنشئ طلب جديد من الطلب السابق', ResponseInterface::HTTP_CREATED);
 
         return $replayed ? $res->setHeader('Idempotent-Replayed', 'true') : $res;
     }

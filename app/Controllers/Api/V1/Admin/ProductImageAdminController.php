@@ -195,7 +195,7 @@ class ProductImageAdminController extends BaseApiController
 
         $updated = $this->imageModel->find($imageId);
 
-        return $this->respondSuccess($updated, 'تم تحديث بيانات الصورة');
+        return $this->respondSuccess($updated, 'حُدّثت بيانات الصورة');
     }
 
     /**

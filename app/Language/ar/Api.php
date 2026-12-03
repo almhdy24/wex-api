@@ -55,7 +55,7 @@ return [
     'brand_deleted'            => 'حُذفت الماركة.',
 
     // Orders & Price Lock
-    'order_created'            => 'تم إنشاء الطلب. حوّل المبلغ ثم ارفع إشعار التحويل.',
+    'order_created'            => 'أُنشئ الطلب. حوّل المبلغ ثم ارفع إشعار التحويل.',
     'order_not_found'          => 'الطلب غير موجود.',
     'stock_insufficient'       => 'لا يوجد مخزون كافٍ لهذا الجهاز.',
     'order_cancelled'          => 'أُلغي الطلب.',

@@ -36,7 +36,7 @@ class RecentPurchasesAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(['ticker_hidden' => $hidden], 'تم تحديث حالة ظهور الطلب في الشريط.');
+        return $this->respondSuccess(['ticker_hidden' => $hidden], 'تغيّرت حالة ظهور الطلب في الشريط.');
     }
 
     /**
@@ -61,6 +61,6 @@ class RecentPurchasesAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(['recent_purchases_enabled' => $enabled, 'ticker_enabled' => $enabled], 'تم تحديث إعدادات شريط المشتريات.');
+        return $this->respondSuccess(['recent_purchases_enabled' => $enabled, 'ticker_enabled' => $enabled], 'حُفظت إعدادات شريط المشتريات.');
     }
 }

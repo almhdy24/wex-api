@@ -132,7 +132,7 @@ class ProductAdminController extends BaseApiController
         $product = $this->productService->restoreProduct($id);
         $this->audit('product_restored', $id, []);
 
-        return $this->respondSuccess(AdminProductPresenter::present($product), 'تم استرجاع المنتج');
+        return $this->respondSuccess(AdminProductPresenter::present($product), 'أُعيد المنتج');
     }
 
     /**

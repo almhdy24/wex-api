@@ -35,7 +35,7 @@ class InternalController extends BaseApiController
 
         $result = (new CronRunner())->run();
 
-        return $this->respondSuccess($result, $result['status'] === 'busy' ? 'تنفيذ سابق ما زال قيد التشغيل.' : 'تم تنفيذ المهام المجدولة.', $result['status'] === 'busy' ? 409 : 200);
+        return $this->respondSuccess($result, $result['status'] === 'busy' ? 'تنفيذ سابق ما زال قيد التشغيل.' : 'نُفّذت المهام المجدولة.', $result['status'] === 'busy' ? 409 : 200);
     }
 
     /**
@@ -53,7 +53,7 @@ class InternalController extends BaseApiController
             return $this->respondError('رمز التثبيت غير صحيح.', 403);
         }
         if ($installer->isLocked()) {
-            return $this->respondError('تم التثبيت مسبقًا. احذف INSTALL_TOKEN من ملف .env.', 410);
+            return $this->respondError('المتجر مثبّت مسبقًا. احذف INSTALL_TOKEN من ملف .env.', 410);
         }
 
         $body = $this->getJsonBody();
@@ -92,6 +92,6 @@ class InternalController extends BaseApiController
         $faq = (new \App\Services\FaqPageConverter())->run();
         log_message('notice', 'Upgrade: faq migration: ' . ($faq['status'] ?? ''));
 
-        return $this->respondSuccess(['migrated' => true, 'known_migrations' => $before, 'pages' => $pages], 'تم تحديث قاعدة البيانات.');
+        return $this->respondSuccess(['migrated' => true, 'known_migrations' => $before, 'pages' => $pages], 'حُدّثت قاعدة البيانات.');
     }
 }

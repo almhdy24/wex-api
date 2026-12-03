@@ -41,7 +41,7 @@ class Installer
         // Take the lock first (exclusive create): two concurrent installs cannot both run.
         $fh = @fopen($this->lockPath(), 'x');
         if ($fh === false) {
-            throw new \App\Exceptions\ConflictException('تم التثبيت مسبقًا.');
+            throw new \App\Exceptions\ConflictException('المتجر مثبّت مسبقًا.');
         }
         fwrite($fh, gmdate('c') . "\n");
         fclose($fh);

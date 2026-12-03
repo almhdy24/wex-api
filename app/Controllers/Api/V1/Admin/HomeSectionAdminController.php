@@ -78,7 +78,7 @@ class HomeSectionAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($section->toArray(), 'تم تغيير حالة تفعيل قسم الصفحة الرئيسية.');
+        return $this->respondSuccess($section->toArray(), 'تغيّرت حالة تفعيل قسم الصفحة الرئيسية.');
     }
 
     public function reorder(): ResponseInterface
@@ -97,6 +97,6 @@ class HomeSectionAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(null, 'تم تحديث ترتيب أقسام الصفحة الرئيسية.');
+        return $this->respondSuccess(null, 'حُفظ ترتيب أقسام الصفحة الرئيسية.');
     }
 }

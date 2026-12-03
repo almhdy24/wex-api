@@ -74,7 +74,7 @@ class NotificationController extends BaseApiController
             'id'      => $notification->id,
             'is_read' => true,
             'read_at' => $notification->read_at ? gmdate('Y-m-d\TH:i:s\Z', strtotime($notification->read_at)) : null,
-        ], 'تم تحديد الإشعار كمقروء');
+        ], 'صار الإشعار مقروءًا');
     }
 
     /**
@@ -87,7 +87,7 @@ class NotificationController extends BaseApiController
         $user = $this->currentUser();
         $updatedCount = $this->notificationService->markAllAsRead((int) $user->id);
 
-        return $this->respondSuccess(['marked_read' => $updatedCount], 'تم تحديد جميع الإشعارات كمقروءة');
+        return $this->respondSuccess(['marked_read' => $updatedCount], 'صارت جميع الإشعارات مقروءة');
     }
 
     /** DELETE /api/v1/notifications/{id} */
@@ -95,7 +95,7 @@ class NotificationController extends BaseApiController
     {
         $this->notificationService->deleteNotification($id, (int) $this->currentUser()->id);
 
-        return $this->respondSuccess(null, 'تم حذف الإشعار');
+        return $this->respondSuccess(null, 'حُذف الإشعار');
     }
 
     /** GET /api/v1/notifications/prefs — order_updates | price_lock | promos */
@@ -124,7 +124,7 @@ class NotificationController extends BaseApiController
         }
         $push->updatePreferences($uid, $in);
 
-        return $this->respondSuccess($this->centerPrefs($uid), 'تم حفظ الإعدادات');
+        return $this->respondSuccess($this->centerPrefs($uid), 'حُفظت الإعدادات');
     }
 
     private function centerPrefs(int $uid): array

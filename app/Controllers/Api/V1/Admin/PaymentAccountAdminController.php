@@ -99,7 +99,7 @@ class PaymentAccountAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess($account->toArray(), 'تم تغيير حالة تفعيل حساب الدفع.');
+        return $this->respondSuccess($account->toArray(), 'تغيّرت حالة تفعيل حساب الدفع.');
     }
 
     public function reorder(): ResponseInterface
@@ -120,6 +120,6 @@ class PaymentAccountAdminController extends BaseApiController
             ip: $this->request->getIPAddress()
         );
 
-        return $this->respondSuccess(null, 'تم تحديث ترتيب حسابات الدفع.');
+        return $this->respondSuccess(null, 'حُفظ ترتيب حسابات الدفع.');
     }
 }

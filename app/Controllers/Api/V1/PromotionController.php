@@ -35,6 +35,6 @@ class PromotionController extends BaseApiController
         $body = $this->request->getJSON(true) ?? [];
         $this->service->recordEvent($id, (string) ($body['type'] ?? ''));
 
-        return $this->respondSuccess(null, 'تم التسجيل');
+        return $this->respondSuccess(null, 'سُجّل الحدث');
     }
 }
