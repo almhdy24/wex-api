@@ -212,7 +212,7 @@ jobs:
           U=https://127.0.0.1/api/install
           curl -sk -o /dev/null -w '%{http_code}\n' $U | tee /tmp/c; test "$(cat /tmp/c)" = 200
           curl -sfk -X POST --data-urlencode "install_token=$INSTALL_TOKEN" -d action=secrets $U -o /tmp/secrets.html
-          grep -q 'تم توليد المفاتيح الناقصة' /tmp/secrets.html
+          grep -q 'وُلّدت المفاتيح الناقصة' /tmp/secrets.html
           grep -qE '^JWT_SECRET = [0-9a-f]{64}$' /tmp/site/$CORE/.env
           grep -qE '^encryption.key = hex2bin:[0-9a-f]{64}$' /tmp/site/$CORE/.env
           grep -qE '^VAPID_PRIVATE_KEY = .{20,}$' /tmp/site/$CORE/.env
@@ -222,7 +222,7 @@ jobs:
           curl -sfk -X POST --data-urlencode "install_token=$INSTALL_TOKEN" -d action=install \
             --data-urlencode 'admin_email=owner@smoke.test' --data-urlencode 'admin_name=صاحب المتجر' -d sample_content=1 \
             $U -o /tmp/done.html
-          grep -q 'تم التثبيت بنجاح' /tmp/done.html
+          grep -q 'اكتمل التثبيت' /tmp/done.html
           docker exec wex php -r '$d=new mysqli("127.0.0.1","wex","wexpass","wex"); $d->query("UPDATE products SET stock_quantity=50");'
           # The zip ships no photos (by design) and sample content only references paths:
           # stand in a plain JPEG for each, as the owner's uploads would be.
