@@ -1,0 +1,872 @@
+{
+    "data": [
+        {
+            "type": "laptop",
+            "label": "حواسيب",
+            "icon": "laptop",
+            "hint_images": "يُنصح برفع 5 صور على الأقل: الواجهة، لوحة المفاتيح، الجانبان، الشاشة وهي مضاءة",
+            "fields": [
+                {
+                    "key": "model",
+                    "label": "الموديل",
+                    "input": "text",
+                    "required": true,
+                    "group": "basic",
+                    "placeholder": "مثال: ProBook 440 G7",
+                    "max": 80
+                },
+                {
+                    "key": "cpu_family",
+                    "label": "المعالج",
+                    "input": "select",
+                    "options": [
+                        {
+                            "value": "i3",
+                            "label": "Core i3"
+                        },
+                        {
+                            "value": "i5",
+                            "label": "Core i5"
+                        },
+                        {
+                            "value": "i7",
+                            "label": "Core i7"
+                        },
+                        {
+                            "value": "i9",
+                            "label": "Core i9"
+                        },
+                        {
+                            "value": "ryzen3",
+                            "label": "Ryzen 3"
+                        },
+                        {
+                            "value": "ryzen5",
+                            "label": "Ryzen 5"
+                        },
+                        {
+                            "value": "ryzen7",
+                            "label": "Ryzen 7"
+                        },
+                        {
+                            "value": "ryzen9",
+                            "label": "Ryzen 9"
+                        },
+                        {
+                            "value": "m1",
+                            "label": "Apple M1"
+                        },
+                        {
+                            "value": "m2",
+                            "label": "Apple M2"
+                        },
+                        {
+                            "value": "m3",
+                            "label": "Apple M3"
+                        },
+                        {
+                            "value": "celeron",
+                            "label": "Celeron"
+                        },
+                        {
+                            "value": "pentium",
+                            "label": "Pentium"
+                        },
+                        {
+                            "value": "other",
+                            "label": "أخرى"
+                        }
+                    ],
+                    "required": true,
+                    "group": "cpu"
+                },
+                {
+                    "key": "cpu_gen",
+                    "label": "جيل المعالج",
+                    "input": "select",
+                    "options": [
+                        {
+                            "value": "4",
+                            "label": "الجيل 4"
+                        },
+                        {
+                            "value": "5",
+                            "label": "الجيل 5"
+                        },
+                        {
+                            "value": "6",
+                            "label": "الجيل 6"
+                        },
+                        {
+                            "value": "7",
+                            "label": "الجيل 7"
+                        },
+                        {
+                            "value": "8",
+                            "label": "الجيل 8"
+                        },
+                        {
+                            "value": "9",
+                            "label": "الجيل 9"
+                        },
+                        {
+                            "value": "10",
+                            "label": "الجيل 10"
+                        },
+                        {
+                            "value": "11",
+                            "label": "الجيل 11"
+                        },
+                        {
+                            "value": "12",
+                            "label": "الجيل 12"
+                        },
+                        {
+                            "value": "13",
+                            "label": "الجيل 13"
+                        },
+                        {
+                            "value": "14",
+                            "label": "الجيل 14"
+                        }
+                    ],
+                    "group": "cpu",
+                    "when": {
+                        "field": "cpu_family",
+                        "in": [
+                            "i3",
+                            "i5",
+                            "i7",
+                            "i9",
+                            "ryzen3",
+                            "ryzen5",
+                            "ryzen7",
+                            "ryzen9"
+                        ]
+                    }
+                },
+                {
+                    "key": "cpu_model",
+                    "label": "رقم المعالج (اختياري)",
+                    "input": "text",
+                    "group": "cpu",
+                    "placeholder": "مثال: 8350U",
+                    "max": 20
+                },
+                {
+                    "key": "ram_gb",
+                    "label": "حجم الرام",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "4",
+                            "label": "4 GB"
+                        },
+                        {
+                            "value": "8",
+                            "label": "8 GB"
+                        },
+                        {
+                            "value": "16",
+                            "label": "16 GB"
+                        },
+                        {
+                            "value": "32",
+                            "label": "32 GB"
+                        },
+                        {
+                            "value": "64",
+                            "label": "64 GB"
+                        }
+                    ],
+                    "required": true,
+                    "group": "memory"
+                },
+                {
+                    "key": "ram_type",
+                    "label": "نوع الرام",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "DDR3",
+                            "label": "DDR3"
+                        },
+                        {
+                            "value": "DDR4",
+                            "label": "DDR4"
+                        },
+                        {
+                            "value": "DDR5",
+                            "label": "DDR5"
+                        },
+                        {
+                            "value": "LPDDR4",
+                            "label": "LPDDR4"
+                        },
+                        {
+                            "value": "LPDDR5",
+                            "label": "LPDDR5"
+                        }
+                    ],
+                    "group": "memory"
+                },
+                {
+                    "key": "storage_gb",
+                    "label": "سعة التخزين",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "128",
+                            "label": "128 GB"
+                        },
+                        {
+                            "value": "256",
+                            "label": "256 GB"
+                        },
+                        {
+                            "value": "512",
+                            "label": "512 GB"
+                        },
+                        {
+                            "value": "1024",
+                            "label": "1 TB"
+                        },
+                        {
+                            "value": "2048",
+                            "label": "2 TB"
+                        }
+                    ],
+                    "required": true,
+                    "group": "memory"
+                },
+                {
+                    "key": "storage_type",
+                    "label": "نوع التخزين",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "SSD",
+                            "label": "SSD"
+                        },
+                        {
+                            "value": "NVMe",
+                            "label": "NVMe"
+                        },
+                        {
+                            "value": "HDD",
+                            "label": "HDD"
+                        },
+                        {
+                            "value": "eMMC",
+                            "label": "eMMC"
+                        }
+                    ],
+                    "required": true,
+                    "group": "memory"
+                },
+                {
+                    "key": "screen_inch",
+                    "label": "حجم الشاشة",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "11.6",
+                            "label": "11.6 بوصة"
+                        },
+                        {
+                            "value": "13.3",
+                            "label": "13.3 بوصة"
+                        },
+                        {
+                            "value": "14",
+                            "label": "14 بوصة"
+                        },
+                        {
+                            "value": "15.6",
+                            "label": "15.6 بوصة"
+                        },
+                        {
+                            "value": "17.3",
+                            "label": "17.3 بوصة"
+                        }
+                    ],
+                    "required": true,
+                    "group": "screen"
+                },
+                {
+                    "key": "resolution",
+                    "label": "الدقة",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "HD",
+                            "label": "HD"
+                        },
+                        {
+                            "value": "FHD",
+                            "label": "Full HD"
+                        },
+                        {
+                            "value": "QHD",
+                            "label": "QHD"
+                        },
+                        {
+                            "value": "4K",
+                            "label": "4K"
+                        }
+                    ],
+                    "group": "screen"
+                },
+                {
+                    "key": "gpu_kind",
+                    "label": "بطاقة الرسوميات",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "integrated",
+                            "label": "مدمج"
+                        },
+                        {
+                            "value": "dedicated",
+                            "label": "مخصص"
+                        }
+                    ],
+                    "required": true,
+                    "group": "gpu"
+                },
+                {
+                    "key": "gpu_model",
+                    "label": "موديل الكرت",
+                    "input": "text",
+                    "group": "gpu",
+                    "placeholder": "مثال: GTX 1650",
+                    "max": 40,
+                    "when": {
+                        "field": "gpu_kind",
+                        "in": [
+                            "dedicated"
+                        ]
+                    }
+                },
+                {
+                    "key": "battery_hours",
+                    "label": "البطارية (ساعات تقريبًا)",
+                    "input": "number",
+                    "min": 1,
+                    "max": 24,
+                    "unit": "ساعة",
+                    "group": "extra"
+                },
+                {
+                    "key": "os",
+                    "label": "نظام التشغيل",
+                    "input": "select",
+                    "options": [
+                        {
+                            "value": "win11",
+                            "label": "Windows 11"
+                        },
+                        {
+                            "value": "win10",
+                            "label": "Windows 10"
+                        },
+                        {
+                            "value": "macos",
+                            "label": "macOS"
+                        },
+                        {
+                            "value": "linux",
+                            "label": "Linux"
+                        },
+                        {
+                            "value": "none",
+                            "label": "بدون نظام"
+                        }
+                    ],
+                    "group": "extra"
+                }
+            ],
+            "display": [
+                {
+                    "label": "المعالج",
+                    "icon": "cpu",
+                    "value": "{cpu_family} · {cpu_gen} · {cpu_model}",
+                    "chip": "{cpu_family.short}",
+                    "card": 1
+                },
+                {
+                    "label": "الرام",
+                    "icon": "ram",
+                    "value": "{ram_gb} {ram_type}",
+                    "chip": "{ram_gb.raw}GB",
+                    "card": 2
+                },
+                {
+                    "label": "التخزين",
+                    "icon": "storage",
+                    "value": "{storage_gb} {storage_type}",
+                    "chip": "{storage_gb.short} {storage_type}",
+                    "card": 3
+                },
+                {
+                    "label": "بطاقة الرسوميات",
+                    "icon": "gpu",
+                    "value": "{gpu_kind} {gpu_model}"
+                },
+                {
+                    "label": "الشاشة",
+                    "icon": "screen",
+                    "value": "{screen_inch} {resolution}"
+                },
+                {
+                    "label": "البطارية",
+                    "icon": "battery",
+                    "value": "{battery_hours.raw} ساعة تقريبًا"
+                },
+                {
+                    "label": "نظام التشغيل",
+                    "icon": "os",
+                    "value": "{os}"
+                },
+                {
+                    "label": "الموديل",
+                    "icon": "model",
+                    "value": "{model}"
+                }
+            ],
+            "source": "legacy"
+        },
+        {
+            "type": "phone",
+            "label": "هواتف",
+            "icon": "phone",
+            "hint_images": "يُفضّل رفع 4 صور على الأقل: الشاشة، الخلف، الجانبين",
+            "fields": [
+                {
+                    "key": "model",
+                    "label": "الموديل",
+                    "input": "text",
+                    "required": true,
+                    "group": "basic",
+                    "placeholder": "مثال: Galaxy S21",
+                    "max": 80
+                },
+                {
+                    "key": "storage_gb",
+                    "label": "سعة التخزين",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "32",
+                            "label": "32 GB"
+                        },
+                        {
+                            "value": "64",
+                            "label": "64 GB"
+                        },
+                        {
+                            "value": "128",
+                            "label": "128 GB"
+                        },
+                        {
+                            "value": "256",
+                            "label": "256 GB"
+                        },
+                        {
+                            "value": "512",
+                            "label": "512 GB"
+                        },
+                        {
+                            "value": "1024",
+                            "label": "1 TB"
+                        }
+                    ],
+                    "required": true,
+                    "group": "memory"
+                },
+                {
+                    "key": "ram_gb",
+                    "label": "حجم الرام",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "2",
+                            "label": "2 GB"
+                        },
+                        {
+                            "value": "3",
+                            "label": "3 GB"
+                        },
+                        {
+                            "value": "4",
+                            "label": "4 GB"
+                        },
+                        {
+                            "value": "6",
+                            "label": "6 GB"
+                        },
+                        {
+                            "value": "8",
+                            "label": "8 GB"
+                        },
+                        {
+                            "value": "12",
+                            "label": "12 GB"
+                        },
+                        {
+                            "value": "16",
+                            "label": "16 GB"
+                        }
+                    ],
+                    "required": true,
+                    "group": "memory"
+                },
+                {
+                    "key": "screen_inch",
+                    "label": "حجم الشاشة (بوصة)",
+                    "input": "number",
+                    "min": 3,
+                    "max": 8,
+                    "unit": "بوصة",
+                    "step": 0.1,
+                    "group": "screen"
+                },
+                {
+                    "key": "camera_mp",
+                    "label": "الكاميرا الرئيسية (ميجابكسل)",
+                    "input": "number",
+                    "min": 2,
+                    "max": 250,
+                    "unit": "MP",
+                    "group": "extra"
+                },
+                {
+                    "key": "battery_mah",
+                    "label": "البطارية (mAh)",
+                    "input": "number",
+                    "min": 1000,
+                    "max": 10000,
+                    "unit": "mAh",
+                    "group": "extra"
+                },
+                {
+                    "key": "network",
+                    "label": "الشبكة",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "4g",
+                            "label": "4G"
+                        },
+                        {
+                            "value": "5g",
+                            "label": "5G"
+                        }
+                    ],
+                    "required": true,
+                    "group": "extra"
+                },
+                {
+                    "key": "battery_health",
+                    "label": "صحة البطارية (%)",
+                    "input": "number",
+                    "min": 50,
+                    "max": 100,
+                    "unit": "%",
+                    "group": "extra",
+                    "when_condition": [
+                        "used_imported",
+                        "refurbished"
+                    ]
+                },
+                {
+                    "key": "color",
+                    "label": "اللون",
+                    "input": "select",
+                    "options": [
+                        {
+                            "value": "black",
+                            "label": "أسود"
+                        },
+                        {
+                            "value": "white",
+                            "label": "أبيض"
+                        },
+                        {
+                            "value": "silver",
+                            "label": "فضي"
+                        },
+                        {
+                            "value": "gray",
+                            "label": "رمادي"
+                        },
+                        {
+                            "value": "blue",
+                            "label": "أزرق"
+                        },
+                        {
+                            "value": "red",
+                            "label": "أحمر"
+                        },
+                        {
+                            "value": "green",
+                            "label": "أخضر"
+                        },
+                        {
+                            "value": "gold",
+                            "label": "ذهبي"
+                        },
+                        {
+                            "value": "pink",
+                            "label": "وردي"
+                        },
+                        {
+                            "value": "purple",
+                            "label": "بنفسجي"
+                        }
+                    ],
+                    "group": "extra"
+                },
+                {
+                    "key": "sim_count",
+                    "label": "عدد الشرائح",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "1",
+                            "label": "شريحة واحدة"
+                        },
+                        {
+                            "value": "2",
+                            "label": "شريحتان"
+                        }
+                    ],
+                    "group": "extra"
+                }
+            ],
+            "display": [
+                {
+                    "label": "التخزين",
+                    "icon": "storage",
+                    "value": "{storage_gb}",
+                    "chip": "{storage_gb.short}",
+                    "card": 1
+                },
+                {
+                    "label": "الرام",
+                    "icon": "ram",
+                    "value": "{ram_gb}",
+                    "chip": "{ram_gb.raw}GB",
+                    "card": 2
+                },
+                {
+                    "label": "الشاشة",
+                    "icon": "screen",
+                    "value": "{screen_inch.raw} بوصة"
+                },
+                {
+                    "label": "الكاميرا",
+                    "icon": "camera",
+                    "value": "{camera_mp.raw} ميجابكسل"
+                },
+                {
+                    "label": "البطارية",
+                    "icon": "battery",
+                    "value": "{battery_mah.raw} mAh"
+                },
+                {
+                    "label": "الشبكة",
+                    "icon": "network",
+                    "value": "{network}",
+                    "chip": "{network}",
+                    "card": 3
+                },
+                {
+                    "label": "صحة البطارية",
+                    "icon": "battery",
+                    "value": "{battery_health.raw}%"
+                },
+                {
+                    "label": "اللون",
+                    "icon": "color",
+                    "value": "{color}"
+                },
+                {
+                    "label": "عدد الشرائح",
+                    "icon": "sim",
+                    "value": "{sim_count}"
+                },
+                {
+                    "label": "الموديل",
+                    "icon": "model",
+                    "value": "{model}"
+                }
+            ],
+            "source": "legacy"
+        },
+        {
+            "type": "accessory",
+            "label": "ملحقات",
+            "icon": "accessory",
+            "subtypes": [
+                {
+                    "value": "mouse",
+                    "label": "ماوس"
+                },
+                {
+                    "value": "keyboard",
+                    "label": "كيبورد"
+                },
+                {
+                    "value": "charger_cable",
+                    "label": "شواحن وكوابل"
+                },
+                {
+                    "value": "headphones",
+                    "label": "سماعات"
+                },
+                {
+                    "value": "bags_cases",
+                    "label": "حقائب وأغطية"
+                },
+                {
+                    "value": "storage_memory",
+                    "label": "تخزين وذاكرة"
+                },
+                {
+                    "value": "other",
+                    "label": "أخرى"
+                }
+            ],
+            "hint_images": "يُفضّل رفع 3 صور على الأقل: المنتج من الأمام، من الجانب، والعبوة",
+            "fields": [
+                {
+                    "key": "model",
+                    "label": "الموديل",
+                    "input": "text",
+                    "group": "basic",
+                    "placeholder": "مثال: MX Master 3",
+                    "max": 80
+                },
+                {
+                    "key": "compat",
+                    "label": "التوافق",
+                    "input": "multi",
+                    "options": [
+                        {
+                            "value": "laptop",
+                            "label": "لابتوب"
+                        },
+                        {
+                            "value": "phone",
+                            "label": "هاتف"
+                        },
+                        {
+                            "value": "tablet",
+                            "label": "تابلت"
+                        },
+                        {
+                            "value": "desktop",
+                            "label": "كمبيوتر مكتبي"
+                        }
+                    ],
+                    "group": "extra"
+                },
+                {
+                    "key": "connection",
+                    "label": "الاتصال",
+                    "input": "segmented",
+                    "options": [
+                        {
+                            "value": "wired",
+                            "label": "سلكي"
+                        },
+                        {
+                            "value": "bluetooth",
+                            "label": "بلوتوث"
+                        },
+                        {
+                            "value": "wireless_24",
+                            "label": "2.4G"
+                        }
+                    ],
+                    "required": true,
+                    "group": "extra"
+                },
+                {
+                    "key": "color",
+                    "label": "اللون",
+                    "input": "select",
+                    "options": [
+                        {
+                            "value": "black",
+                            "label": "أسود"
+                        },
+                        {
+                            "value": "white",
+                            "label": "أبيض"
+                        },
+                        {
+                            "value": "silver",
+                            "label": "فضي"
+                        },
+                        {
+                            "value": "gray",
+                            "label": "رمادي"
+                        },
+                        {
+                            "value": "blue",
+                            "label": "أزرق"
+                        },
+                        {
+                            "value": "red",
+                            "label": "أحمر"
+                        },
+                        {
+                            "value": "green",
+                            "label": "أخضر"
+                        },
+                        {
+                            "value": "gold",
+                            "label": "ذهبي"
+                        },
+                        {
+                            "value": "pink",
+                            "label": "وردي"
+                        },
+                        {
+                            "value": "purple",
+                            "label": "بنفسجي"
+                        }
+                    ],
+                    "group": "extra"
+                }
+            ],
+            "display": [
+                {
+                    "label": "الاتصال",
+                    "icon": "network",
+                    "value": "{connection}",
+                    "chip": "{connection}",
+                    "card": 1
+                },
+                {
+                    "label": "التوافق",
+                    "icon": "compat",
+                    "value": "{compat}"
+                },
+                {
+                    "label": "اللون",
+                    "icon": "color",
+                    "value": "{color}"
+                },
+                {
+                    "label": "الموديل",
+                    "icon": "model",
+                    "value": "{model}"
+                }
+            ],
+            "source": "legacy"
+        }
+    ]
+}

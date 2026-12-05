@@ -74,4 +74,21 @@ final class SpecOptionsContractTest extends CIUnitTestCase
             $this->assertSame(array_map('strval', array_keys($f['o'] ?? [])), array_column($fixture[$id]['options'], 'value'), "{$id} options");
         }
     }
+
+    /** The shape GET /admin/spec-schema returns while the spec engine is empty: `input` (no `type`) and options per field. */
+    public function testLegacyFallbackShapeFixtureMatchesTheLegacySchema(): void
+    {
+        $json = json_decode((string) file_get_contents(ROOTPATH . 'docs/contracts/spec-schema-legacy.json'), true);
+        foreach ($json['data'] as $item) {
+            $legacy = \App\Libraries\SpecSchema::forType($item['type']);
+            $this->assertSame(array_column($legacy['fields'], 'key'), array_column($item['fields'], 'key'), "{$item['type']} keys");
+            foreach ($item['fields'] as $f) {
+                $this->assertArrayHasKey('input', $f);
+                $this->assertArrayNotHasKey('type', $f, 'the web form must derive the type from input');
+                if (in_array($f['input'], ['select', 'segmented', 'multi'], true)) {
+                    $this->assertNotEmpty($f['options'], "{$item['type']}.{$f['key']}");
+                }
+            }
+        }
+    }
 }
