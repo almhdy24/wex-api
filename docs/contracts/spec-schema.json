@@ -1,0 +1,3780 @@
+{
+    "data": [
+        {
+            "category": "laptops",
+            "fields": [
+                {
+                    "key": "model",
+                    "label": "الموديل",
+                    "type": "text",
+                    "unit": null,
+                    "group": "basic",
+                    "required": true,
+                    "filterable": false,
+                    "searchable": true,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": 80,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "cpu_brand",
+                    "label": "ماركة المعالج",
+                    "type": "select",
+                    "unit": null,
+                    "group": "cpu",
+                    "required": false,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "intel",
+                            "label": "Intel",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "amd",
+                            "label": "AMD",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "apple",
+                            "label": "Apple",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "qualcomm",
+                            "label": "Qualcomm",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "cpu_family",
+                    "label": "المعالج",
+                    "type": "select",
+                    "unit": null,
+                    "group": "cpu",
+                    "required": true,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": true,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "i3",
+                            "label": "Core i3",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "i5",
+                            "label": "Core i5",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "i7",
+                            "label": "Core i7",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "i9",
+                            "label": "Core i9",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "ryzen3",
+                            "label": "Ryzen 3",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "ryzen5",
+                            "label": "Ryzen 5",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "ryzen7",
+                            "label": "Ryzen 7",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "ryzen9",
+                            "label": "Ryzen 9",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "m1",
+                            "label": "Apple M1",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "m2",
+                            "label": "Apple M2",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "m3",
+                            "label": "Apple M3",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "celeron",
+                            "label": "Celeron",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "pentium",
+                            "label": "Pentium",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "cpu_gen",
+                    "label": "جيل المعالج",
+                    "type": "select",
+                    "unit": null,
+                    "group": "cpu",
+                    "required": false,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": {
+                        "field": "cpu_family",
+                        "in": [
+                            "i3",
+                            "i5",
+                            "i7",
+                            "i9",
+                            "ryzen3",
+                            "ryzen5",
+                            "ryzen7",
+                            "ryzen9"
+                        ]
+                    },
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "4",
+                            "label": "الجيل 4",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "5",
+                            "label": "الجيل 5",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "6",
+                            "label": "الجيل 6",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "7",
+                            "label": "الجيل 7",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "8",
+                            "label": "الجيل 8",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "9",
+                            "label": "الجيل 9",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "10",
+                            "label": "الجيل 10",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "11",
+                            "label": "الجيل 11",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "12",
+                            "label": "الجيل 12",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "13",
+                            "label": "الجيل 13",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "14",
+                            "label": "الجيل 14",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "cpu_model",
+                    "label": "رقم المعالج",
+                    "type": "text",
+                    "unit": null,
+                    "group": "cpu",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": 20,
+                    "help": "مثال: 8350U",
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "ram_gb",
+                    "label": "حجم الرام",
+                    "type": "select",
+                    "unit": null,
+                    "group": "memory",
+                    "required": true,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": true,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "4",
+                            "label": "4 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "8",
+                            "label": "8 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "16",
+                            "label": "16 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "32",
+                            "label": "32 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "64",
+                            "label": "64 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "ram_type",
+                    "label": "نوع الرام",
+                    "type": "select",
+                    "unit": null,
+                    "group": "memory",
+                    "required": false,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "DDR3",
+                            "label": "DDR3",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "DDR4",
+                            "label": "DDR4",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "DDR5",
+                            "label": "DDR5",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "LPDDR4",
+                            "label": "LPDDR4",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "LPDDR5",
+                            "label": "LPDDR5",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "storage_gb",
+                    "label": "سعة التخزين",
+                    "type": "select",
+                    "unit": null,
+                    "group": "memory",
+                    "required": true,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": true,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "128",
+                            "label": "128 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "256",
+                            "label": "256 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "512",
+                            "label": "512 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "1024",
+                            "label": "1 TB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "2048",
+                            "label": "2 TB",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "storage_type",
+                    "label": "نوع التخزين",
+                    "type": "multiselect",
+                    "unit": null,
+                    "group": "memory",
+                    "required": true,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": true,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "SSD",
+                            "label": "SSD (SATA)",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "NVMe",
+                            "label": "SSD (NVMe)",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "HDD",
+                            "label": "HDD",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "eMMC",
+                            "label": "eMMC",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "screen_inch",
+                    "label": "حجم الشاشة",
+                    "type": "select",
+                    "unit": "بوصة",
+                    "group": "screen",
+                    "required": true,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "11.6",
+                            "label": "11.6 بوصة",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "13.3",
+                            "label": "13.3 بوصة",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "14",
+                            "label": "14 بوصة",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "15.6",
+                            "label": "15.6 بوصة",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "17.3",
+                            "label": "17.3 بوصة",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "resolution",
+                    "label": "الدقة",
+                    "type": "select",
+                    "unit": null,
+                    "group": "screen",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "HD",
+                            "label": "HD",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "FHD",
+                            "label": "Full HD",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "QHD",
+                            "label": "QHD",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "4K",
+                            "label": "4K",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "panel",
+                    "label": "نوع الشاشة",
+                    "type": "select",
+                    "unit": null,
+                    "group": "screen",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "IPS",
+                            "label": "IPS",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "TN",
+                            "label": "TN",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "OLED",
+                            "label": "OLED",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "touch",
+                    "label": "شاشة لمس",
+                    "type": "boolean",
+                    "unit": null,
+                    "group": "screen",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "gpu_kind",
+                    "label": "بطاقة الرسوميات",
+                    "type": "select",
+                    "unit": null,
+                    "group": "gpu",
+                    "required": true,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "integrated",
+                            "label": "مدمج",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "dedicated",
+                            "label": "مخصص",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "gpu_model",
+                    "label": "موديل الكرت",
+                    "type": "text",
+                    "unit": null,
+                    "group": "gpu",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": 40,
+                    "help": "مثال: GTX 1650",
+                    "when": {
+                        "field": "gpu_kind",
+                        "in": [
+                            "dedicated"
+                        ]
+                    },
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "battery_health",
+                    "label": "صحة البطارية",
+                    "type": "number",
+                    "unit": "%",
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": 1,
+                    "max": 100,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "battery_hours",
+                    "label": "البطارية (ساعات تقريباً)",
+                    "type": "number",
+                    "unit": "ساعة",
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": 1,
+                    "max": 24,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "keyboard_layout",
+                    "label": "لغة الكيبورد",
+                    "type": "multiselect",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "ar",
+                            "label": "عربي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "en",
+                            "label": "إنجليزي",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "keyboard_backlit",
+                    "label": "إضاءة الكيبورد",
+                    "type": "boolean",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "webcam",
+                    "label": "كاميرا ويب",
+                    "type": "boolean",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "ports",
+                    "label": "المنافذ",
+                    "type": "multiselect",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "usb_a",
+                            "label": "USB-A",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "usb_c",
+                            "label": "USB-C",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "hdmi",
+                            "label": "HDMI",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "lan",
+                            "label": "LAN",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "sd",
+                            "label": "قارئ SD",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "audio",
+                            "label": "منفذ سماعة",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "os",
+                    "label": "نظام التشغيل",
+                    "type": "select",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "win11",
+                            "label": "Windows 11",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "win10",
+                            "label": "Windows 10",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "macos",
+                            "label": "macOS",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "linux",
+                            "label": "Linux",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "none",
+                            "label": "بدون نظام",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "weight_kg",
+                    "label": "الوزن",
+                    "type": "number",
+                    "unit": "كجم",
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": 0.3,
+                    "max": 6,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "color",
+                    "label": "اللون",
+                    "type": "select",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "black",
+                            "label": "أسود",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "white",
+                            "label": "أبيض",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "silver",
+                            "label": "فضي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "gray",
+                            "label": "رمادي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "blue",
+                            "label": "أزرق",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "red",
+                            "label": "أحمر",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "green",
+                            "label": "أخضر",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "gold",
+                            "label": "ذهبي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "pink",
+                            "label": "وردي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "purple",
+                            "label": "بنفسجي",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "included_items",
+                    "label": "المرفقات",
+                    "type": "multiselect",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "charger",
+                            "label": "شاحن",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "bag",
+                            "label": "حقيبة",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "box",
+                            "label": "كرتونة",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                }
+            ],
+            "types": []
+        },
+        {
+            "category": "phones",
+            "fields": [
+                {
+                    "key": "model",
+                    "label": "الموديل",
+                    "type": "text",
+                    "unit": null,
+                    "group": "basic",
+                    "required": true,
+                    "filterable": false,
+                    "searchable": true,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": 80,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "storage_gb",
+                    "label": "سعة التخزين",
+                    "type": "select",
+                    "unit": null,
+                    "group": "memory",
+                    "required": true,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": true,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "32",
+                            "label": "32 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "64",
+                            "label": "64 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "128",
+                            "label": "128 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "256",
+                            "label": "256 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "512",
+                            "label": "512 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "1024",
+                            "label": "1 TB",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "ram_gb",
+                    "label": "حجم الرام",
+                    "type": "select",
+                    "unit": null,
+                    "group": "memory",
+                    "required": true,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": true,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "2",
+                            "label": "2 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "3",
+                            "label": "3 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "4",
+                            "label": "4 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "6",
+                            "label": "6 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "8",
+                            "label": "8 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "12",
+                            "label": "12 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "16",
+                            "label": "16 GB",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "color",
+                    "label": "اللون",
+                    "type": "select",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "black",
+                            "label": "أسود",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "white",
+                            "label": "أبيض",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "silver",
+                            "label": "فضي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "gray",
+                            "label": "رمادي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "blue",
+                            "label": "أزرق",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "red",
+                            "label": "أحمر",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "green",
+                            "label": "أخضر",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "gold",
+                            "label": "ذهبي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "pink",
+                            "label": "وردي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "purple",
+                            "label": "بنفسجي",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "screen_inch",
+                    "label": "حجم الشاشة (بوصة)",
+                    "type": "number",
+                    "unit": "بوصة",
+                    "group": "screen",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": 3,
+                    "max": 8,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "camera_mp",
+                    "label": "الكاميرا الرئيسية (ميجابكسل)",
+                    "type": "number",
+                    "unit": "MP",
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": 2,
+                    "max": 250,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "battery_mah",
+                    "label": "البطارية (mAh)",
+                    "type": "number",
+                    "unit": "mAh",
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": 1000,
+                    "max": 10000,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "battery_health",
+                    "label": "صحة البطارية",
+                    "type": "number",
+                    "unit": "%",
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": 1,
+                    "max": 100,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "sim_count",
+                    "label": "عدد الشرائح",
+                    "type": "select",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "1",
+                            "label": "شريحة واحدة",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "2",
+                            "label": "شريحتان",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "network",
+                    "label": "الشبكة",
+                    "type": "select",
+                    "unit": null,
+                    "group": "extra",
+                    "required": true,
+                    "filterable": true,
+                    "searchable": false,
+                    "show_on_card": true,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "4g",
+                            "label": "4G",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "5g",
+                            "label": "5G",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "imei",
+                    "label": "IMEI (خاص بالإدارة)",
+                    "type": "text",
+                    "unit": null,
+                    "group": "private",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": true,
+                    "min": null,
+                    "max": null,
+                    "max_length": 20,
+                    "help": "لا يظهر للزبائن أبداً",
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "repaired",
+                    "label": "سبق إصلاحه",
+                    "type": "boolean",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "biometric_ok",
+                    "label": "البصمة \/ الوجه تعمل",
+                    "type": "boolean",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "included_items",
+                    "label": "المرفقات",
+                    "type": "multiselect",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "charger",
+                            "label": "شاحن",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "cable",
+                            "label": "كيبل",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "box",
+                            "label": "كرتونة",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "case",
+                            "label": "غطاء",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "earbuds",
+                            "label": "سماعة",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                }
+            ],
+            "types": []
+        },
+        {
+            "category": "accessories",
+            "fields": [
+                {
+                    "key": "model",
+                    "label": "الموديل",
+                    "type": "text",
+                    "unit": null,
+                    "group": "basic",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": true,
+                    "show_on_card": false,
+                    "allow_other": false,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": 80,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": []
+                },
+                {
+                    "key": "color",
+                    "label": "اللون",
+                    "type": "select",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "black",
+                            "label": "أسود",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "white",
+                            "label": "أبيض",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "silver",
+                            "label": "فضي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "gray",
+                            "label": "رمادي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "blue",
+                            "label": "أزرق",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "red",
+                            "label": "أحمر",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "green",
+                            "label": "أخضر",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "gold",
+                            "label": "ذهبي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "pink",
+                            "label": "وردي",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "purple",
+                            "label": "بنفسجي",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "key": "compat",
+                    "label": "التوافق",
+                    "type": "multiselect",
+                    "unit": null,
+                    "group": "extra",
+                    "required": false,
+                    "filterable": false,
+                    "searchable": false,
+                    "show_on_card": false,
+                    "allow_other": true,
+                    "is_active": true,
+                    "is_private": false,
+                    "min": null,
+                    "max": null,
+                    "max_length": null,
+                    "help": null,
+                    "when": null,
+                    "product_type": null,
+                    "options": [
+                        {
+                            "value": "laptop",
+                            "label": "لابتوب",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "phone",
+                            "label": "هاتف",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "tablet",
+                            "label": "تابلت",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "desktop",
+                            "label": "كمبيوتر مكتبي",
+                            "is_custom": false,
+                            "is_active": true
+                        }
+                    ]
+                }
+            ],
+            "types": [
+                {
+                    "key": "mouse",
+                    "label": "ماوس",
+                    "fields": [
+                        {
+                            "key": "connection",
+                            "label": "الاتصال",
+                            "type": "multiselect",
+                            "unit": null,
+                            "group": "extra",
+                            "required": true,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": true,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "mouse",
+                            "options": [
+                                {
+                                    "value": "bluetooth",
+                                    "label": "بلوتوث",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wired",
+                                    "label": "سلكي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wireless_24",
+                                    "label": "لاسلكي 2.4GHz",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "dpi",
+                            "label": "الدقة (DPI)",
+                            "type": "number",
+                            "unit": "DPI",
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 200,
+                            "max": 32000,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "mouse",
+                            "options": []
+                        },
+                        {
+                            "key": "buttons",
+                            "label": "عدد الأزرار",
+                            "type": "number",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 2,
+                            "max": 20,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "mouse",
+                            "options": []
+                        },
+                        {
+                            "key": "battery_type",
+                            "label": "نوع البطارية",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "mouse",
+                            "options": [
+                                {
+                                    "value": "aa",
+                                    "label": "AA",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "aaa",
+                                    "label": "AAA",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "rechargeable",
+                                    "label": "قابلة للشحن",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "gaming",
+                            "label": "للألعاب",
+                            "type": "boolean",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "mouse",
+                            "options": []
+                        }
+                    ]
+                },
+                {
+                    "key": "keyboard",
+                    "label": "كيبورد",
+                    "fields": [
+                        {
+                            "key": "connection",
+                            "label": "الاتصال",
+                            "type": "multiselect",
+                            "unit": null,
+                            "group": "extra",
+                            "required": true,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": true,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "keyboard",
+                            "options": [
+                                {
+                                    "value": "bluetooth",
+                                    "label": "بلوتوث",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wired",
+                                    "label": "سلكي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wireless_24",
+                                    "label": "لاسلكي 2.4GHz",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "layout",
+                            "label": "لغة الكيبورد",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "keyboard",
+                            "options": [
+                                {
+                                    "value": "ar_en",
+                                    "label": "عربي + إنجليزي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "en",
+                                    "label": "إنجليزي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "backlit",
+                            "label": "إضاءة خلفية",
+                            "type": "boolean",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "keyboard",
+                            "options": []
+                        },
+                        {
+                            "key": "switch_type",
+                            "label": "نوع المفاتيح",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "keyboard",
+                            "options": [
+                                {
+                                    "value": "membrane",
+                                    "label": "ممبرين",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "mechanical",
+                                    "label": "ميكانيكي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "scissor",
+                                    "label": "مقص",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "kb_size",
+                            "label": "الحجم",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "keyboard",
+                            "options": [
+                                {
+                                    "value": "full",
+                                    "label": "كامل",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "tkl",
+                                    "label": "بدون لوحة أرقام",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "compact",
+                                    "label": "صغير",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "key": "headphones",
+                    "label": "سماعات وإيربودز",
+                    "fields": [
+                        {
+                            "key": "connection",
+                            "label": "الاتصال",
+                            "type": "multiselect",
+                            "unit": null,
+                            "group": "extra",
+                            "required": true,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": true,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "headphones",
+                            "options": [
+                                {
+                                    "value": "bluetooth",
+                                    "label": "بلوتوث",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wired_35",
+                                    "label": "سلكي 3.5mm",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb",
+                                    "label": "USB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wireless_24",
+                                    "label": "لاسلكي 2.4GHz",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wired",
+                                    "label": "سلكي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "hp_type",
+                            "label": "النوع",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "headphones",
+                            "options": [
+                                {
+                                    "value": "over_ear",
+                                    "label": "فوق الأذن",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "on_ear",
+                                    "label": "على الأذن",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "in_ear",
+                                    "label": "داخل الأذن",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "microphone",
+                            "label": "ميكروفون",
+                            "type": "boolean",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "headphones",
+                            "options": []
+                        },
+                        {
+                            "key": "noise_cancelling",
+                            "label": "عزل الضوضاء",
+                            "type": "boolean",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "headphones",
+                            "options": []
+                        },
+                        {
+                            "key": "battery_hours",
+                            "label": "البطارية (ساعات)",
+                            "type": "number",
+                            "unit": "ساعة",
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 1,
+                            "max": 200,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "headphones",
+                            "options": []
+                        }
+                    ]
+                },
+                {
+                    "key": "speaker",
+                    "label": "سماعات صوت",
+                    "fields": [
+                        {
+                            "key": "connection",
+                            "label": "الاتصال",
+                            "type": "multiselect",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "speaker",
+                            "options": [
+                                {
+                                    "value": "bluetooth",
+                                    "label": "بلوتوث",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wired",
+                                    "label": "سلكي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wired_35",
+                                    "label": "سلكي 3.5mm",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb",
+                                    "label": "USB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "power_w",
+                            "label": "القدرة",
+                            "type": "number",
+                            "unit": "W",
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 1,
+                            "max": 2000,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "speaker",
+                            "options": []
+                        },
+                        {
+                            "key": "battery_hours",
+                            "label": "البطارية (ساعات)",
+                            "type": "number",
+                            "unit": "ساعة",
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 1,
+                            "max": 200,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "speaker",
+                            "options": []
+                        },
+                        {
+                            "key": "waterproof",
+                            "label": "مقاوم للماء",
+                            "type": "boolean",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "speaker",
+                            "options": []
+                        }
+                    ]
+                },
+                {
+                    "key": "charger",
+                    "label": "شواحن ومحولات",
+                    "fields": [
+                        {
+                            "key": "wattage",
+                            "label": "القدرة",
+                            "type": "number",
+                            "unit": "W",
+                            "group": "extra",
+                            "required": true,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": true,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 5,
+                            "max": 300,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "charger",
+                            "options": []
+                        },
+                        {
+                            "key": "connector",
+                            "label": "نوع المنفذ",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "charger",
+                            "options": [
+                                {
+                                    "value": "usb_c",
+                                    "label": "USB-C",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb_a",
+                                    "label": "USB-A",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "lightning",
+                                    "label": "Lightning",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "micro_usb",
+                                    "label": "Micro USB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "magsafe",
+                                    "label": "MagSafe",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "barrel",
+                                    "label": "دائري (لابتوب)",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "compat_brands",
+                            "label": "الماركات المتوافقة",
+                            "type": "multiselect",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "charger",
+                            "options": [
+                                {
+                                    "value": "universal",
+                                    "label": "عام",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "apple",
+                                    "label": "Apple",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "samsung",
+                                    "label": "Samsung",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "huawei",
+                                    "label": "Huawei",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "xiaomi",
+                                    "label": "Xiaomi",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "hp",
+                                    "label": "HP",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "dell",
+                                    "label": "Dell",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "lenovo",
+                                    "label": "Lenovo",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "asus",
+                                    "label": "ASUS",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "key": "cable",
+                    "label": "كوابل",
+                    "fields": [
+                        {
+                            "key": "cable_connector",
+                            "label": "نوع الكيبل",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": true,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "cable",
+                            "options": [
+                                {
+                                    "value": "usb_c_usb_c",
+                                    "label": "USB-C إلى USB-C",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb_a_usb_c",
+                                    "label": "USB-A إلى USB-C",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb_a_lightning",
+                                    "label": "USB-A إلى Lightning",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb_c_lightning",
+                                    "label": "USB-C إلى Lightning",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb_a_micro",
+                                    "label": "USB-A إلى Micro USB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "hdmi",
+                                    "label": "HDMI",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "aux",
+                                    "label": "AUX 3.5mm",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "length_m",
+                            "label": "الطول",
+                            "type": "number",
+                            "unit": "م",
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 0.1,
+                            "max": 20,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "cable",
+                            "options": []
+                        },
+                        {
+                            "key": "wattage",
+                            "label": "أقصى قدرة",
+                            "type": "number",
+                            "unit": "W",
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 5,
+                            "max": 300,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "cable",
+                            "options": []
+                        }
+                    ]
+                },
+                {
+                    "key": "power_bank",
+                    "label": "باور بانك",
+                    "fields": [
+                        {
+                            "key": "capacity_mah",
+                            "label": "السعة",
+                            "type": "number",
+                            "unit": "mAh",
+                            "group": "extra",
+                            "required": true,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": true,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 1000,
+                            "max": 100000,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "power_bank",
+                            "options": []
+                        },
+                        {
+                            "key": "output_w",
+                            "label": "قدرة الإخراج",
+                            "type": "number",
+                            "unit": "W",
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 5,
+                            "max": 300,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "power_bank",
+                            "options": []
+                        },
+                        {
+                            "key": "pb_ports",
+                            "label": "المنافذ",
+                            "type": "multiselect",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "power_bank",
+                            "options": [
+                                {
+                                    "value": "usb_a",
+                                    "label": "USB-A",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb_c",
+                                    "label": "USB-C",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "lightning",
+                                    "label": "Lightning",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "micro_usb",
+                                    "label": "Micro USB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "key": "flash_drive",
+                    "label": "فلاشات وتخزين خارجي",
+                    "fields": [
+                        {
+                            "key": "capacity_gb",
+                            "label": "السعة",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": true,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": true,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "flash_drive",
+                            "options": [
+                                {
+                                    "value": "16",
+                                    "label": "16 GB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "32",
+                                    "label": "32 GB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "64",
+                                    "label": "64 GB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "128",
+                                    "label": "128 GB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "256",
+                                    "label": "256 GB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "512",
+                                    "label": "512 GB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "1024",
+                                    "label": "1 TB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "2048",
+                                    "label": "2 TB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "4096",
+                                    "label": "4 TB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "interface",
+                            "label": "الواجهة",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "flash_drive",
+                            "options": [
+                                {
+                                    "value": "usb2",
+                                    "label": "USB 2.0",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb3",
+                                    "label": "USB 3.x",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb_c",
+                                    "label": "USB-C",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "sata",
+                                    "label": "SATA",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "nvme",
+                                    "label": "NVMe",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "speed_mbps",
+                            "label": "السرعة",
+                            "type": "number",
+                            "unit": "MB\/s",
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 1,
+                            "max": 10000,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "flash_drive",
+                            "options": []
+                        },
+                        {
+                            "key": "drive_kind",
+                            "label": "النوع",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "flash_drive",
+                            "options": [
+                                {
+                                    "value": "flash",
+                                    "label": "فلاش",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "ssd",
+                                    "label": "SSD خارجي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "hdd",
+                                    "label": "هارد خارجي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "memory_card",
+                                    "label": "كرت ذاكرة",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "key": "bag_case",
+                    "label": "حقائب وأغطية لابتوب",
+                    "fields": [
+                        {
+                            "key": "compat_models",
+                            "label": "الموديلات المتوافقة",
+                            "type": "text",
+                            "unit": null,
+                            "group": "basic",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": true,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": 160,
+                            "help": "اكتب الموديلات مفصولة بفاصلة",
+                            "when": null,
+                            "product_type": "bag_case",
+                            "options": []
+                        },
+                        {
+                            "key": "fits_inch",
+                            "label": "مقاس اللابتوب",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "bag_case",
+                            "options": [
+                                {
+                                    "value": "13",
+                                    "label": "13 بوصة",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "14",
+                                    "label": "14 بوصة",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "15.6",
+                                    "label": "15.6 بوصة",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "17",
+                                    "label": "17 بوصة",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "material",
+                            "label": "الخامة",
+                            "type": "text",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": 60,
+                            "help": null,
+                            "when": null,
+                            "product_type": "bag_case",
+                            "options": []
+                        }
+                    ]
+                },
+                {
+                    "key": "phone_case",
+                    "label": "أغطية هواتف",
+                    "fields": [
+                        {
+                            "key": "compat_models",
+                            "label": "الموديلات المتوافقة",
+                            "type": "text",
+                            "unit": null,
+                            "group": "basic",
+                            "required": true,
+                            "filterable": false,
+                            "searchable": true,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": 160,
+                            "help": "اكتب الموديلات مفصولة بفاصلة",
+                            "when": null,
+                            "product_type": "phone_case",
+                            "options": []
+                        },
+                        {
+                            "key": "material",
+                            "label": "الخامة",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "phone_case",
+                            "options": [
+                                {
+                                    "value": "silicone",
+                                    "label": "سيليكون",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "leather",
+                                    "label": "جلد",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "hard",
+                                    "label": "صلب",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "clear",
+                                    "label": "شفاف",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "rugged",
+                                    "label": "مقاوم للصدمات",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "key": "screen_protector",
+                    "label": "لاصقات شاشة",
+                    "fields": [
+                        {
+                            "key": "compat_models",
+                            "label": "الموديلات المتوافقة",
+                            "type": "text",
+                            "unit": null,
+                            "group": "basic",
+                            "required": true,
+                            "filterable": false,
+                            "searchable": true,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": 160,
+                            "help": "اكتب الموديلات مفصولة بفاصلة",
+                            "when": null,
+                            "product_type": "screen_protector",
+                            "options": []
+                        },
+                        {
+                            "key": "protector_kind",
+                            "label": "النوع",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "screen_protector",
+                            "options": [
+                                {
+                                    "value": "tempered_glass",
+                                    "label": "زجاج",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "hydrogel",
+                                    "label": "هيدروجيل",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "privacy",
+                                    "label": "خصوصية",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "matte",
+                                    "label": "مطفي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "key": "webcam",
+                    "label": "كاميرات ويب",
+                    "fields": [
+                        {
+                            "key": "webcam_resolution",
+                            "label": "الدقة",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "webcam",
+                            "options": [
+                                {
+                                    "value": "720p",
+                                    "label": "720p",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "1080p",
+                                    "label": "1080p",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "2k",
+                                    "label": "2K",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "4k",
+                                    "label": "4K",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "microphone",
+                            "label": "ميكروفون",
+                            "type": "boolean",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "webcam",
+                            "options": []
+                        }
+                    ]
+                },
+                {
+                    "key": "router",
+                    "label": "راوتر وشبكات",
+                    "fields": [
+                        {
+                            "key": "wifi_standard",
+                            "label": "معيار الواي فاي",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "router",
+                            "options": [
+                                {
+                                    "value": "wifi4",
+                                    "label": "Wi-Fi 4",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wifi5",
+                                    "label": "Wi-Fi 5",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wifi6",
+                                    "label": "Wi-Fi 6",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wifi6e",
+                                    "label": "Wi-Fi 6E",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wifi7",
+                                    "label": "Wi-Fi 7",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "band",
+                            "label": "النطاق",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "router",
+                            "options": [
+                                {
+                                    "value": "single",
+                                    "label": "أحادي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "dual",
+                                    "label": "ثنائي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "tri",
+                                    "label": "ثلاثي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "speed_mbps",
+                            "label": "السرعة",
+                            "type": "number",
+                            "unit": "Mbps",
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 10,
+                            "max": 50000,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "router",
+                            "options": []
+                        },
+                        {
+                            "key": "lan_ports",
+                            "label": "عدد منافذ LAN",
+                            "type": "number",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 0,
+                            "max": 48,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "router",
+                            "options": []
+                        }
+                    ]
+                },
+                {
+                    "key": "monitor",
+                    "label": "شاشات",
+                    "fields": [
+                        {
+                            "key": "screen_inch",
+                            "label": "حجم الشاشة",
+                            "type": "number",
+                            "unit": "بوصة",
+                            "group": "extra",
+                            "required": true,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": true,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": 10,
+                            "max": 100,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "monitor",
+                            "options": []
+                        },
+                        {
+                            "key": "resolution",
+                            "label": "الدقة",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "monitor",
+                            "options": [
+                                {
+                                    "value": "HD",
+                                    "label": "HD",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "FHD",
+                                    "label": "Full HD",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "QHD",
+                                    "label": "QHD",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "4K",
+                                    "label": "4K",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "refresh_hz",
+                            "label": "معدل التحديث",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "monitor",
+                            "options": [
+                                {
+                                    "value": "60",
+                                    "label": "60Hz",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "75",
+                                    "label": "75Hz",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "100",
+                                    "label": "100Hz",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "144",
+                                    "label": "144Hz",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "165",
+                                    "label": "165Hz",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "240",
+                                    "label": "240Hz",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "panel",
+                            "label": "نوع اللوحة",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "monitor",
+                            "options": [
+                                {
+                                    "value": "IPS",
+                                    "label": "IPS",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "VA",
+                                    "label": "VA",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "TN",
+                                    "label": "TN",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "OLED",
+                                    "label": "OLED",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "monitor_ports",
+                            "label": "المنافذ",
+                            "type": "multiselect",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "monitor",
+                            "options": [
+                                {
+                                    "value": "hdmi",
+                                    "label": "HDMI",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "displayport",
+                                    "label": "DisplayPort",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "vga",
+                                    "label": "VGA",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "usb_c",
+                                    "label": "USB-C",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "key": "printer",
+                    "label": "طابعات وأحبار",
+                    "fields": [
+                        {
+                            "key": "print_kind",
+                            "label": "نوع الطابعة",
+                            "type": "select",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": true,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "printer",
+                            "options": [
+                                {
+                                    "value": "inkjet",
+                                    "label": "حبر",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "laser",
+                                    "label": "ليزر",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "ink_tank",
+                                    "label": "خزان حبر",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "ink",
+                                    "label": "أحبار وخراطيش",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "color_print",
+                            "label": "طباعة ملونة",
+                            "type": "boolean",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "printer",
+                            "options": []
+                        },
+                        {
+                            "key": "printer_connection",
+                            "label": "الاتصال",
+                            "type": "multiselect",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "printer",
+                            "options": [
+                                {
+                                    "value": "usb",
+                                    "label": "USB",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wifi",
+                                    "label": "Wi-Fi",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "lan",
+                                    "label": "LAN",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        },
+                        {
+                            "key": "ink_model",
+                            "label": "موديل الحبر \/ الخرطوشة",
+                            "type": "text",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": false,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": 60,
+                            "help": null,
+                            "when": null,
+                            "product_type": "printer",
+                            "options": []
+                        }
+                    ]
+                },
+                {
+                    "key": "other",
+                    "label": "أخرى",
+                    "fields": [
+                        {
+                            "key": "connection",
+                            "label": "الاتصال",
+                            "type": "multiselect",
+                            "unit": null,
+                            "group": "extra",
+                            "required": false,
+                            "filterable": true,
+                            "searchable": false,
+                            "show_on_card": false,
+                            "allow_other": false,
+                            "is_active": true,
+                            "is_private": false,
+                            "min": null,
+                            "max": null,
+                            "max_length": null,
+                            "help": null,
+                            "when": null,
+                            "product_type": "other",
+                            "options": [
+                                {
+                                    "value": "wired",
+                                    "label": "سلكي",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "bluetooth",
+                                    "label": "بلوتوث",
+                                    "is_custom": false,
+                                    "is_active": true
+                                },
+                                {
+                                    "value": "wireless_24",
+                                    "label": "لاسلكي 2.4GHz",
+                                    "is_custom": false,
+                                    "is_active": true
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
