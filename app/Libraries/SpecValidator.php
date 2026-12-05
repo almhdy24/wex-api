@@ -64,11 +64,17 @@ final class SpecValidator
             if (!empty($f['allow_other'])) {
                 $allowed[] = self::OTHER;
             }
+            if (in_array($type, [SpecFieldType::Select, SpecFieldType::Multiselect], true)) {
+                $v = self::canonical($f, $v);
+                if (array_key_exists($f['key'], $existing) && self::sameValue($existing[$f['key']], $v)) {
+                    continue; // saved value the person did not change: never an error (legacy values stay editable)
+                }
+            }
 
             switch ($type) {
                 case SpecFieldType::Select:
                     if (!is_scalar($v) || is_bool($v) || !in_array((string) $v, $allowed, true)) {
-                        $errors[$key] = sprintf(lang('Catalog.spec_choose'), $label);
+                        $errors[$key] = sprintf(lang(!empty($f['allow_other']) ? 'Catalog.spec_choose_other' : 'Catalog.spec_choose'), $label);
                     }
                     break;
                 case SpecFieldType::Multiselect:
@@ -143,6 +149,9 @@ final class SpecValidator
                 continue;
             }
             $type = SpecFieldType::tryFrom((string) $f['type']) ?? SpecFieldType::Text;
+            if (in_array($type, [SpecFieldType::Select, SpecFieldType::Multiselect], true)) {
+                $v = self::canonical($f, $v);
+            }
             switch ($type) {
                 case SpecFieldType::Multiselect:
                     $list = is_array($v) ? $v : [$v];
@@ -235,6 +244,26 @@ final class SpecValidator
             return SpecTextFormat::normalize(SpecSchema::normalizeText($v));
         }
         return $v;
+    }
+
+    /** Typed values ("32GB") become the option they stand for; anything unmatched is returned untouched. */
+    private static function canonical(array $f, mixed $v): mixed
+    {
+        $opts = $f['options'] ?? [];
+        $one = static function (mixed $x) use ($opts): mixed {
+            if (!is_scalar($x) || is_bool($x) || (string) $x === self::OTHER) {
+                return $x;
+            }
+
+            return SpecValueMatcher::match($opts, $x) ?? $x;
+        };
+
+        return is_array($v) ? array_map($one, $v) : $one($v);
+    }
+
+    private static function sameValue(mixed $a, mixed $b): bool
+    {
+        return json_encode($a) === json_encode($b) || (is_scalar($a) && is_scalar($b) && (string) $a === (string) $b);
     }
 
     private static function selectsOther(mixed $v): bool
