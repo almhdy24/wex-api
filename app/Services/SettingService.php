@@ -364,7 +364,7 @@ class SettingService
             } elseif ($key === 'app_discount_percent') {
                 $val = (int) $value;
                 if ($val < 0 || $val > 50) {
-                    $errors['app_discount_percent'] = 'نسبة خصم التطبيق يجب أن تكون بين 0% و 50%.';
+                    $errors['app_discount_percent'] = 'نسبة خصم المتجر يجب أن تكون بين 0% و 50%.';
                 } else {
                     $updates[$key] = (string) $val;
                 }

@@ -53,6 +53,27 @@ Both option styles work: `--name value` and `--name=value`.
 
 Running step 5 twice is safe: the second run prints `Nothing to insert ... (no-op)` and writes no manifest.
 
+## HelioHost without a shell: the same steps with curl
+
+HelioHost has no SSH, so the upgrade call also runs the rollout. Put the cron token in a variable first
+(`T=$(cat ~/.wex-secrets/cron-token.txt)`); `-d` is required (HelioHost rejects an empty POST). With a `specs` field the
+call runs ONLY that action (no migrations, no pages):
+
+```
+U=https://wex-technology.com/api/v1/internal/upgrade
+H='Content-Type: application/json'
+curl -s -X POST -H "$H" -H "X-Cron-Token: $T" -d '{"specs":"audit"}'    $U   # step 3: read-only report (data.lines)
+curl -s -X POST -H "$H" -H "X-Cron-Token: $T" -d '{"specs":"dry-run"}'  $U   # step 4: nothing is written
+curl -s -X POST -H "$H" -H "X-Cron-Token: $T" -d '{"specs":"apply"}'    $U   # step 5: additive, one transaction
+curl -s -X POST -H "$H" -H "X-Cron-Token: $T" -d '{"specs":"reindex"}'  $U   # step 6: filter and search index
+curl -s -X POST -H "$H" -H "X-Cron-Token: $T" -d '{"specs":"audit"}'    $U   # step 7
+```
+
+If the category slugs differ, add a map: `{"specs":"apply","map":{"laptops":"laptop-pcs"}}` (use the same body for the dry run).
+`apply` answers `inserted` counts and the manifest file name (kept in `writable/`); a second `apply` answers zeros and
+writes nothing. A wrong or missing token gives 403/404, an unknown value 422. Rollback by curl is not offered (it deletes
+rows): restore the SQL backup from step 1, or ask for `specs:rollback` to be run where a shell exists.
+
 ## Rollback
 
 Only needed if something looks wrong after step 5.

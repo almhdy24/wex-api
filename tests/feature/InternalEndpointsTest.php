@@ -253,4 +253,35 @@ final class InternalEndpointsTest extends CIUnitTestCase
         $this->withHeaders(['X-Cron-Token' => self::CRON])->post('api/v1/internal/upgrade')->assertStatus(200);
         $this->withHeaders(['X-Cron-Token' => self::CRON])->post('api/v1/internal/upgrade')->assertStatus(200);
     }
+
+    /** `{"specs": ...}` on the upgrade call: the engine rollout without SSH (audit / dry-run never write). */
+    public function testUpgradeSpecsActions(): void
+    {
+        $this->setEnv('CRON_TOKEN', self::CRON);
+        $call = fn (array $body, string $token = self::CRON) => $this->withHeaders(['X-Cron-Token' => $token, 'Content-Type' => 'application/json'])
+            ->withBody(json_encode($body))->post('api/v1/internal/upgrade');
+
+        $call(['specs' => 'audit'], 'wrong')->assertStatus(403);
+        $call(['specs' => 'nonsense'])->assertStatus(422);
+
+        $auditRes = $call(['specs' => 'audit']);
+        $audit = json_decode((string) $auditRes->getJSON(), true);
+        $this->assertTrue($audit['success']);
+        $this->assertContains('== Spec engine audit (read-only) ==', $audit['data']['lines']);
+
+        $db = \Config\Database::connect();
+        $before = $db->table('spec_fields')->countAllResults();
+        $dryRes = $call(['specs' => 'dry-run']);
+        $dry = json_decode((string) $dryRes->getJSON(), true);
+        $this->assertFalse($dry['data']['written']);
+        $this->assertSame($before, $db->table('spec_fields')->countAllResults());
+
+        // seeded test DB: apply is a no-op and writes no manifest; the default call (no body) does not touch specs
+        $apply = json_decode((string) $call(['specs' => 'apply'])->getJSON(), true);
+        $this->assertFalse($apply['data']['written']);
+        $this->assertSame(['types' => 0, 'fields' => 0, 'options' => 0], $apply['data']['inserted']);
+        $this->assertSame($before, $db->table('spec_fields')->countAllResults());
+        $re = json_decode((string) $call(['specs' => 'reindex'])->getJSON(), true);
+        $this->assertTrue($re['success']);
+    }
 }

@@ -28,7 +28,8 @@
     "prices_updated_at",
     "orders_enabled",
     "recent_purchases_enabled",
-    "ticker_enabled"
+    "ticker_enabled",
+    "price_rounding_step"
   ],
   "properties": {
     "name": {
@@ -118,6 +119,11 @@
     "ticker_enabled": {
       "type": "boolean",
       "description": "deprecated alias of recent_purchases_enabled"
+    },
+    "price_rounding_step": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "SDG price grid. The cart mirrors the server discount: round_grid(floor(subtotal*(100-pct)/100), step)."
     }
   }
 }

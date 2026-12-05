@@ -42,6 +42,8 @@ class PublicShopService
             'social_instagram'        => $map['social_instagram'] ?? '',
             'lock_hours'              => isset($map['lock_hours']) ? (int) $map['lock_hours'] : 4,
             'app_discount_percent'    => isset($map['app_discount_percent']) ? (int) $map['app_discount_percent'] : 3,
+            // the price grid the order total is rounded to: the storefront cart mirrors the server's discount rule with it
+            'price_rounding_step'     => $this->pricingService->getRoundingStepSdg(),
             'prices_updated_at'       => $pricesUpdatedAt,
             'orders_enabled'          => \App\Services\SettingService::isOn($map['orders_enabled'] ?? null, true),
             'orders_disabled_message' => $map['orders_disabled_message'] ?? 'استقبال الطلبات متوقف مؤقتًا.',

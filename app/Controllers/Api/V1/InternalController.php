@@ -80,6 +80,15 @@ class InternalController extends BaseApiController
             return $this->respondError('غير مصرّح.', 403);
         }
 
+        // `{"specs":"audit"|"dry-run"|"apply"}`: the spec-engine rollout without a shell (HelioHost has no SSH).
+        // Only this action runs then (no migrations, no pages). audit and dry-run never write; apply is additive,
+        // idempotent and transactional (docs/SPEC-ENGINE-ROLLOUT.md).
+        $body = $this->request->getJSON(true);
+        $specs = is_array($body) && isset($body['specs']) ? (string) $body['specs'] : null;
+        if ($specs !== null) {
+            return $this->specsAction($specs, is_array($body['map'] ?? null) ? $body['map'] : []);
+        }
+
         $runner = service('migrations')->setNamespace(null);
         $before = count($runner->findMigrations());
         $runner->latest();
@@ -93,5 +102,43 @@ class InternalController extends BaseApiController
         log_message('notice', 'Upgrade: faq migration: ' . ($faq['status'] ?? ''));
 
         return $this->respondSuccess(['migrated' => true, 'known_migrations' => $before, 'pages' => $pages], 'حُدّثت قاعدة البيانات.');
+    }
+
+    /** @param array<string,string> $map definition slug => real category slug */
+    private function specsAction(string $mode, array $map): ResponseInterface
+    {
+        if (!in_array($mode, ['audit', 'dry-run', 'apply', 'reindex'], true)) {
+            return $this->respondError('specs يجب أن تكون audit أو dry-run أو apply أو reindex.', 422);
+        }
+        if ($mode === 'reindex') {
+            \App\Services\SpecSchemaService::flush();
+            return $this->respondSuccess(['mode' => $mode, 'reindexed' => (new \App\Services\CatalogIndexService())->rebuildAll(200)], 'أُعيد بناء فهرس البحث والفلاتر.');
+        }
+        $db = \Config\Database::connect();
+        $map = array_filter(array_map('strval', $map), static fn ($v, $k) => is_string($k) && $v !== '', ARRAY_FILTER_USE_BOTH);
+        if ($mode === 'audit') {
+            $report = \App\Libraries\SpecEngineAudit::report($db);
+            return $this->respondSuccess(['mode' => $mode, 'lines' => \App\Libraries\SpecEngineAudit::lines($report), 'report' => $report], 'تقرير محرك المواصفات.');
+        }
+        $plan = \App\Libraries\SpecEngineSeeding::plan($db, $map);
+        $lines = \App\Commands\SpecsSeed::describe($plan);
+        if ($mode === 'dry-run' || !$plan['tables_ok']) {
+            return $this->respondSuccess(['mode' => 'dry-run', 'written' => false, 'totals' => $plan['totals'], 'skipped' => $plan['skipped'], 'lines' => $lines], 'معاينة بلا كتابة.');
+        }
+        try {
+            $manifest = \App\Libraries\SpecEngineSeeding::apply($db, $plan);
+        } catch (\Throwable $e) {
+            log_message('error', 'specs apply failed: ' . $e->getMessage());
+            return $this->respondError('تعذر استيراد المواصفات وأُلغيت العملية كاملة. لم يتغير شيء.', 500);
+        }
+        \App\Services\SpecSchemaService::flush();
+        $file = null;
+        if ($manifest['fields'] !== [] || $manifest['types'] !== []) {
+            $file = WRITEPATH . 'spec-seed-' . gmdate('Ymd-His') . '.json';
+            file_put_contents($file, json_encode($manifest));
+        }
+        log_message('notice', 'Upgrade: specs applied: ' . json_encode(array_map('count', $manifest)));
+
+        return $this->respondSuccess(['mode' => 'apply', 'written' => $file !== null, 'inserted' => array_map('count', $manifest), 'manifest' => $file !== null ? basename($file) : null, 'next' => 'send {"specs":"reindex"}'], 'استُورد محرك المواصفات.');
     }
 }

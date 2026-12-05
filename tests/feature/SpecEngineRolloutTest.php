@@ -32,6 +32,9 @@ final class SpecEngineRolloutTest extends CIUnitTestCase
     /** @var list<int> product ids created by a test */
     private array $products = [];
 
+    /** @var array<string,list<array<string,mixed>>> engine rows saved before a test empties them (ids are restored exactly) */
+    private array $backup = [];
+
     private function db(): \CodeIgniter\Database\BaseConnection
     {
         return \Config\Database::connect();
@@ -48,7 +51,7 @@ final class SpecEngineRolloutTest extends CIUnitTestCase
         foreach ($this->products as $id) {
             $this->db()->table('products')->where('id', $id)->delete();
         }
-        (new SpecEngineSeeder(config('Database')))->run(); // leave the shared test DB seeded like every other test expects
+        $this->restoreEngine(); // the shared test DB goes back to exactly what it was, ids included (other tests rely on them)
         SpecSchemaService::flush();
         parent::tearDown();
     }
@@ -56,10 +59,27 @@ final class SpecEngineRolloutTest extends CIUnitTestCase
     private function emptyEngine(): void
     {
         $db = $this->db();
-        $db->table('spec_options')->truncate();
-        $db->table('spec_fields')->truncate();
-        $db->table('product_types')->truncate();
+        foreach (['product_types', 'spec_fields', 'spec_options'] as $t) {
+            $this->backup[$t] = $db->table($t)->get()->getResultArray();
+        }
+        $db->table('spec_options')->emptyTable();
+        $db->table('spec_fields')->emptyTable();
+        $db->table('product_types')->emptyTable();
         SpecSchemaService::flush();
+    }
+
+    private function restoreEngine(): void
+    {
+        $db = $this->db();
+        $db->table('spec_options')->emptyTable();
+        $db->table('spec_fields')->emptyTable();
+        $db->table('product_types')->emptyTable();
+        foreach (['product_types', 'spec_fields', 'spec_options'] as $t) {
+            foreach (array_chunk($this->backup[$t] ?? [], 50) as $chunk) {
+                $db->table($t)->insertBatch($chunk);
+            }
+        }
+        $this->backup = [];
     }
 
     /** @return array<string,int> */
