@@ -58,12 +58,14 @@ done
 
 echo "==> validate"
 fail() { echo "LAYOUT ERROR: $*" >&2; exit 1; }
-for f in index.html .htaccess api/index.php api/.htaccess "$CORE/.htaccess" "$CORE/.env.example" \
+for f in index.html .htaccess .well-known/assetlinks.json api/index.php api/.htaccess "$CORE/.htaccess" "$CORE/.env.example" \
          "$CORE/app/Config/Paths.php" "$CORE/vendor/codeigniter4/framework/system/Boot.php" uploads/.htaccess snapshots/.htaccess; do
   [ -e "$ROOT/$f" ] || fail "missing $f"
 done
 [ -e "$ROOT/$CORE/.env" ] && fail ".env must not be shipped"
 grep -q "__WEX_CORE_DIR__" "$ROOT/.htaccess" "$ROOT/api/index.php" && fail "unsubstituted core dir"
+# Android App Links: the dot folder must be in the web root and the root .htaccess must serve it (wex-web script)
+WEX_ROOT_HTACCESS="$ROOT/.htaccess" node "$WEB_DIR/scripts/check-assetlinks.mjs" "$ROOT" || fail "assetlinks.json or its .htaccess rules"
 BAD=$(find "$ROOT" \( -name '*.sqlite' -o -name '*.sqlite3' -o -name '*.db' -o -name '*.log' -o -name '.git' -o -name 'phpunit*' -o -name '.env' \) \
   -not -path '*/vendor/*')
 [ -n "$BAD" ] && { echo "$BAD" >&2; fail "dev/secret files present"; }
@@ -87,6 +89,8 @@ echo "==> manifest + zip"
 } > "$OUT/MANIFEST.txt"
 mv "$OUT/MANIFEST.txt" "$ROOT/MANIFEST.txt"
 ( cd "$ROOT" && zip -qr9 "$ZIP" . )
+# zip must carry the dot folder (some zip/copy steps skip hidden entries)
+unzip -l "$ZIP" | awk '$4 == ".well-known/assetlinks.json" { f = 1 } END { exit !f }' || { echo "release zip lacks .well-known/assetlinks.json" >&2; exit 1; }
 ( cd "$(dirname "$ZIP")" && sha256sum "$(basename "$ZIP")" > "$(basename "$ZIP").sha256" )
 echo "built $ZIP ($(du -h "$ZIP" | cut -f1)), $(grep -vc '^#' "$ROOT/MANIFEST.txt") files"
 cat "$ZIP.sha256"

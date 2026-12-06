@@ -17,5 +17,7 @@ rm -f "$OUT"
 if unzip -l "$OUT" | awk '{print $4}' | grep -E "^($CORE/\.env$|$CORE/writable/.+|uploads/products/.+)"; then
   echo "upgrade zip contains live-site paths" >&2; exit 1
 fi
+# Android App Links file must ship (dot folders are easy to lose)
+unzip -l "$OUT" | awk '$4 == ".well-known/assetlinks.json" { f = 1 } END { exit !f }' || { echo "upgrade zip lacks .well-known/assetlinks.json" >&2; exit 1; }
 ( cd "$(dirname "$OUT")" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256" )
 echo "built $OUT ($(du -h "$OUT" | cut -f1))"
