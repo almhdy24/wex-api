@@ -218,6 +218,82 @@ final class SpecEngineSeeding
     }
 
     /**
+     * Adds seed options that an EXISTING engine field lacks (matched by category + type + key, option by value).
+     * Never updates or deletes a row, never touches a field the seed does not know, never creates fields. Idempotent:
+     * a second run inserts nothing. Runs in one transaction. Used by the SpecOptionsTopUp migration, which the
+     * no-shell `POST /internal/upgrade` call runs on shared hosting.
+     *
+     * @return list<int> ids of the inserted spec_options rows
+     */
+    public static function topUpOptions(BaseConnection $db, array $map = []): array
+    {
+        $ids = [];
+        if (!self::tablesExist($db)) {
+            return $ids;
+        }
+        $now = gmdate('Y-m-d H:i:s');
+        if (method_exists($db, 'resetTransStatus')) {
+            $db->resetTransStatus();
+        }
+        $db->transBegin();
+        try {
+            foreach (SpecSeedData::all() as $slug => $def) {
+                $cat = $db->table('categories')->where('slug', $map[$slug] ?? $slug)->get()->getRowArray();
+                if (!$cat) {
+                    continue;
+                }
+                $catId = (int) $cat['id'];
+                $scopes = [[null, $def['fields']]];
+                foreach ($def['types'] as $key => $t) {
+                    $row = $db->table('product_types')->where(['category_id' => $catId, 'key' => $key])->get()->getRowArray();
+                    if ($row) {
+                        $scopes[] = [(int) $row['id'], $t['fields']];
+                    }
+                }
+                foreach ($scopes as [$typeId, $fields]) {
+                    foreach ($fields as $f) {
+                        $rows = self::optionRows($f['o'] ?? []);
+                        if ($rows === []) {
+                            continue;
+                        }
+                        $q = $db->table('spec_fields')->where(['category_id' => $catId, 'key' => $f['key']]);
+                        $typeId === null ? $q->where('product_type_id', null) : $q->where('product_type_id', $typeId);
+                        $field = $q->get()->getRowArray();
+                        if (!$field) {
+                            continue;
+                        }
+                        $have = [];
+                        $maxSort = 0;
+                        foreach ($db->table('spec_options')->where('field_id', $field['id'])->get()->getResultArray() as $o) {
+                            $have[(string) $o['value']] = true;
+                            $maxSort = max($maxSort, (int) ($o['sort'] ?? 0));
+                        }
+                        foreach ($rows as $o) {
+                            if (isset($have[$o['value']])) {
+                                continue;
+                            }
+                            $maxSort += 10;
+                            $ids[] = self::insert($db, 'spec_options', [
+                                'field_id' => (int) $field['id'], 'value' => $o['value'], 'label_ar' => $o['label'], 'sort' => $maxSort,
+                                'is_active' => 1, 'is_custom' => 0, 'created_at' => $now, 'updated_at' => $now,
+                            ]);
+                            $have[$o['value']] = true;
+                        }
+                    }
+                }
+            }
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            if (method_exists($db, 'resetTransStatus')) {
+                $db->resetTransStatus();
+            }
+            throw $e;
+        }
+        return $ids;
+    }
+
+    /**
      * Removes exactly the rows of a manifest. A field that gained options or a type that gained fields after the
      * seed (admin edits) is kept and reported. $apply=false only reports.
      *

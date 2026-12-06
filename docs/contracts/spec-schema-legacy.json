@@ -339,14 +339,8 @@
                     "label": "موديل الكرت",
                     "input": "text",
                     "group": "gpu",
-                    "placeholder": "مثال: GTX 1650",
-                    "max": 40,
-                    "when": {
-                        "field": "gpu_kind",
-                        "in": [
-                            "dedicated"
-                        ]
-                    }
+                    "placeholder": "مثال: Iris Xe أو GTX 1650",
+                    "max": 40
                 },
                 {
                     "key": "battery_hours",
@@ -367,8 +361,24 @@
                             "label": "Windows 11"
                         },
                         {
+                            "value": "win11_home",
+                            "label": "Windows 11 Home"
+                        },
+                        {
+                            "value": "win11_pro",
+                            "label": "Windows 11 Pro"
+                        },
+                        {
                             "value": "win10",
                             "label": "Windows 10"
+                        },
+                        {
+                            "value": "win10_home",
+                            "label": "Windows 10 Home"
+                        },
+                        {
+                            "value": "win10_pro",
+                            "label": "Windows 10 Pro"
                         },
                         {
                             "value": "macos",

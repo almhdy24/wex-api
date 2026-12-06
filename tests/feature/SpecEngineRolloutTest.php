@@ -143,11 +143,11 @@ final class SpecEngineRolloutTest extends CIUnitTestCase
         $plan = SpecEngineSeeding::plan($this->db());
         $this->assertSame($before, $this->engineCounts());
         $this->assertTrue($plan['tables_ok']);
-        $this->assertSame(['types' => 16, 'fields' => 97, 'options' => 259], $plan['totals']);
+        $this->assertSame(['types' => 16, 'fields' => 97, 'options' => 263], $plan['totals']);
         $text = implode("\n", SpecsSeed::describe($plan));
         $this->assertStringContainsString('+ field cpu_family [select] options=13', $text);
         $this->assertStringContainsString('+ type  mouse', $text);
-        $this->assertStringContainsString('TOTAL to insert: 16 types, 97 fields, 259 options', $text);
+        $this->assertStringContainsString('TOTAL to insert: 16 types, 97 fields, 263 options', $text);
     }
 
     public function testApplyIsIdempotentAndASecondRunIsANoOp(): void
@@ -155,7 +155,7 @@ final class SpecEngineRolloutTest extends CIUnitTestCase
         $db = $this->db();
         $first = SpecEngineSeeding::apply($db, SpecEngineSeeding::plan($db));
         $this->assertCount(97, $first['fields']);
-        $this->assertSame(['types' => 16, 'fields' => 97, 'options' => 259], $this->engineCounts());
+        $this->assertSame(['types' => 16, 'fields' => 97, 'options' => 263], $this->engineCounts());
         $print = $this->fingerprint(['product_types', 'spec_fields', 'spec_options']);
 
         $plan2 = SpecEngineSeeding::plan($db);

@@ -190,6 +190,22 @@ paths:
         '503':
           description: Database unreachable
         '429': {$ref: '#/components/responses/Error'}
+  /api/v1/version:
+    get:
+      operationId: version_index
+      summary: "API build stamp and feature keys"
+      tags: [health]
+      description: "Read-only, no auth, Cache-Control no-store. data: commit (short hash from build-stamp.json or null), built_at, features (list of feature keys this API build serves, see VersionController::FEATURES), spec_engine (true when the spec engine has fields). The admin compares features with the keys its build needs and shows one line when the server lacks one. Rate limit: 60 requests per 60 s per client (bucket version)."
+      x-routes-line: 18
+      x-rate-limit: "60,60,version"
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '429': {$ref: '#/components/responses/Error'}
   /api/v1/app-config:
     get:
       operationId: appConfig_index

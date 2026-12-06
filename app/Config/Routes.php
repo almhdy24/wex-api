@@ -15,6 +15,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->get('ping', 'PingController::index');
     $routes->get('health', 'HealthController::live', ['filter' => 'throttle:120,60,health_live']);
     $routes->get('health/status', 'HealthController::index', ['filter' => 'throttle:60,60,health']);
+    $routes->get('version', 'VersionController::index', ['filter' => 'throttle:60,60,version']);
     $routes->get('app-config', 'AppConfigController::index', ['filter' => 'throttle:120,60,app_config']);
 
     // Shared-hosting internals (404 unless CRON_TOKEN / INSTALL_TOKEN are configured)

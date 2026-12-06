@@ -90,7 +90,7 @@ final class SpecValidatorTest extends CIUnitTestCase
         $check('number not numeric', isset(SpecValidator::validate($laptop, ['weight_kg' => 'heavy'] + $ok)['spec_data.weight_kg']));
         $check('boolean ok/bad', SpecValidator::validate($laptop, ['touch' => true] + $ok) === [] && isset(SpecValidator::validate($laptop, ['touch' => 'maybe'] + $ok)['spec_data.touch']));
         $check('boolean false kept by clean', SpecValidator::clean($laptop, ['touch' => false] + $ok)['touch'] === false);
-        $check('conditional gpu_model hidden when integrated', !array_key_exists('gpu_model', SpecValidator::clean($laptop, ['gpu_model' => 'GTX'] + $ok)));
+        $check('gpu_model kept for integrated graphics (round C.7)', (SpecValidator::clean($laptop, ['gpu_model' => 'Iris Xe'] + $ok)['gpu_model'] ?? null) === 'Iris Xe');
         $check('conditional parent array does not throw', is_array(SpecValidator::validate($laptop, ['cpu_family' => ['i5']] + $ok)));
 
         // ---- 'other'

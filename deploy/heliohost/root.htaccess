@@ -90,6 +90,10 @@ AddType image/avif .avif
     <FilesMatch "^sw\.js$">
         Header set Service-Worker-Allowed "/"
     </FilesMatch>
+    # /admin/version.json: which admin build is live (compare with /api/v1/version); never cached
+    <FilesMatch "^version\.json$">
+        Header set Cache-Control "no-store"
+    </FilesMatch>
     # Content-hashed build output is immutable
     <If "%{REQUEST_URI} =~ m#^/assets/#">
         Header set Cache-Control "public, max-age=31536000, immutable"

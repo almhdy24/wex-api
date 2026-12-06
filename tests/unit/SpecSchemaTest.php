@@ -45,8 +45,11 @@ final class SpecSchemaTest extends CIUnitTestCase
 
     public function testConditionalFieldsAreSkippedWhenHidden(): void
     {
-        $data = ['gpu_kind' => 'integrated', 'gpu_model' => 'anything'];
-        $this->assertSame(['gpu_kind' => 'integrated'], SpecSchema::clean('laptop', $data));
+        // cpu_gen only applies to Intel/AMD families
+        $data = ['cpu_family' => 'm1', 'cpu_gen' => '8'];
+        $this->assertSame(['cpu_family' => 'm1'], SpecSchema::clean('laptop', $data));
+        // round C.7: the graphics name is kept for integrated graphics too (Iris Xe, UHD)
+        $this->assertSame(['gpu_kind' => 'integrated', 'gpu_model' => 'Iris Xe'], SpecSchema::clean('laptop', ['gpu_kind' => 'integrated', 'gpu_model' => 'Iris Xe']));
     }
 
     public function testLabelMapAndChips(): void

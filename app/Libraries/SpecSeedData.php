@@ -14,6 +14,16 @@ namespace App\Libraries;
  */
 final class SpecSeedData
 {
+    /**
+     * Operating systems (legacy schema and engine seed share this list). win11/win10 stay for existing products;
+     * the editions were added in round C.7 and reach an already-seeded engine through the SpecOptionsTopUp migration.
+     */
+    public const OS_OPTIONS = [
+        'win11' => 'Windows 11', 'win11_home' => 'Windows 11 Home', 'win11_pro' => 'Windows 11 Pro',
+        'win10' => 'Windows 10', 'win10_home' => 'Windows 10 Home', 'win10_pro' => 'Windows 10 Pro',
+        'macos' => 'macOS', 'linux' => 'Linux', 'none' => 'بدون نظام',
+    ];
+
     private static function f(string $key, string $label, string $type, array $o = []): array
     {
         return ['key' => $key, 'label' => $label, 'type' => $type] + $o;
@@ -72,14 +82,14 @@ final class SpecSeedData
             $F('panel', 'نوع الشاشة', 'select', ['group' => 'screen', 'other' => 1, 'o' => ['IPS' => 'IPS', 'TN' => 'TN', 'OLED' => 'OLED']]),
             $F('touch', 'شاشة لمس', 'boolean', ['group' => 'screen']),
             $F('gpu_kind', 'بطاقة الرسوميات', 'select', ['group' => 'gpu', 'required' => 1, 'filter' => 1, 'o' => ['integrated' => 'مدمج', 'dedicated' => 'مخصص']]),
-            $F('gpu_model', 'موديل الكرت', 'text', ['group' => 'gpu', 'len' => 40, 'help' => 'مثال: GTX 1650', 'when' => ['field' => 'gpu_kind', 'in' => ['dedicated']]]),
+            $F('gpu_model', 'موديل الكرت', 'text', ['group' => 'gpu', 'len' => 40, 'help' => 'مثال: Iris Xe أو GTX 1650']),
             $F('battery_health', 'صحة البطارية', 'number', ['group' => 'extra', 'unit' => '%', 'min' => 1, 'max' => 100]),
             $F('battery_hours', 'البطارية (ساعات تقريباً)', 'number', ['group' => 'extra', 'unit' => 'ساعة', 'min' => 1, 'max' => 24]),
             $F('keyboard_layout', 'لغة الكيبورد', 'multiselect', ['group' => 'extra', 'o' => ['ar' => 'عربي', 'en' => 'إنجليزي']]),
             $F('keyboard_backlit', 'إضاءة الكيبورد', 'boolean', ['group' => 'extra']),
             $F('webcam', 'كاميرا ويب', 'boolean', ['group' => 'extra']),
             $F('ports', 'المنافذ', 'multiselect', ['group' => 'extra', 'other' => 1, 'o' => ['usb_a' => 'USB-A', 'usb_c' => 'USB-C', 'hdmi' => 'HDMI', 'lan' => 'LAN', 'sd' => 'قارئ SD', 'audio' => 'منفذ سماعة']]),
-            $F('os', 'نظام التشغيل', 'select', ['group' => 'extra', 'other' => 1, 'o' => ['win11' => 'Windows 11', 'win10' => 'Windows 10', 'macos' => 'macOS', 'linux' => 'Linux', 'none' => 'بدون نظام']]),
+            $F('os', 'نظام التشغيل', 'select', ['group' => 'extra', 'other' => 1, 'o' => self::OS_OPTIONS]),
             $F('weight_kg', 'الوزن', 'number', ['group' => 'extra', 'unit' => 'كجم', 'min' => 0.3, 'max' => 6]),
             $F('color', 'اللون', 'select', ['group' => 'extra', 'other' => 1, 'o' => self::colors()]),
             $F('included_items', 'المرفقات', 'multiselect', ['group' => 'extra', 'other' => 1, 'o' => ['charger' => 'شاحن', 'bag' => 'حقيبة', 'box' => 'كرتونة']]),

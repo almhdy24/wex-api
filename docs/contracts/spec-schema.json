@@ -702,13 +702,8 @@
                     "min": null,
                     "max": null,
                     "max_length": 40,
-                    "help": "مثال: GTX 1650",
-                    "when": {
-                        "field": "gpu_kind",
-                        "in": [
-                            "dedicated"
-                        ]
-                    },
+                    "help": "مثال: Iris Xe أو GTX 1650",
+                    "when": null,
                     "product_type": null,
                     "options": []
                 },
@@ -915,8 +910,32 @@
                             "is_active": true
                         },
                         {
+                            "value": "win11_home",
+                            "label": "Windows 11 Home",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "win11_pro",
+                            "label": "Windows 11 Pro",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
                             "value": "win10",
                             "label": "Windows 10",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "win10_home",
+                            "label": "Windows 10 Home",
+                            "is_custom": false,
+                            "is_active": true
+                        },
+                        {
+                            "value": "win10_pro",
+                            "label": "Windows 10 Pro",
                             "is_custom": false,
                             "is_active": true
                         },

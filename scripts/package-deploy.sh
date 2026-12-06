@@ -38,6 +38,8 @@ rsync -a --delete \
 ( cd "$ROOT/$CORE" && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --quiet )
 mkdir -p "$ROOT/$CORE/writable/"{cache,logs,session,uploads/proofs,database}
 cp "$API_DIR/deploy/heliohost/env.production.example" "$ROOT/$CORE/.env.example"
+# Build stamp read by GET /api/v1/version (commit + date only, no secrets).
+printf '{"commit":"%s","built_at":"%s"}\n' "$(git -C "$API_DIR" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$ROOT/$CORE/build-stamp.json"
 
 echo "==> web-root files"
 mkdir -p "$ROOT/api" "$ROOT/uploads/products" "$ROOT/snapshots"

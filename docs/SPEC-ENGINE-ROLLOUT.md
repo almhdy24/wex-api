@@ -89,6 +89,14 @@ that gained fields is **kept and listed** (`kept: ...`). Products are never touc
 returns the legacy shape and the admin's built-in fallback covers laptops and phones.
 Hard rollback: restore the SQL file from step 1.
 
+## New seed options on an engine that is already seeded (round C.7)
+
+`apply` never touches existing engine rows, so options added to SpecSeedData later (Windows 11/10 Home and Pro) reach an
+already-seeded install through the `SpecOptionsTopUp` migration, which the plain upgrade call runs:
+`curl -s -X POST -H "X-Cron-Token: $T" https://wex-technology.com/api/v1/internal/upgrade`. It only inserts the missing
+option values of seed fields that exist (never updates or deletes, idempotent) and lists the new ids in
+`writable/spec-options-topup-*.json`. With the engine empty it does nothing (the legacy schema has the same list).
+
 ## Not covered / limits
 
 * Existing engine rows are never modified. If an engine field exists but has no options (an old half-finished import),

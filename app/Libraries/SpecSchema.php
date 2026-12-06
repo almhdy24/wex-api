@@ -101,10 +101,9 @@ class SpecSchema
                     ['key' => 'screen_inch', 'label' => 'حجم الشاشة', 'input' => 'segmented', 'options' => self::opts(['11.6', '13.3', '14', '15.6', '17.3'], 'بوصة'), 'required' => true, 'group' => 'screen'],
                     ['key' => 'resolution', 'label' => 'الدقة', 'input' => 'segmented', 'options' => self::opts(['HD' => 'HD', 'FHD' => 'Full HD', 'QHD' => 'QHD', '4K' => '4K']), 'group' => 'screen'],
                     ['key' => 'gpu_kind', 'label' => 'بطاقة الرسوميات', 'input' => 'segmented', 'options' => self::opts(['integrated' => 'مدمج', 'dedicated' => 'مخصص']), 'required' => true, 'group' => 'gpu'],
-                    ['key' => 'gpu_model', 'label' => 'موديل الكرت', 'input' => 'text', 'group' => 'gpu', 'placeholder' => 'مثال: GTX 1650', 'max' => 40,
-                        'when' => ['field' => 'gpu_kind', 'in' => ['dedicated']]],
+                    ['key' => 'gpu_model', 'label' => 'موديل الكرت', 'input' => 'text', 'group' => 'gpu', 'placeholder' => 'مثال: Iris Xe أو GTX 1650', 'max' => 40],
                     ['key' => 'battery_hours', 'label' => 'البطارية (ساعات تقريبًا)', 'input' => 'number', 'min' => 1, 'max' => 24, 'unit' => 'ساعة', 'group' => 'extra'],
-                    ['key' => 'os', 'label' => 'نظام التشغيل', 'input' => 'select', 'options' => self::opts(['win11' => 'Windows 11', 'win10' => 'Windows 10', 'macos' => 'macOS', 'linux' => 'Linux', 'none' => 'بدون نظام']), 'group' => 'extra'],
+                    ['key' => 'os', 'label' => 'نظام التشغيل', 'input' => 'select', 'options' => self::opts(SpecSeedData::OS_OPTIONS), 'group' => 'extra'],
                 ],
                 'display' => [
                     ['label' => 'المعالج', 'icon' => 'cpu', 'value' => '{cpu_family} · {cpu_gen} · {cpu_model}', 'chip' => '{cpu_family.short}', 'card' => 1],
