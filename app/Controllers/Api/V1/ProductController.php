@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api\V1;
 
+use App\Libraries\CatalogCache;
 use App\Libraries\HttpCache;
 use App\Presenters\PublicProductPresenter;
 use App\Services\CatalogService;
@@ -40,7 +41,7 @@ class ProductController extends BaseApiController
         $req = ProductListRequest::validated($this->request->getGet());
 
         if ($req['cursor_mode']) {
-            $r = $this->productService->listPublicProductsCursor($req, $req['cursor'], $req['limit'] ?? 20);
+            $r = CatalogCache::remember('list_cursor', $req, fn () => $this->productService->listPublicProductsCursor($req, $req['cursor'], $req['limit'] ?? 20));
             $meta = ['limit' => $req['limit'] ?? 20, 'next_cursor' => $r['next_cursor'], 'has_more' => $r['has_more']];
             if ($r['total'] !== null) {
                 $meta['total'] = $r['total'];
@@ -51,7 +52,7 @@ class ProductController extends BaseApiController
         }
 
         [$page, $perPage] = $this->getPaginationParams();
-        $result = $this->productService->listPublicProducts($req, $page, $perPage);
+        $result = CatalogCache::remember('list', [$req, $page, $perPage], fn () => $this->productService->listPublicProducts($req, $page, $perPage));
         $res = $this->respondPaginated(
             items: PublicProductPresenter::presentCollection($result['items']),
             page: $page,
@@ -85,7 +86,7 @@ class ProductController extends BaseApiController
     public function related(string $slug): ResponseInterface
     {
         $limit = (int) $this->request->getGet('limit');
-        $res = $this->respondSuccess($this->catalog->related($slug, $limit > 0 ? $limit : 8), lang('Catalog.msg_related'));
+        $res = $this->respondSuccess(CatalogCache::remember('related', [$slug, $limit], fn () => $this->catalog->related($slug, $limit > 0 ? $limit : 8)), lang('Catalog.msg_related'));
 
         return HttpCache::apply($this->request, $res, 120);
     }
@@ -104,9 +105,10 @@ class ProductController extends BaseApiController
      */
     public function show(string $slug): ResponseInterface
     {
-        $data = $this->productService->getPublicProductDetail($slug);
-        $presented = PublicProductPresenter::presentDetail($data);
+        // cached 60 s on the server (invalidated by any admin save) and public 60 s + ETag for browsers and the edge:
+        // it was the one catalog read sent no-store, so it could never be cached anywhere
+        $presented = CatalogCache::remember('detail', $slug, fn () => PublicProductPresenter::presentDetail($this->productService->getPublicProductDetail($slug)));
 
-        return $this->respondSuccess($presented, 'تفاصيل الجهاز');
+        return HttpCache::apply($this->request, $this->respondSuccess($presented, 'تفاصيل الجهاز'), 60);
     }
 }

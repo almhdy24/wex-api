@@ -37,6 +37,7 @@ class Filters extends BaseFilters
         'requestid'     => \App\Filters\RequestIdFilter::class,
         'slowlog'       => \App\Filters\SlowRequestFilter::class,
         'maintenance'   => \App\Filters\MaintenanceFilter::class,
+        'catalogbump'   => \App\Filters\CatalogCacheBump::class,
     ];
 
     /**
@@ -88,5 +89,8 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        // a successful admin write or a new order drops the server catalog cache (App\Libraries\CatalogCache)
+        'catalogbump' => ['after' => ['api/v1/admin/*', 'api/v1/orders', 'api/v1/orders/*', 'api/v1/internal/*']],
+    ];
 }
