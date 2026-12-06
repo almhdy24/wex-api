@@ -47,7 +47,9 @@ final class HttpCache
         if ($header === '') {
             return false;
         }
-        $strip = static fn (string $t): string => trim(preg_replace('#^W/#', '', trim($t)));
+        // Apache mod_deflate appends "-gzip" (or "-br") inside the quotes of the ETag it sends, so the client sends that
+        // form back; without dropping it, 304 never matched in production (found by curl, Round C.7).
+        $strip = static fn (string $t): string => preg_replace('#-(gzip|br|deflate)"$#', '"', trim(preg_replace('#^W/#', '', trim($t))));
         foreach (explode(',', $header) as $cand) {
             if ($strip($cand) === '*' || $strip($cand) === $strip($etag)) {
                 return true;

@@ -88,6 +88,10 @@ final class CatalogPerfTest extends CIUnitTestCase
         $this->assertNotSame('', $etag);
         $this->assertLessThan($cold, $warm);
         $this->withHeaders(['If-None-Match' => $etag])->get("/api/v1/products/{$slug}")->assertStatus(304);
+        // what browsers send back in production: Apache mod_deflate adds "-gzip" inside the quotes
+        $this->withHeaders(['If-None-Match' => substr($etag, 0, -1) . '-gzip"'])->get("/api/v1/products/{$slug}")->assertStatus(304);
+        $this->withHeaders(['If-None-Match' => substr($etag, 0, -1) . '-br"'])->get("/api/v1/products/{$slug}")->assertStatus(304);
+        $this->withHeaders(['If-None-Match' => 'W/"different-gzip"'])->get("/api/v1/products/{$slug}")->assertStatus(200);
         // signed-in requests never land in a shared cache
         $this->withHeaders(['Authorization' => 'Bearer x'])->get("/api/v1/products/{$slug}");
     }
