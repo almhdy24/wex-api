@@ -88,6 +88,17 @@ final class AdminOrdersListTest extends CIUnitTestCase
         return array_values(array_filter(array_column($this->json($res)['data'], 'order_number'), static fn ($n) => str_starts_with((string) $n, 'ZT-')));
     }
 
+    public function testOldestReviewComesFirstBeforePagination(): void
+    {
+        $u = (int) $this->makeUser('zt_review@example.com')->id;
+        foreach (['ZT-REVIEW1', 'ZT-REVIEW2'] as $no) {
+            $this->order($no, $u, ['status' => 'payment_review']);
+        }
+        $qs = 'q=ZT-REVIEW&per_page=1&status=payment_review';
+        $this->assertSame(['ZT-REVIEW1'], $this->numbers($qs . '&sort=oldest'));
+        $this->assertSame(['ZT-REVIEW2'], $this->numbers($qs));
+    }
+
     public function testKhartoumDayFilterConvertsToUtc(): void
     {
         $u = (int) $this->makeUser('zt_a@example.com')->id;

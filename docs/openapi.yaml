@@ -894,7 +894,7 @@ paths:
                     required: [product_id, quantity]
                     properties:
                       product_id: {type: integer}
-                      quantity: {type: integer, minimum: 1}
+                      quantity: {type: integer, minimum: 1, maximum: 10, description: "Limit applies to the combined quantity per product."}
                 shipping_zone_id: {type: integer}
                 delivery_address: {type: string}
                 coupon_code: {type: string}
@@ -1245,7 +1245,7 @@ paths:
                     required: [product_id, quantity]
                     properties:
                       product_id: {type: integer}
-                      quantity: {type: integer, minimum: 1}
+                      quantity: {type: integer, minimum: 1, maximum: 10, description: "Limit applies to the combined quantity per product."}
                 order_type: {type: string, enum: [pickup, delivery]}
                 shipping_zone_id: {type: integer}
       responses:
@@ -1773,7 +1773,7 @@ paths:
                     required: [product_id, quantity]
                     properties:
                       product_id: {type: integer}
-                      quantity: {type: integer, minimum: 1}
+                      quantity: {type: integer, minimum: 1, maximum: 10, description: "Limit applies to the combined quantity per product."}
                 delivery_type: {type: string, enum: [pickup, delivery]}
                 shipping_zone_id: {type: integer}
                 coupon_code: {type: string}
@@ -2365,13 +2365,14 @@ paths:
       operationId: adminOrderAdmin_index
       summary: "List orders: filters, page or cursor paging, meta.total"
       tags: [admin-orders]
-      description: "Roles: admin,staff. Paging: page/per_page (meta page,per_page,total,total_pages) or cursor/limit<=50 (meta limit,next_cursor,has_more,total; cursor is signed, valid 24 h, bound to the filters; a bad cursor is 422 fields.cursor). Newest first. Items carry lock_expires_at and proofs[] (id,status,uploaded_at,reviewed_at,image_url). Errors use the standard {error:{code,message,fields,request_id}} contract (422 per bad filter)."
+      description: "Roles: admin,staff. Paging: page/per_page (meta page,per_page,total,total_pages) or cursor/limit<=50 (meta limit,next_cursor,has_more,total; cursor is signed, valid 24 h, bound to the filters; a bad cursor is 422 fields.cursor). Newest first by default. Page mode also accepts sort=oldest. Items carry lock_expires_at and proofs[] (id,status,uploaded_at,reviewed_at,image_url). Errors use the standard {error:{code,message,fields,request_id}} contract (422 per bad filter)."
       x-routes-line: 159
       security:
         - bearerAuth: []
       parameters:
         - {name: page, in: query, schema: {type: integer}}
         - {name: per_page, in: query, schema: {type: integer}}
+        - {name: sort, in: query, schema: {type: string, enum: [newest, oldest]}, description: "Oldest is available for page mode only."}
         - {name: cursor, in: query, schema: {type: string}, description: "from meta.next_cursor; selects cursor mode"}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50}, description: "selects cursor mode"}
         - {name: status, in: query, schema: {type: string}}
@@ -4512,6 +4513,7 @@ paths:
         - {name: page, in: query, schema: {type: integer}}
         - {name: per_page, in: query, schema: {type: integer}}
         - {name: status, in: query, schema: {type: string, enum: [published, draft, archived, hidden, out]}}
+        - {name: stock, in: query, schema: {type: string, enum: [in_stock, low_stock, out_of_stock]}, description: "Low stock includes 1 through meta.low_stock_threshold."}
       responses:
         '200':
           description: Success envelope
@@ -5906,12 +5908,22 @@ paths:
       responses:
         '200':
           description: HTML, XML or text document (not the JSON envelope)
+  /products:
+    get:
+      operationId: seo_product_catalog
+      summary: "Canonical storefront catalog"
+      tags: [server-rendered]
+      x-routes-line: 350
+      security: []
+      responses:
+        '200':
+          description: HTML with catalog metadata
   /catalog:
     get:
       operationId: seo_page_2
       summary: "Page (seo)"
       tags: [server-rendered]
-      x-routes-line: 333
+      x-routes-line: 351
       security: []
       responses:
         '200':

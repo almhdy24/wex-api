@@ -20,6 +20,8 @@ class Wex extends BaseConfig
         self::ROLE_ADMIN,
     ];
 
+    public const MAX_QUANTITY_PER_PRODUCT = 10;
+
     // Product Types
     public const PRODUCT_TYPE_LAPTOP    = 'laptop';
     public const PRODUCT_TYPE_PHONE     = 'phone';

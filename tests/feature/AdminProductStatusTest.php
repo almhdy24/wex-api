@@ -40,6 +40,30 @@ final class AdminProductStatusTest extends CIUnitTestCase
         return array_column($this->json($res)['data'], 'id');
     }
 
+    public function testStockFilterAppliesBeforePagination(): void
+    {
+        $t = $this->adminToken();
+        $db = \Config\Database::connect();
+        $rows = $db->table('products')->where('deleted_at', null)->orderBy('id', 'DESC')->get(2)->getResult();
+        $base = $this->json($this->api('GET', '/api/v1/admin/products?per_page=1', $t));
+        $threshold = $base['meta']['low_stock_threshold'];
+        try {
+            $db->table('products')->where('id', $rows[0]->id)->update(['stock_quantity' => 0]);
+            $db->table('products')->where('id', $rows[1]->id)->update(['stock_quantity' => $threshold]);
+            $res = $this->json($this->api('GET', '/api/v1/admin/products?stock=low_stock&per_page=1', $t));
+            $this->assertSame((int) $rows[1]->id, (int) $res['data'][0]['id']);
+            $total = $db->table('products')->where('deleted_at', null)->where('stock_quantity >', 0)
+                ->where('stock_quantity <=', $threshold)->countAllResults();
+            $this->assertSame($total, $res['meta']['total']);
+            $this->assertNotContains((int) $rows[0]->id, $this->ids('stock=in_stock', $t));
+            $this->api('GET', '/api/v1/admin/products?stock=unknown', $t)->assertStatus(422);
+        } finally {
+            foreach ($rows as $row) {
+                $db->table('products')->where('id', $row->id)->update(['stock_quantity' => $row->stock_quantity]);
+            }
+        }
+    }
+
     public function testArchivedFilterCountsAndRestoreByPatch(): void
     {
         $t  = $this->adminToken();

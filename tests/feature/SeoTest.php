@@ -24,9 +24,21 @@ final class SeoTest extends CIUnitTestCase
 
     private function ld(string $html): array
     {
-        preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $m);
+        preg_match_all('#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $html, $m);
 
         return array_map(static fn ($j) => json_decode($j, true), $m[1]);
+    }
+
+    public function testCatalogAliasesShareOneCanonical(): void
+    {
+        foreach (['/catalog', '/products'] as $path) {
+            $res = $this->get($path);
+            $res->assertStatus(200);
+            $this->assertMatchesRegularExpression('#rel="canonical" href="https?://[^"]+/products"#', $res->getBody());
+        }
+        $xml = $this->get('/sitemap.xml')->getBody();
+        $this->assertStringContainsString('/products</loc>', $xml);
+        $this->assertStringNotContainsString('/catalog</loc>', $xml);
     }
 
     public function testProductPageCarriesMetaAndProductJsonLd(): void
@@ -45,6 +57,10 @@ final class SeoTest extends CIUnitTestCase
 
         $product = array_values(array_filter($this->ld($html), static fn ($d) => ($d['@type'] ?? '') === 'Product'))[0] ?? null;
         $this->assertNotNull($product);
+        $this->assertSame(1, substr_count($html, 'id="ld-product"'));
+        $crumbs = $this->ld($html)[1];
+        $this->assertSame('BreadcrumbList', $crumbs['@type']);
+        $this->assertSame($product['offers']['url'], $crumbs['itemListElement'][2]['item']);
         $this->assertSame($p->name, $product['name']);
         $this->assertSame('SDG', $product['offers']['priceCurrency']);
         $this->assertGreaterThan(0, (int) $product['offers']['price']);

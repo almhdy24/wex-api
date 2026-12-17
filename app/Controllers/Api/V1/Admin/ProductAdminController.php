@@ -8,6 +8,7 @@ use App\Models\ProductModel;
 use App\Presenters\AdminProductPresenter;
 use App\Services\ProductService;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Wex;
 
 /**
  * ProductAdminController
@@ -41,7 +42,7 @@ class ProductAdminController extends BaseApiController
         [$page, $perPage] = $this->getPaginationParams();
 
         $filters = [];
-        foreach (['type', 'category_id', 'is_active', 'q', 'subcategory', 'needs_review', 'is_draft', 'out_of_stock', 'condition', 'brand_id', 'status', 'sort'] as $key) {
+        foreach (['type', 'category_id', 'is_active', 'q', 'subcategory', 'needs_review', 'is_draft', 'out_of_stock', 'stock', 'condition', 'brand_id', 'status', 'sort'] as $key) {
             $val = $this->request->getGet($key);
             if ($val !== null && $val !== '') {
                 $filters[$key] = $val;
@@ -50,6 +51,10 @@ class ProductAdminController extends BaseApiController
 
         if (isset($filters['status']) && !in_array($filters['status'], ['published', 'draft', 'archived', 'hidden', 'out'], true)) {
             throw new ValidationFailedException(['status' => lang('AdminList.status_invalid')]);
+        }
+
+        if (isset($filters['stock']) && !in_array($filters['stock'], [Wex::STOCK_STATUS_IN_STOCK, Wex::STOCK_STATUS_LOW_STOCK, Wex::STOCK_STATUS_OUT_OF_STOCK], true)) {
+            throw new ValidationFailedException(['stock' => lang('AdminList.status_invalid')]);
         }
 
         $result = $this->productService->listAdminProducts($filters, $page, $perPage);
@@ -68,7 +73,10 @@ class ProductAdminController extends BaseApiController
             $presentedItems,
             'قائمة الأجهزة (إدارة)',
             200,
-            \App\Libraries\ApiResponse::pagination($page, $perPage, $result['total']) + ['status_counts' => $this->productService->adminStatusCounts()]
+            \App\Libraries\ApiResponse::pagination($page, $perPage, $result['total']) + [
+                'status_counts' => $this->productService->adminStatusCounts(),
+                'low_stock_threshold' => $result['low_stock_threshold'],
+            ]
         );
     }
 

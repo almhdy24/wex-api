@@ -161,7 +161,7 @@ class OrderService
             if ($productId <= 0 || $qty <= 0) {
                 continue;
             }
-            if ($qty > 10) {
+            if (($consolidatedItems[$productId] ?? 0) + $qty > Wex::MAX_QUANTITY_PER_PRODUCT) {
                 throw new ValidationFailedException('الحد الأقصى للكمية لكل منتج هو 10 قطع.', [
                     'quantity' => 'لا يمكن طلب أكثر من 10 قطع من نفس المنتج.',
                 ]);
@@ -1084,7 +1084,9 @@ class OrderService
             }
         } else {
             $offset = ($page - 1) * $perPage;
-            $orders = $builder->orderBy('id', 'DESC')->findAll($perPage, $offset);
+            // The review queue must start with the oldest orders across the entire backlog.
+            $direction = ($filters['sort'] ?? '') === 'oldest' ? 'ASC' : 'DESC';
+            $orders = $builder->orderBy('id', $direction)->findAll($perPage, $offset);
         }
 
         $userIds = array_filter(array_unique(array_map(static fn($o) => (int) $o->user_id, $orders)));

@@ -66,8 +66,12 @@ class SeoService
 
             return $default;
         }
-        if ($path === '/catalog') {
-            return ['title' => 'تصفّح الأجهزة | ' . $shopName, 'description' => 'تصفّح أجهزة اللابتوب والهواتف والملحقات المتوفرة مع الأسعار بالسعر المحلي (ج.س).'] + $default;
+        if ($path === '/catalog' || $path === '/products') {
+            return [
+                'canonical' => $base . '/products',
+                'title' => 'أسعار اللابتوبات والهواتف في السودان | ' . $shopName,
+                'description' => 'تصفّح أجهزة اللابتوب والهواتف والملحقات وقارن الأسعار بالجنيه السوداني.',
+            ] + $default;
         }
         if ($path === '/faq') {
             return ['title' => 'الأسئلة الشائعة | ' . $shopName, 'description' => 'كيف تطلب، وكيف يعمل تثبيت السعر والتحويل البنكي، والاستلام والتوصيل.'] + $default;
@@ -104,20 +108,30 @@ class SeoService
         $condition = match ($p['condition']) {
             'new'           => 'جديد',
             'refurbished'   => 'مجدد',
-            default         => 'مستعمل مستورد',
+            'used_imported' => 'مستعمل مستورد',
+            default         => '',
         };
         $price = number_format((int) $p['price_sdg']) . "\u{00A0}ج.س";
         $desc = trim(($p['short_description'] ?: '') . ' ') ?: $p['name'];
         $availability = match ($p['stock_status']) {
             'out_of_stock' => 'https://schema.org/OutOfStock',
             'low_stock'    => 'https://schema.org/LimitedAvailability',
-            default        => 'https://schema.org/InStock',
+            'in_stock'     => 'https://schema.org/InStock',
+            default        => null,
         };
+
+        $itemCondition = match ($p['condition']) {
+            'new'           => 'https://schema.org/NewCondition',
+            'used_imported' => 'https://schema.org/UsedCondition',
+            'refurbished'   => 'https://schema.org/RefurbishedCondition',
+            default         => null,
+        };
+        $url = $base . '/products/' . rawurlencode($p['slug']);
 
         return [
             'title'       => $p['name'] . ' - ' . $price . ' | ' . $shopName,
             'description' => $this->excerpt("{$condition} · {$price} · {$desc}"),
-            'canonical'   => $base . '/products/' . rawurlencode($p['slug']),
+            'canonical'   => $url,
             'image'       => $img ?? $default['image'],
             'type'        => 'product',
             'jsonld'      => [[
@@ -127,13 +141,21 @@ class SeoService
                 'image'       => $img ? [$img] : [],
                 'description' => $this->excerpt($desc, 300),
                 'brand'       => !empty($p['brand']['name']) ? ['@type' => 'Brand', 'name' => $p['brand']['name']] : null,
-                'itemCondition' => $p['condition'] === 'new' ? 'https://schema.org/NewCondition' : 'https://schema.org/UsedCondition',
-                'offers'      => [
+                'itemCondition' => $itemCondition,
+                'offers'      => $p['price_sdg'] > 0 ? array_filter([
                     '@type'         => 'Offer',
                     'price'         => (string) (int) $p['price_sdg'],
                     'priceCurrency' => 'SDG',
                     'availability'  => $availability,
-                    'url'           => $base . '/products/' . rawurlencode($p['slug']),
+                    'url'           => $url,
+                ]) : null,
+            ], [
+                '@context' => 'https://schema.org',
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'الرئيسية', 'item' => $base . '/'],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'المتجر', 'item' => $base . '/products'],
+                    ['@type' => 'ListItem', 'position' => 3, 'name' => $p['name'], 'item' => $url],
                 ],
             ]],
         ] + $default;
@@ -200,7 +222,14 @@ class SeoService
         }
         foreach ($meta['jsonld'] as $ld) {
             $ld = array_filter($ld, static fn ($v) => $v !== null && $v !== []);
-            $tags[] = '<script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+            // React replaces these same nodes after navigation or fresh catalog data.
+            $id = match ($ld['@type']) {
+                'Product' => 'ld-product',
+                'BreadcrumbList' => 'ld-breadcrumbs',
+                'Store' => 'ld-store',
+                default => null,
+            };
+            $tags[] = '<script type="application/ld+json"' . ($id ? ' id="' . $id . '"' : '') . '>' . json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
         }
 
         return str_replace('</head>', '    ' . implode("\n    ", $tags) . "\n  </head>", $html);
@@ -209,7 +238,7 @@ class SeoService
     public function sitemap(): string
     {
         $base = $this->baseUrl();
-        $urls = [['/', 'daily'], ['/catalog', 'daily'], ['/faq', 'monthly']];
+        $urls = [['/', 'daily'], ['/products', 'daily'], ['/faq', 'monthly']];
         $db = \Config\Database::connect();
         foreach ($db->table('products')->select('slug, updated_at')->where('is_active', 1)->where('deleted_at', null)->get()->getResultArray() as $p) {
             $urls[] = ['/products/' . rawurlencode($p['slug']), 'weekly', $p['updated_at']];

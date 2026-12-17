@@ -81,6 +81,13 @@ final class AdminOrderListRequest extends CatalogRequest
         }
         $out['cursor_mode'] = $cursor !== null || $out['limit'] !== null;
 
+        $sort = $this->scalar($query, 'sort');
+        if ($sort === 'oldest' && !$out['cursor_mode']) {
+            $out['sort'] = 'oldest';
+        } elseif ($sort !== null && $sort !== 'newest') {
+            $this->errors['sort'] = lang('AdminList.type_invalid');
+        }
+
         return $out;
     }
 }

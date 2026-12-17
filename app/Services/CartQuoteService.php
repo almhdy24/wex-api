@@ -5,10 +5,11 @@ namespace App\Services;
 use App\Exceptions\ValidationFailedException;
 use App\Models\ProductModel;
 use App\Models\ShippingZoneModel;
+use Config\Wex;
 
 /**
  * Server-authoritative cart quote. Uses exactly the pricing path of order creation
- * (rate snapshot, rounding step, floored discount, rounded total), so the amount the app shows
+ * (rate snapshot, rounding step, grid-rounded discount, delivery fee), so the amount the app shows
  * before checkout is the amount the order will carry.
  */
 class CartQuoteService
@@ -33,8 +34,11 @@ class CartQuoteService
         foreach ($items as $i) {
             $pid = (int) ($i['product_id'] ?? 0);
             $qty = (int) ($i['quantity'] ?? 0);
-            if ($pid <= 0 || $qty <= 0 || $qty > 99) {
+            if ($pid <= 0 || $qty <= 0) {
                 throw new ValidationFailedException(['items' => 'الكمية غير صالحة.']);
+            }
+            if (($consolidated[$pid] ?? 0) + $qty > Wex::MAX_QUANTITY_PER_PRODUCT) {
+                throw new ValidationFailedException(['quantity' => 'لا يمكن طلب أكثر من 10 قطع من نفس المنتج.']);
             }
             $consolidated[$pid] = ($consolidated[$pid] ?? 0) + $qty;
         }
@@ -57,8 +61,13 @@ class CartQuoteService
         $lines = [];
         $subAed = 0;
         $subSdg = 0;
+        // Fetch once, then walk the cart to retain its order and any missing products.
+        $byId = [];
+        foreach ($this->products->find(array_keys($consolidated)) as $product) {
+            $byId[(int) $product->id] = $product;
+        }
         foreach ($consolidated as $pid => $qty) {
-            $p = $this->products->find($pid);
+            $p = $byId[$pid] ?? null;
             $available = $p && $p->is_active && (int) $p->stock_quantity >= $qty;
             if (!$p) {
                 $lines[] = ['product_id' => $pid, 'quantity' => $qty, 'available' => false, 'unit_price_sdg' => 0, 'line_total_sdg' => 0];

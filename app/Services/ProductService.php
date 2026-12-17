@@ -481,8 +481,14 @@ class ProductService
         if (isset($filters['is_active'])) {
             $builder->where('is_active', (int) $filters['is_active']);
         }
-        if (!empty($filters['out_of_stock'])) {
+        $threshold = $this->getLowStockThreshold();
+        $stock = $filters['stock'] ?? '';
+        if (!empty($filters['out_of_stock']) || $stock === 'out_of_stock') {
             $builder->where('stock_quantity <=', 0);
+        } elseif ($stock === 'in_stock') {
+            $builder->where('stock_quantity >', 0);
+        } elseif ($stock === 'low_stock') {
+            $builder->where('stock_quantity >', 0)->where('stock_quantity <=', $threshold);
         }
         if (!empty($filters['condition']) && in_array($filters['condition'], Wex::CONDITIONS, true)) {
             $builder->where('condition', $filters['condition']);
@@ -532,6 +538,7 @@ class ProductService
         $items = $builder->orderBy($col, $dir)->orderBy('id', 'DESC')->findAll($perPage, $offset);
 
         return [
+            'low_stock_threshold' => $threshold,
             'items' => $items,
             'total' => $total,
         ];

@@ -347,6 +347,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
 // Public storefront pages rendered with server-side meta (crawlers / WhatsApp previews).
 // The SPA takes over in the browser; see App\Services\SeoService.
 $routes->get('/', 'SeoController::page');
+$routes->get('products', 'SeoController::page/products');
 $routes->get('catalog', 'SeoController::page/catalog');
 // The store pages come from the admin-edited pages table as static HTML (no JavaScript needed).
 $routes->get('privacy', 'Api\V1\PageHtmlController::show/privacy');

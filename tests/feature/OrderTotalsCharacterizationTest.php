@@ -58,6 +58,43 @@ final class OrderTotalsCharacterizationTest extends CIUnitTestCase
         return json_decode($r->getJSON(), true)['data'];
     }
 
+    public function testQuoteBatchesProductsInCartOrder(): void
+    {
+        $reads = 0;
+        $capture = true;
+        \CodeIgniter\Events\Events::on('DBQuery', static function ($query) use (&$reads, &$capture): void {
+            if ($capture && preg_match('/\bFROM\s+["`]?products\b/i', $query->getQuery())) {
+                $reads++;
+            }
+        });
+        $items = [
+            ['product_id' => 9, 'quantity' => 4],
+            ['product_id' => 999999, 'quantity' => 1],
+            ['product_id' => 1, 'quantity' => 1],
+            ['product_id' => 9, 'quantity' => 6],
+        ];
+        $quote = (new CartQuoteService())->quote($items);
+        $capture = false;
+        $this->assertSame([9, 999999, 1], array_column($quote['items'], 'product_id'));
+        $this->assertSame([10, 1, 1], array_column($quote['items'], 'quantity'));
+        $this->assertSame([true, false, true], array_column($quote['items'], 'available'));
+        $this->assertSame(4812000, $quote['subtotal_sdg']);
+        $this->assertSame(1, $reads);
+    }
+
+    public function testQuantityLimitAppliesToConsolidatedQuoteAndOrder(): void
+    {
+        $items = [['product_id' => 1, 'quantity' => 6], ['product_id' => 1, 'quantity' => 5]];
+        foreach (['cart/quote', 'orders'] as $path) {
+            $r = $this->withHeaders(['Authorization' => 'Bearer ' . $this->token, 'Content-Type' => 'application/json'])
+                ->withBody(json_encode(['order_type' => 'pickup', 'contact_phone' => '0912345678', 'items' => $items]))
+                ->post('/api/v1/' . $path);
+            $r->assertStatus(422);
+            $this->assertArrayHasKey('quantity', json_decode($r->getJSON(), true)['error']['fields']);
+        }
+        $this->assertSame(20, (int) (new ProductModel())->find(1)->stock_quantity);
+    }
+
     public function testPickupTotalsAreExact(): void
     {
         // unit 1234*3000=3,702,000 ; x2 = 7,404,000 ; after-discount 7,404,000 x 97% = 7,181,880 -> grid 7,181,900 ; discount = difference = 222,100 ; total 7,181,900 (Round C: discount follows the grid)
