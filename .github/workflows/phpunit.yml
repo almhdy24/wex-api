@@ -6,13 +6,19 @@ on:
   pull_request:
     branches: [ stabilize, main ]
   workflow_dispatch:
+    inputs:
+      capacity:
+        description: Run the isolated MySQL shopping workload only
+        type: boolean
+        default: false
 
 concurrency:
-  group: phpunit-${{ github.ref }}
+  group: phpunit-${{ github.ref }}-${{ inputs.capacity && 'capacity' || 'suite' }}
   cancel-in-progress: true
 
 jobs:
   phpunit:
+    if: ${{ !inputs.capacity }}
     name: PHPUnit (${{ matrix.db }}, PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
     strategy:
@@ -99,3 +105,75 @@ jobs:
         with:
           name: phpunit-logs
           path: writable/logs
+
+  shopping-capacity:
+    if: github.event_name == 'workflow_dispatch' && inputs.capacity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: wex_capacity
+          MYSQL_USER: wex
+          MYSQL_PASSWORD: fixture-only
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uwex -pfixture-only"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, pdo_mysql, intl, mbstring, gd
+          coverage: none
+      - name: Prepare synthetic catalog and accounts
+        run: |
+          test ! -e .env
+          composer install --no-interaction --prefer-dist --optimize-autoloader
+          mkdir -p writable/{cache,database,logs,session,uploads/payment_proofs}
+          cat > .env <<'EOF'
+          CI_ENVIRONMENT = development
+          app.baseURL = 'http://127.0.0.1:8181/'
+          database.default.DBDriver = MySQLi
+          database.default.hostname = 127.0.0.1
+          database.default.database = wex_capacity
+          database.default.username = wex
+          database.default.password = fixture-only
+          database.default.port = 3306
+          database.default.charset = utf8mb4
+          database.default.DBCollat = utf8mb4_unicode_ci
+          database.default.strictOn = true
+          logger.threshold = 4
+          TESTING_LOGIN_ENABLED = true
+          PUSH_PROVIDER = fake
+          MAIL_DRIVER = log
+          EOF
+          echo "JWT_SECRET = $(openssl rand -hex 32)" >> .env
+          php spark migrate --all
+          php spark db:seed DatabaseSeeder
+      - name: Check order races and measure the warm shopping mix
+        env:
+          WEX_CAPACITY: fixture-only
+        run: |
+          PHP_CLI_SERVER_WORKERS=8 php -d opcache.enable_cli=1 -S 127.0.0.1:8181 -t public > /tmp/shop-server.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:8181/api/v1/health >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/ci/checkout-capacity.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('capacity.json') != ''
+        with:
+          name: shopping-capacity
+          path: capacity.json
+          retention-days: 30
