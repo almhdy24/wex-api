@@ -22,7 +22,10 @@ async function request(path, body, headers = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = await result.json().catch(() => null);
-  return { status: result.status, data: json?.data, ok: json?.success === true };
+  return {
+    status: result.status, data: json?.data, ok: json?.success === true,
+    replayed: result.headers.get('Idempotent-Replayed') === 'true',
+  };
 }
 
 const quote = (product) => request('cart/quote', { items: items(product), delivery_type: 'pickup' });
@@ -115,7 +118,8 @@ async function checkoutChecks() {
     const saved = after.orders.filter((o) => o.idempotency_key.startsWith(retry ? 'ci-capacity-repeat' : 'ci-capacity-unit-'));
     const stock = Number(after.products.find((p) => p.id === product.id).stock_quantity);
     const accepted = placed.filter((r) => r.status === 201 && r.ok);
-    const row = { elapsed, statuses: placed.map((r) => r.status), persisted: saved.length, stock };
+    const replays = accepted.filter((r) => r.replayed).length;
+    const row = { elapsed, replays, statuses: placed.map((r) => r.status), persisted: saved.length, stock };
     report[retry ? 'identicalRetries' : 'lastUnit'] = row;
     save();
     console.log(JSON.stringify(row));
@@ -123,6 +127,7 @@ async function checkoutChecks() {
     assert.equal(Number(saved[0].total_sdg), quoted.data.total_sdg);
     assert.equal(stock, retry ? 4 : 0);
     assert.equal(accepted.length, retry ? 4 : 1);
+    assert.equal(replays, retry ? 3 : 0);
     assert.equal(placed.filter((r) => r.status === 409).length, retry ? 0 : 3);
     assert.ok(accepted.every((r) => r.data?.order_number && r.data.total_sdg === quoted.data.total_sdg));
     assert.equal(new Set(accepted.map((r) => r.data.order_number)).size, 1);

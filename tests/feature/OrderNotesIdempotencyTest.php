@@ -109,6 +109,63 @@ final class OrderNotesIdempotencyTest extends CIUnitTestCase
         $this->assertSame($before, $this->stock());
     }
 
+    private function afterMissedLookup(): \App\Services\OrderService
+    {
+        // Model a second request whose preflight ran before the winning commit.
+        return new class extends \App\Services\OrderService {
+            private bool $first = true;
+
+            protected function findByIdempotencyKey(int $userId, string $key): ?\App\Entities\Order
+            {
+                if ($this->first) {
+                    $this->first = false;
+                    return null;
+                }
+                return parent::findByIdempotencyKey($userId, $key);
+            }
+        };
+    }
+
+    public function testLosingInsertRollsBackAndReplaysWinner(): void
+    {
+        $user = (int) $this->makeUser('on_a@example.com')->id;
+        $body = $this->body(['idempotency_key' => bin2hex(random_bytes(12))]);
+        $winner = (new \App\Services\OrderService())->createOrder($user, $body);
+        $before = $this->stock();
+        $retry = $this->afterMissedLookup()->createOrder($user, $body);
+        $this->assertSame($before, $this->stock());
+        $this->assertSame($winner['order_number'], $retry['order_number']);
+        $this->assertTrue($retry['idempotent_replayed']);
+        $body['items'][0]['quantity'] = 2;
+        try {
+            $this->afterMissedLookup()->createOrder($user, $body);
+            $this->fail('A competing checkout with changed contents must conflict');
+        } catch (\App\Exceptions\IdempotencyKeyReusedException) {
+            $this->assertSame($before, $this->stock());
+        }
+    }
+
+    public function testRejectedLineInsertRollsBackOrderAndStock(): void
+    {
+        $items = new class extends \App\Models\OrderItemModel {
+            public function insert($row = null, bool $returnID = true)
+            {
+                return false;
+            }
+        };
+        $orders = new \App\Services\OrderService(orderItems: $items);
+        $user = (int) $this->makeUser('on_a@example.com')->id;
+        $key = bin2hex(random_bytes(12));
+        $before = $this->stock();
+        try {
+            $orders->createOrder($user, $this->body(['idempotency_key' => $key]));
+            $this->fail('A rejected line must abort checkout');
+        } catch (\RuntimeException) {
+            $this->assertSame($before, $this->stock());
+            $this->assertSame(0, \Config\Database::connect()->table('orders')->where('idempotency_key', $key)->countAllResults());
+        }
+    }
+
     /** R-05 */
     public function testOpenUnpaidOrdersAreCapped(): void
     {

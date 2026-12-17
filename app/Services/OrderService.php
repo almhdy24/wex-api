@@ -192,13 +192,7 @@ class OrderService
             }
             $existing = $this->findByIdempotencyKey($userId, $idempotencyKey);
             if ($existing) {
-                if (!empty($existing->idempotency_hash) && !hash_equals((string) $existing->idempotency_hash, $requestHash)) {
-                    throw new \App\Exceptions\IdempotencyKeyReusedException();
-                }
-                $replayed = $this->getOrder($existing->order_number, $userId);
-                $replayed['idempotent_replayed'] = true;
-
-                return $replayed;
+                return $this->replayOrder($existing, $userId, $requestHash);
             }
         } else {
             $idempotencyKey = null;
@@ -212,7 +206,12 @@ class OrderService
 
         // DB Transaction for atomic stock reservation and order creation
         $db = Database::connect();
-        $db->transBegin();
+        if ($db->transDepth === 0) {
+            $db->resetTransStatus();
+        }
+        if (!$db->transBegin()) {
+            throw new \RuntimeException('Could not start checkout transaction');
+        }
 
         try {
             // Snapshot rate and pricing parameters
@@ -334,6 +333,10 @@ class OrderService
             ]);
 
             $orderId = $this->orders->insert($order);
+            // In a transaction a duplicate key can return false without throwing.
+            if (!$orderId || !$db->transStatus()) {
+                throw new \RuntimeException('Could not save order');
+            }
             if ($coupon !== null) {
                 $this->couponService->recordRedemption($coupon['coupon_id'], $userId, (int) $orderId, $totals['coupon_discount_sdg']);
             }
@@ -341,7 +344,9 @@ class OrderService
             // Insert Order Items
             foreach ($orderItemsToInsert as $itemData) {
                 $itemData['order_id'] = $orderId;
-                $this->orderItems->insert(new OrderItem($itemData));
+                if (!$this->orderItems->insert(new OrderItem($itemData))) {
+                    throw new \RuntimeException('Could not save order item');
+                }
             }
 
             // Insert initial timeline event
@@ -349,7 +354,7 @@ class OrderService
                 'lock_hours'      => (int) $lockHours,
                 'lock_expires_at' => gmdate('Y-m-d\TH:i:s\Z', strtotime($lockExpiresAt)),
             ];
-            $this->orderEvents->insert(new OrderEvent([
+            $eventId = $this->orderEvents->insert(new OrderEvent([
                 'order_id'      => $orderId,
                 'from_status'   => null,
                 'to_status'     => Wex::ORDER_STATUS_PENDING_PAYMENT,
@@ -360,15 +365,19 @@ class OrderService
                 'created_at'    => gmdate('Y-m-d H:i:s', $nowTime),
             ]));
 
-            $db->transCommit();
+            if (!$eventId || !$db->transStatus() || !$db->transCommit()) {
+                throw new \RuntimeException('Could not complete checkout');
+            }
         } catch (\Throwable $e) {
-            $db->transRollback();
+            if (!$db->transRollback()) {
+                throw $e;
+            }
 
             // A concurrent request with the same key won the unique index: return its order.
             if ($idempotencyKey !== null) {
                 $winner = $this->findByIdempotencyKey($userId, $idempotencyKey);
                 if ($winner) {
-                    return $this->getOrder($winner->order_number, $userId);
+                    return $this->replayOrder($winner, $userId, $requestHash);
                 }
             }
             throw $e;
@@ -427,6 +436,17 @@ class OrderService
 
         // Return order detail structure with bank transfer instructions
         return $this->getOrder($orderNumber, $userId);
+    }
+
+    private function replayOrder(Order $existing, int $userId, string $requestHash): array
+    {
+        if (!empty($existing->idempotency_hash) && !hash_equals((string) $existing->idempotency_hash, $requestHash)) {
+            throw new \App\Exceptions\IdempotencyKeyReusedException();
+        }
+        $replayed = $this->getOrder($existing->order_number, $userId);
+        $replayed['idempotent_replayed'] = true;
+
+        return $replayed;
     }
 
     protected function findByIdempotencyKey(int $userId, string $key): ?Order
