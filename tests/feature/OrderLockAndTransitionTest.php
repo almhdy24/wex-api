@@ -148,13 +148,35 @@ final class OrderLockAndTransitionTest extends CIUnitTestCase
         $db->table('orders')->where('order_number', $no)->update(['updated_at' => gmdate('Y-m-d H:i:s', time() - 100 * 3600)]);
         $this->assertSame(8, $this->stock());
         $this->assertGreaterThanOrEqual(1, (new \App\Services\OrderService())->expireStaleReviews());
-        $this->assertSame('cancelled', $db->table('orders')->where('order_number', $no)->get()->getRow()->status);
+        $closed = $db->table('orders')->where('order_number', $no)->get()->getRow();
+        $this->assertSame('cancelled', $closed->status);
+        $events = $db->table('order_events')->where('order_id', $closed->id)->where('to_status', 'cancelled')->get()->getResult();
+        $this->assertCount(1, $events);
+        $this->assertNull($events[0]->actor_user_id);
         $this->assertSame(10, $this->stock());
 
         $fresh = $this->place(1);
         $this->setStatus($fresh, 'payment_review');
         (new \App\Services\OrderService())->expireStaleReviews();
         $this->assertSame('payment_review', $db->table('orders')->where('order_number', $fresh)->get()->getRow()->status, 'inside the SLA: untouched');
+    }
+
+    public function testStaleReviewJobCannotCancelAnUpdatedOrApprovedOrder(): void
+    {
+        $no = $this->place(1);
+        $service = new \App\Services\OrderService();
+        $cutoff = gmdate('Y-m-d H:i:s', time() - 72 * 3600);
+        foreach (['payment_review', 'confirmed'] as $status) {
+            $this->setStatus($no, $status);
+            try {
+                $service->updateOrderStatus($no, 'cancelled', null, reviewCutoff: $cutoff);
+                $this->fail('The selected review is no longer overdue');
+            } catch (\App\Exceptions\ConflictException) {
+                $row = \Config\Database::connect()->table('orders')->where('order_number', $no)->get()->getRow();
+                $this->assertSame($status, $row->status);
+                $this->assertSame(9, $this->stock());
+            }
+        }
     }
 
     public function testExpiredLockCannotBeExtendedOrRevived(): void

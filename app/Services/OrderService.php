@@ -573,7 +573,14 @@ class OrderService
         $n = 0;
         foreach ($rows as $o) {
             try {
-                $this->updateOrderStatus((string) $o->order_number, Wex::ORDER_STATUS_CANCELLED, 0, 'إلغاء تلقائي: لم تتم مراجعة إشعار التحويل خلال المهلة', ['cancelled_reason' => 'review_timeout']);
+                $this->updateOrderStatus(
+                    (string) $o->order_number,
+                    Wex::ORDER_STATUS_CANCELLED,
+                    null, // system actor, no user foreign key
+                    'إلغاء تلقائي: لم تتم مراجعة إشعار التحويل خلال المهلة',
+                    ['cancelled_reason' => 'review_timeout'],
+                    reviewCutoff: $cut,
+                );
                 $n++;
             } catch (\Throwable $e) {
                 log_message('warning', 'review timeout cancel failed for order {id}', ['id' => $o->id]);
@@ -1215,9 +1222,10 @@ class OrderService
     public function updateOrderStatus(
         string $orderNumber,
         string $newStatus,
-        int $actorUserId,
+        ?int $actorUserId,
         ?string $note = null,
-        array $extra = []
+        array $extra = [],
+        ?string $reviewCutoff = null,
     ): array {
         $order = $this->orders->where('order_number', $orderNumber)->first();
         if (!$order) {
@@ -1228,6 +1236,9 @@ class OrderService
         $this->refreshExpiry($order);
 
         $fromStatus = $order->status;
+        if ($reviewCutoff !== null && $fromStatus !== Wex::ORDER_STATUS_PAYMENT_REVIEW) {
+            throw new ConflictException('تغيّرت حالة الطلب أثناء المعالجة.');
+        }
         // Confirming an order that is already confirmed (the approval was just done) changes nothing.
         if ($fromStatus === Wex::ORDER_STATUS_CONFIRMED && $newStatus === Wex::ORDER_STATUS_CONFIRMED) {
             return $this->getOrder($orderNumber, null, true);
@@ -1267,10 +1278,13 @@ class OrderService
             // Compare-and-set on the status we validated: concurrent transitions (two admins,
             // admin vs customer cancel, expiry worker) must not both succeed, or stock would be
             // restored twice.
-            $this->orders->builder()
+            $update = $this->orders->builder()
                 ->where('id', $order->id)
-                ->where('status', $fromStatus)
-                ->update($updateData);
+                ->where('status', $fromStatus);
+            if ($reviewCutoff !== null) {
+                $update->where('updated_at <', $reviewCutoff);
+            }
+            $update->update($updateData);
 
             if ($db->affectedRows() !== 1) {
                 throw new ConflictException('تغيّرت حالة الطلب أثناء المعالجة. حدّث الصفحة وحاول مجددًا.');
