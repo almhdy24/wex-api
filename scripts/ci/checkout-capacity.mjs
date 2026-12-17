@@ -56,7 +56,7 @@ async function check(name) {
   return null;
 }
 
-async function stage(rate, seconds) {
+async function stage(rate, seconds, batch = 1) {
   const start = performance.now();
   const active = new Set();
   const errors = {};
@@ -65,8 +65,8 @@ async function stage(rate, seconds) {
   const fail = (cause) => { errors[cause] = (errors[cause] || 0) + 1; };
   const count = rate * seconds;
   for (let i = 0; i < count; i++) {
-    const due = start + i * 1000 / rate;
-    await sleep(Math.max(0, due - performance.now()));
+    const due = start + (i - i % batch) * 1000 / rate;
+    if (i % batch === 0) await sleep(Math.max(0, due - performance.now()));
     const name = mix[i % mix.length];
     const sent = performance.now();
     lag.push(sent - due);
@@ -85,7 +85,7 @@ async function stage(rate, seconds) {
   const elapsed = Math.max(seconds, (performance.now() - start) / 1000);
   const durations = timings.map((t) => t.duration);
   const row = {
-    rate, seconds, scheduled: count, passed: timings.length, errors,
+    rate, seconds, batch, scheduled: count, passed: timings.length, errors,
     throughput: ms(timings.length / elapsed), peak, launchLagP95ms: percentile(lag, 95),
     p50ms: percentile(durations, 50), p95ms: percentile(durations, 95), p99ms: percentile(durations, 99),
     routeP95ms: Object.fromEntries(Object.keys(calls).map((key) => [
@@ -139,3 +139,4 @@ for (const name of Object.keys(calls)) {
 }
 await checkoutChecks();
 for (const [rate, seconds] of [[3, 20], [15, 30], [50, 120]]) await stage(rate, seconds);
+await stage(50, 20, 10);
