@@ -205,13 +205,7 @@ class OrderService
         }
 
         // DB Transaction for atomic stock reservation and order creation
-        $db = Database::connect();
-        if ($db->transDepth === 0) {
-            $db->resetTransStatus();
-        }
-        if (!$db->transBegin()) {
-            throw new \RuntimeException('Could not start checkout transaction');
-        }
+        $db = OrderTransaction::begin();
 
         try {
             // Snapshot rate and pricing parameters
@@ -354,7 +348,7 @@ class OrderService
                 'lock_hours'      => (int) $lockHours,
                 'lock_expires_at' => gmdate('Y-m-d\TH:i:s\Z', strtotime($lockExpiresAt)),
             ];
-            $eventId = $this->orderEvents->insert(new OrderEvent([
+            $this->orderEvents->record(new OrderEvent([
                 'order_id'      => $orderId,
                 'from_status'   => null,
                 'to_status'     => Wex::ORDER_STATUS_PENDING_PAYMENT,
@@ -365,9 +359,7 @@ class OrderService
                 'created_at'    => gmdate('Y-m-d H:i:s', $nowTime),
             ]));
 
-            if (!$eventId || !$db->transStatus() || !$db->transCommit()) {
-                throw new \RuntimeException('Could not complete checkout');
-            }
+            OrderTransaction::commit($db);
         } catch (\Throwable $e) {
             if (!$db->transRollback()) {
                 throw $e;
@@ -479,11 +471,10 @@ class OrderService
 
         // Atomically update status, restore stock and log the event in ONE transaction:
         // a failure half-way must not leave an expired order whose stock was never released.
-        $db = Database::connect();
         $nowStr = gmdate('Y-m-d H:i:s', $now);
 
         OrderStateMachine::assertCanTransition(Wex::ORDER_STATUS_PENDING_PAYMENT, Wex::ORDER_STATUS_EXPIRED);
-        $db->transBegin();
+        $db = OrderTransaction::begin();
         try {
             $db->query(
                 "UPDATE orders SET status = ?, updated_at = ? WHERE id = ? AND status = ?",
@@ -494,7 +485,7 @@ class OrderService
             if ($expired) {
                 $this->restoreStockForOrder((int) $order->id);
 
-                $this->orderEvents->insert(new OrderEvent([
+                $this->orderEvents->record(new OrderEvent([
                     'order_id'      => $order->id,
                     'from_status'   => Wex::ORDER_STATUS_PENDING_PAYMENT,
                     'to_status'     => Wex::ORDER_STATUS_EXPIRED,
@@ -506,7 +497,7 @@ class OrderService
                 ]));
             }
 
-            $db->transCommit();
+            OrderTransaction::commit($db);
         } catch (\Throwable $e) {
             $db->transRollback();
             throw $e;
@@ -619,8 +610,7 @@ class OrderService
         $cancelReason = $reason ? mb_substr(trim($reason), 0, 255) : 'إلغاء من قبل العميل';
 
         OrderStateMachine::assertCanTransition(Wex::ORDER_STATUS_PENDING_PAYMENT, Wex::ORDER_STATUS_CANCELLED);
-        $db = Database::connect();
-        $db->transBegin();
+        $db = OrderTransaction::begin();
 
         try {
             $db->query(
@@ -636,7 +626,7 @@ class OrderService
             $this->restoreStockForOrder((int) $order->id);
 
             // Add timeline event
-            $this->orderEvents->insert(new OrderEvent([
+            $this->orderEvents->record(new OrderEvent([
                 'order_id'      => $order->id,
                 'from_status'   => Wex::ORDER_STATUS_PENDING_PAYMENT,
                 'to_status'     => Wex::ORDER_STATUS_CANCELLED,
@@ -645,7 +635,7 @@ class OrderService
                 'created_at'    => $nowStr,
             ]));
 
-            $db->transCommit();
+            OrderTransaction::commit($db);
         } catch (\Throwable $e) {
             $db->transRollback();
             throw $e;
@@ -1253,8 +1243,7 @@ class OrderService
         }
 
         $nowStr = gmdate('Y-m-d H:i:s');
-        $db = Database::connect();
-        $db->transBegin();
+        $db = OrderTransaction::begin();
 
         try {
             $updateData = [
@@ -1304,7 +1293,7 @@ class OrderService
                 'from_status' => $fromStatus,
                 'to_status'   => $newStatus,
             ];
-            $this->orderEvents->insert(new OrderEvent([
+            $this->orderEvents->record(new OrderEvent([
                 'order_id'      => $order->id,
                 'from_status'   => $fromStatus,
                 'to_status'     => $newStatus,
@@ -1315,7 +1304,7 @@ class OrderService
                 'created_at'    => $nowStr,
             ]));
 
-            $db->transCommit();
+            OrderTransaction::commit($db);
         } catch (\Throwable $e) {
             $db->transRollback();
             throw $e;
@@ -1572,15 +1561,14 @@ class OrderService
         $now = time();
         $expiresAt = strtotime($order->lock_expires_at);
         $nowStr = gmdate('Y-m-d H:i:s');
-        $db = Database::connect();
-        $db->transBegin();
+        $db = OrderTransaction::begin();
 
         try {
             if ($expiresAt > $now) {
                 $newStatus = Wex::ORDER_STATUS_PENDING_PAYMENT;
                 $this->casStatus($order, Wex::ORDER_STATUS_PAYMENT_REVIEW, $newStatus, $nowStr);
 
-                $this->orderEvents->insert(new OrderEvent([
+                $this->orderEvents->record(new OrderEvent([
                     'order_id'      => $order->id,
                     'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                     'to_status'     => $newStatus,
@@ -1596,7 +1584,7 @@ class OrderService
 
                 $this->restoreStockForOrder((int) $order->id);
 
-                $this->orderEvents->insert(new OrderEvent([
+                $this->orderEvents->record(new OrderEvent([
                     'order_id'      => $order->id,
                     'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                     'to_status'     => $newStatus,
@@ -1608,7 +1596,7 @@ class OrderService
                 ]));
             }
 
-            $db->transCommit();
+            OrderTransaction::commit($db);
         } catch (\Throwable $e) {
             $db->transRollback();
             throw $e;

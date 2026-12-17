@@ -213,4 +213,23 @@ final class OrderNotesIdempotencyTest extends CIUnitTestCase
         $db->transRollback();
         $this->assertTrue($threw, "unique (user_id, idempotency_key) must reject a duplicate");
     }
+
+    public function testFailedTimelineRevertsCancellationAndStock(): void
+    {
+        $user = (int) $this->makeUser('on_a@example.com')->id;
+        $order = (new \App\Services\OrderService())->createOrder($user, $this->body());
+        $before = $this->stock();
+        $events = $this->getMockBuilder(\App\Models\OrderEventModel::class)->onlyMethods(['insert'])->getMock();
+        $events->method('insert')->willReturn(false);
+        $service = new \App\Services\OrderService(orderEvents: $events);
+        try {
+            $service->cancelOrder($order['order_number'], $user);
+            $this->fail('A rejected timeline write must abort the transaction');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Could not record order event', $e->getMessage());
+        }
+        $this->assertSame($before, $this->stock());
+        $row = \Config\Database::connect()->table('orders')->where('order_number', $order['order_number'])->get()->getRow();
+        $this->assertSame('pending_payment', $row->status);
+    }
 }

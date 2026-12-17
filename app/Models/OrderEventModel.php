@@ -24,4 +24,11 @@ class OrderEventModel extends Model
     ];
 
     protected $useTimestamps = false;
+
+    public function record(OrderEvent $event): void
+    {
+        if (!$this->insert($event)) {
+            throw new \RuntimeException('Could not record order event');
+        }
+    }
 }

@@ -106,4 +106,24 @@ final class PaymentApproveIdempotencyTest extends CIUnitTestCase
         $o = $this->reviewOrder($this->custId, 'pending_payment', 'rejected');
         $this->approve($o)->assertStatus(409);
     }
+
+    public function testFailedTimelineRevertsProofAndOrderApproval(): void
+    {
+        $o = $this->reviewOrder($this->custId);
+        $admin = (int) $this->staffUser('idem-admin@wex.sd', 'admin', 'مدير الاختبار')->id;
+        $events = $this->getMockBuilder(\App\Models\OrderEventModel::class)->onlyMethods(['insert'])->getMock();
+        $events->method('insert')->willReturn(false);
+        $service = new \App\Services\PaymentProofService(orderEvents: $events);
+        $before = $this->notifications($o['id']);
+        try {
+            $service->reviewProof($o['no'], $o['proof'], 'approve', null, $admin);
+            $this->fail('A rejected timeline write must abort the transaction');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Could not record order event', $e->getMessage());
+        }
+        $db = \Config\Database::connect();
+        $this->assertSame('pending', $db->table('payment_proofs')->where('id', $o['proof'])->get()->getRow()->status);
+        $this->assertSame('payment_review', $db->table('orders')->where('id', $o['id'])->get()->getRow()->status);
+        $this->assertSame($before, $this->notifications($o['id']));
+    }
 }

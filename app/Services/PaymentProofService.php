@@ -13,7 +13,6 @@ use App\Enums\TransferRejectReason;
 use App\Models\OrderEventModel;
 use App\Models\OrderModel;
 use App\Models\PaymentProofModel;
-use Config\Database;
 use Config\Wex;
 
 /**
@@ -117,14 +116,13 @@ class PaymentProofService
         $relativePath = null;
         $nowStr = gmdate('Y-m-d H:i:s');
         $isReplacement = ($order->status === Wex::ORDER_STATUS_PAYMENT_REVIEW);
-        $db = Database::connect();
+        $db = null;
 
         try {
             HostingBudgetService::assertCanStore();
             $relativePath = $this->imageService->savePaymentProof($uploadedFile);
 
-            $db->resetTransStatus(); // a rollback earlier in this process leaves the strict-mode flag false
-            $db->transBegin();
+            $db = OrderTransaction::begin();
 
             if ($isReplacement) {
                 // Mark previous pending proof(s) as replaced
@@ -181,7 +179,7 @@ class PaymentProofService
                 'reference_number' => $referenceNumber ? mb_substr(trim($referenceNumber), 0, 100) : null,
             ];
 
-            $this->orderEvents->insert(new OrderEvent([
+            $this->orderEvents->record(new OrderEvent([
                 'order_id'      => $order->id,
                 'from_status'   => $fromStatus,
                 'to_status'     => Wex::ORDER_STATUS_PAYMENT_REVIEW,
@@ -192,14 +190,9 @@ class PaymentProofService
                 'created_at'    => $nowStr,
             ]));
 
-            if ($db->transStatus() === false) {
-                $db->transRollback();
-                throw new \RuntimeException('تعذّر حفظ إشعار التحويل. حاول مرة أخرى.');
-            }
-
-            $db->transCommit();
+            OrderTransaction::commit($db);
         } catch (\Throwable $e) {
-            if (isset($db) && $db->transStatus() !== false) {
+            if ($db !== null) {
                 $db->transRollback();
             }
             if ($relativePath) {
@@ -396,9 +389,7 @@ class PaymentProofService
         $nowStr = gmdate('Y-m-d H:i:s');
         $reviewNote = $note ? mb_substr(trim($note), 0, 500) : null;
 
-        $db = Database::connect();
-        $db->resetTransStatus(); // a rollback earlier in this process leaves the strict-mode flag false
-        $db->transBegin();
+        $db = OrderTransaction::begin();
 
         try {
             // Compare-and-set the proof: two reviewers acting at once must not both win.
@@ -430,7 +421,7 @@ class PaymentProofService
                     'review_note' => $reviewNote,
                 ];
 
-                $this->orderEvents->insert(new OrderEvent([
+                $this->orderEvents->record(new OrderEvent([
                     'order_id'      => $order->id,
                     'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                     'to_status'     => Wex::ORDER_STATUS_CONFIRMED,
@@ -461,7 +452,7 @@ class PaymentProofService
                         $eventNote .= ' سبب الرفض: ' . $reviewNote;
                     }
 
-                    $this->orderEvents->insert(new OrderEvent([
+                    $this->orderEvents->record(new OrderEvent([
                         'order_id'      => $order->id,
                         'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                         'to_status'     => Wex::ORDER_STATUS_PENDING_PAYMENT,
@@ -483,7 +474,7 @@ class PaymentProofService
                         $eventNote .= ' سبب الرفض: ' . $reviewNote;
                     }
 
-                    $this->orderEvents->insert(new OrderEvent([
+                    $this->orderEvents->record(new OrderEvent([
                         'order_id'      => $order->id,
                         'from_status'   => Wex::ORDER_STATUS_PAYMENT_REVIEW,
                         'to_status'     => Wex::ORDER_STATUS_EXPIRED,
@@ -496,7 +487,7 @@ class PaymentProofService
                 }
             }
 
-            $db->transCommit();
+            OrderTransaction::commit($db);
         } catch (\Throwable $e) {
             $db->transRollback();
             throw $e;
