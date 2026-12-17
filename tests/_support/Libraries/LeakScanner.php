@@ -22,6 +22,18 @@ final class LeakScanner
     /** Token pattern: a key made of words where any word is a reference-currency or rate word. */
     private const TOKENS = '/(^|[_\-.])(aed|usd|dirham|dirhams|rate|rates|exchange|fx)([_\-.]|$)/';
 
+    /** Only the public shop contract includes the integer SDG grid used by both carts. */
+    public static function findInShop(array $payload): array
+    {
+        $step = $payload['data']['price_rounding_step'] ?? null;
+        if (!is_int($step) || $step < 1 || $step > 100000) {
+            return ['data.price_rounding_step'];
+        }
+        unset($payload['data']['price_rounding_step']);
+
+        return self::find($payload);
+    }
+
     /** @return list<string> dotted paths of every offending key */
     public static function find(mixed $data, string $path = ''): array
     {

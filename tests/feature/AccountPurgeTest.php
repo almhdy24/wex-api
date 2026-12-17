@@ -25,11 +25,19 @@ final class AccountPurgeTest extends CIUnitTestCase
     protected $seed        = DatabaseSeeder::class;
 
     private AccountPurgeService $svc;
+    private string $originalRetention;
+
+    protected function tearDown(): void
+    {
+        (new SettingService())->set('order_retention_days', $this->originalRetention);
+        parent::tearDown();
+    }
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->svc = new AccountPurgeService();
+        $this->originalRetention = (string) (new SettingService())->get('order_retention_days', AccountPurgeService::DEFAULT_RETENTION_DAYS);
         (new SettingService())->set('order_retention_days', '365');
     }
 

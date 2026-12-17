@@ -15,7 +15,7 @@ class HealthController extends BaseApiController
 {
     public function live(): ResponseInterface
     {
-        return $this->response->setStatusCode(204)->setHeader('Cache-Control', 'no-store');
+        return $this->response->setStatusCode(204)->setBody('')->setHeader('Cache-Control', 'no-store');
     }
 
     public function index(): ResponseInterface

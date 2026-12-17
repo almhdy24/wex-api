@@ -36,10 +36,12 @@ final class AdminAlertsCustomersTest extends CIUnitTestCase
             $this->queries++;
         });
         $this->cleanup();
+        \Config\Database::connect()->transBegin();
     }
 
     protected function tearDown(): void
     {
+        \Config\Database::connect()->transRollback();
         $this->cleanup();
         parent::tearDown();
     }
@@ -68,6 +70,8 @@ final class AdminAlertsCustomersTest extends CIUnitTestCase
         $a = (int) $this->makeUser('ac_a@example.com')->id;
         $b = (int) $this->makeUser('ac_b@example.com')->id;
         $c = (int) $this->makeUser('ac_c@example.com')->id;
+        $db = \Config\Database::connect();
+        $db->table('product_alerts')->where('product_id', 1)->delete();
         $this->alert($a, 1, 'back_in_stock', '2026-01-02 10:00:00');
         $this->alert($b, 1, 'back_in_stock', '2026-01-01 10:00:00');
         $this->alert($c, 1, 'back_in_stock', '2026-01-03 10:00:00', '2026-01-04 00:00:00'); // already notified: not waiting

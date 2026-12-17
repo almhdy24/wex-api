@@ -89,7 +89,9 @@ final class PublicPriceLeakTest extends CIUnitTestCase
         foreach ($this->publicCalls() as [$method, $path, $body]) {
             $r = $this->api($method, $path, null, $body);
             $this->assertContains($r->response()->getStatusCode(), [200, 422, 404], "$method $path -> unexpected status");
-            $this->assertSame([], LeakScanner::find($this->json($r)), "$method $path leaks a reference price / rate key");
+            $payload = $this->json($r);
+            $hits = $path === '/api/v1/shop' ? LeakScanner::findInShop($payload) : LeakScanner::find($payload);
+            $this->assertSame([], $hits, "$method $path leaks a reference price / rate key");
             $scanned++;
         }
         $this->assertGreaterThanOrEqual(25, $scanned);

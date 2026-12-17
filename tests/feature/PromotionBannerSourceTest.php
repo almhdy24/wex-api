@@ -26,7 +26,15 @@ final class PromotionBannerSourceTest extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        \Config\Database::connect()->table('promotions')->emptyTable();
+        $db = \Config\Database::connect();
+        $db->transBegin();
+        $db->table('promotions')->emptyTable();
+    }
+
+    protected function tearDown(): void
+    {
+        \Config\Database::connect()->transRollback();
+        parent::tearDown();
     }
 
     private function insert(array $o = []): int

@@ -516,7 +516,9 @@ final class SpecEngineTest extends CIUnitTestCase
         ];
         $db->transBegin();
         try {
-            $db->query('DROP INDEX IF EXISTS products_sku_unique');
+            $db->query($db->DBDriver === 'SQLite3'
+                ? 'DROP INDEX IF EXISTS products_sku_unique'
+                : 'DROP INDEX products_sku_unique ON ' . $db->prefixTable('products'));
             $db->resetDataCache();
             $db->table('products')->insert($row('Spec Phone X m1', 'SAME-SKU'));
             $db->table('products')->insert($row('Spec Phone X m2', 'SAME-SKU'));

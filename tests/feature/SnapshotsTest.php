@@ -105,7 +105,9 @@ final class SnapshotsTest extends CIUnitTestCase
         $this->svc()->buildAll();
         foreach (SnapshotService::NAMES as $n) {
             $raw = (string) file_get_contents($this->dir . '/' . $n . '.json');
-            $this->assertSame([], LeakScanner::find(json_decode($raw, true)), $n . ' leaks a key');
+            $payload = json_decode($raw, true);
+            $hits = $n === 'shop' ? LeakScanner::findInShop($payload) : LeakScanner::find($payload);
+            $this->assertSame([], $hits, $n . ' leaks a key');
             $this->assertDoesNotMatchRegularExpression('/aed|درهم/iu', $raw, $n);
             $this->assertStringNotContainsString('bank', strtolower($raw), $n);
         }

@@ -52,7 +52,7 @@ final class AdminErrorEventsTest extends CIUnitTestCase
     }
 
     /** @param array<string,mixed> $o */
-    private function seed(string $ref, array $o = []): void
+    private function seedErrorEvent(string $ref, array $o = []): void
     {
         \Config\Database::connect()->table('error_events')->insert($o + [
             'ref' => $ref, 'created_at' => gmdate('Y-m-d H:i:s'), 'method' => 'POST', 'path' => 'orders/15/payment-proof', 'status' => 403,
@@ -70,7 +70,7 @@ final class AdminErrorEventsTest extends CIUnitTestCase
 
     public function testLookupReturnsTheDocumentedShape(): void
     {
-        $this->seed(self::REF);
+        $this->seedErrorEvent(self::REF);
         [$st, $b] = $this->get('/api/v1/admin/error-events/' . self::REF);
         $this->assertSame(200, $st);
         $d = $b['data'];
@@ -90,7 +90,7 @@ final class AdminErrorEventsTest extends CIUnitTestCase
 
     public function testRefIsTrimmedAndLowercased(): void
     {
-        $this->seed(self::REF);
+        $this->seedErrorEvent(self::REF);
         [$st, $b] = $this->get('/api/v1/admin/error-events/' . rawurlencode('  ' . strtoupper(self::REF) . ' '));
         $this->assertSame(200, $st);
         $this->assertSame(self::REF, $b['data']['ref']);
@@ -124,7 +124,7 @@ final class AdminErrorEventsTest extends CIUnitTestCase
 
     public function testOnlyAdminMayLookUp(): void
     {
-        $this->seed(self::REF);
+        $this->seedErrorEvent(self::REF);
         $staff = $this->tokenFor($this->makeUser('err_lookup_staff@example.com', 'staff'));
         $cust  = $this->tokenFor($this->makeUser('err_lookup_cust@example.com'));
         foreach (['/api/v1/admin/error-events/' . self::REF, '/api/v1/admin/error-events'] as $url) {
@@ -137,7 +137,7 @@ final class AdminErrorEventsTest extends CIUnitTestCase
 
     public function testEveryLookupIsAuditedWithTheRefOnly(): void
     {
-        $this->seed(self::REF);
+        $this->seedErrorEvent(self::REF);
         $this->get('/api/v1/admin/error-events/' . self::REF);
         $this->get('/api/v1/admin/error-events/' . str_repeat('1', 32));
         $rows = \Config\Database::connect()->table('audit_logs')->where('action', 'error_lookup')->orderBy('id')->get()->getResultArray();
@@ -155,10 +155,10 @@ final class AdminErrorEventsTest extends CIUnitTestCase
     {
         $now = time();
         $mk  = static fn (int $i): string => str_pad((string) $i, 32, '0', STR_PAD_LEFT);
-        $this->seed($mk(1), ['status' => 500, 'path' => 'products/x', 'platform' => 'web', 'app_version' => '1.0.0', 'user_id' => null, 'created_at' => gmdate('Y-m-d H:i:s', $now - 5 * 86400)]);
-        $this->seed($mk(2), ['status' => 422, 'path' => 'auth/email/verify', 'platform' => 'ios', 'app_version' => '1.4.2', 'created_at' => gmdate('Y-m-d H:i:s', $now - 3 * 86400)]);
-        $this->seed($mk(3), ['status' => 403, 'path' => 'orders/9', 'platform' => 'android', 'app_version' => '1.4.2', 'created_at' => gmdate('Y-m-d H:i:s', $now - 86400)]);
-        $this->seed($mk(4), ['status' => 403, 'path' => 'admin/orders/9', 'platform' => 'admin', 'app_version' => '2.0.0', 'created_at' => gmdate('Y-m-d H:i:s', $now)]);
+        $this->seedErrorEvent($mk(1), ['status' => 500, 'path' => 'products/x', 'platform' => 'web', 'app_version' => '1.0.0', 'user_id' => null, 'created_at' => gmdate('Y-m-d H:i:s', $now - 5 * 86400)]);
+        $this->seedErrorEvent($mk(2), ['status' => 422, 'path' => 'auth/email/verify', 'platform' => 'ios', 'app_version' => '1.4.2', 'created_at' => gmdate('Y-m-d H:i:s', $now - 3 * 86400)]);
+        $this->seedErrorEvent($mk(3), ['status' => 403, 'path' => 'orders/9', 'platform' => 'android', 'app_version' => '1.4.2', 'created_at' => gmdate('Y-m-d H:i:s', $now - 86400)]);
+        $this->seedErrorEvent($mk(4), ['status' => 403, 'path' => 'admin/orders/9', 'platform' => 'admin', 'app_version' => '2.0.0', 'created_at' => gmdate('Y-m-d H:i:s', $now)]);
     }
 
     /** @return list<string> refs ending digit */
@@ -235,7 +235,7 @@ final class AdminErrorEventsTest extends CIUnitTestCase
     public function testContractIsStrictAndTheEnumsMatchTheCode(): void
     {
         $file = json_decode((string) file_get_contents(ROOTPATH . 'docs/contracts/error-event.json'), true);
-        $this->seed(self::REF);
+        $this->seedErrorEvent(self::REF);
         $d = $this->get('/api/v1/admin/error-events/' . self::REF)[1]['data'];
         $v = JsonSchemaLite::forDefinition($file, 'errorEvent');
         $this->assertSame([], $v->validate($d));
