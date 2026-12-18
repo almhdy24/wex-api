@@ -30,7 +30,7 @@ class AuthFilter implements FilterInterface
 
         try {
             $payload = $tokenService->decodeAccessToken($token);
-        } catch (\Firebase\JWT\ExpiredException | \Firebase\JWT\SignatureInvalidException | \Firebase\JWT\BeforeValidException | \UnexpectedValueException | \DomainException | \InvalidArgumentException $e) {
+        } catch (UnauthorizedException $e) {
             return \App\Libraries\ErrorResponder::make(\Config\Services::response(), 401, lang('Api.unauthorized'));
         }
 

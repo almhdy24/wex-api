@@ -56,6 +56,65 @@ final class CatalogPerfTest extends CIUnitTestCase
         return (string) $row['slug'];
     }
 
+    public function testShopCountsMatchPublicProductsAndReactToInvalidation(): void
+    {
+        $read = function (): array {
+            $response = $this->get('/api/v1/shop');
+            $response->assertStatus(200);
+            return json_decode($response->getJSON(), true)['data']['type_counts'];
+        };
+        $first = $read();
+        foreach (\Config\Wex::PRODUCT_TYPES as $type) {
+            $list = $this->get('/api/v1/products?type=' . $type . '&per_page=1');
+            $this->assertSame(json_decode($list->getJSON(), true)['meta']['total'], $first[$type]);
+        }
+        $db = \Config\Database::connect();
+        $product = $db->table('products')->where('is_active', 1)->where('deleted_at', null)->get()->getRow();
+        try {
+            $db->table('products')->where('id', $product->id)->update(['deleted_at' => gmdate('Y-m-d H:i:s')]);
+            CatalogCache::bump();
+            $this->assertSame($first[$product->type] - 1, $read()[$product->type]);
+        } finally {
+            $db->table('products')->where('id', $product->id)->update(['deleted_at' => null]);
+            CatalogCache::bump();
+        }
+    }
+
+    public function testPublicGraceIsBoundedAndNeverCrossesAnInvalidation(): void
+    {
+        $error = new \CodeIgniter\Database\Exceptions\DatabaseException("User **** already has more than 'max_user_connections' active connections");
+        $key = 'cat_detail_' . substr(md5(CatalogCache::version() . '|' . json_encode('phone')), 0, 24);
+        cache()->save($key, ['v' => 'prior', 'until' => time() - 1], 60);
+        $attempts = 0;
+        $unavailable = static function () use (&$attempts, $error): never {
+            $attempts++;
+            throw $error;
+        };
+        $this->assertSame('prior', CatalogCache::remember('detail', 'phone', $unavailable, stale: $stale));
+        $this->assertTrue($stale);
+        $this->assertSame('prior', CatalogCache::remember('detail', 'phone', $unavailable));
+        $this->assertSame(1, $attempts);
+        cache()->save($key, ['v' => 'prior', 'until' => time() - 61], 60);
+        try {
+            CatalogCache::remember('detail', 'phone', $unavailable);
+            $this->fail('Expired fallback must be rejected');
+        } catch (\App\Libraries\DatabaseCapacity) {
+            $this->assertSame(1, $attempts);
+        }
+        cache()->save($key, ['v' => 'prior', 'until' => time() - 1], 60);
+        CatalogCache::bump();
+        $this->expectExceptionObject($error);
+        CatalogCache::remember('detail', 'phone', $unavailable);
+    }
+
+    public function testCatalogDoesNotMaskOtherFailures(): void
+    {
+        $key = 'cat_detail_' . substr(md5(CatalogCache::version() . '|' . json_encode('phone')), 0, 24);
+        cache()->save($key, ['v' => 'prior', 'until' => time() - 1], 60);
+        $this->expectException(\App\Exceptions\NotFoundException::class);
+        CatalogCache::remember('detail', 'phone', static fn () => throw new \App\Exceptions\NotFoundException('gone'));
+    }
+
     public function testListQueriesAreBoundedAndCachedAfterTheFirstRequest(): void
     {
         $cold = $this->queriesFor(fn () => $this->get('/api/v1/products?per_page=12')->assertStatus(200));

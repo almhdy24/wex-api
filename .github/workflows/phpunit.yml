@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       capacity:
-        description: Run the isolated MySQL shopping workload only
+        description: Run the isolated shopping workload with ten database connections
         type: boolean
         default: false
 
@@ -112,17 +112,21 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [mariadb106, mysql8]
     services:
       mysql:
-        image: mysql:8.0
+        image: ${{ matrix.db == 'mysql8' && 'mysql:8.0' || 'mariadb:10.6' }}
         env:
-          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_ROOT_PASSWORD: ci-only
           MYSQL_DATABASE: wex_capacity
           MYSQL_USER: wex
           MYSQL_PASSWORD: fixture-only
         ports: ['3306:3306']
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uwex -pfixture-only"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only || mariadb-admin ping -h 127.0.0.1 -uroot -pci-only"
           --health-interval=5s --health-timeout=5s --health-retries=30
     steps:
       - uses: actions/checkout@v4
@@ -139,6 +143,8 @@ jobs:
       - name: Prepare synthetic catalog and accounts
         run: |
           test ! -e .env
+          docker exec "${{ job.services.mysql.id }}" mysql -uroot -pci-only \
+            -e "ALTER USER 'wex'@'%' WITH MAX_USER_CONNECTIONS 10;"
           composer install --no-interaction --prefer-dist --optimize-autoloader
           mkdir -p writable/{cache,database,logs,session,uploads/payment_proofs}
           cat > .env <<'EOF'
@@ -165,7 +171,7 @@ jobs:
         env:
           WEX_CAPACITY: fixture-only
         run: |
-          PHP_CLI_SERVER_WORKERS=8 php -d opcache.enable_cli=1 -S 127.0.0.1:8181 -t public > /tmp/shop-server.log 2>&1 &
+          PHP_CLI_SERVER_WORKERS=12 php -d opcache.enable_cli=1 -S 127.0.0.1:8181 -t public > /tmp/shop-server.log 2>&1 &
           for i in {1..30}; do
             if curl -fsS --max-time 2 http://127.0.0.1:8181/api/v1/health >/dev/null; then break; fi
             sleep 1
@@ -174,6 +180,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('capacity.json') != ''
         with:
-          name: shopping-capacity
+          name: shopping-capacity-${{ matrix.db }}
           path: capacity.json
           retention-days: 30

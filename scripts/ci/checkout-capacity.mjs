@@ -49,6 +49,7 @@ async function check(name) {
   const { status, data, ok } = await calls[name]();
   if (status !== 200) return 'http-' + status;
   if (!ok || !data) return 'envelope';
+  if (name === 'shop' && !Number.isInteger(data.type_counts?.laptop)) return 'counts';
   if (name === 'detail' && Number(data.id) !== Number(display.id)) return 'product';
   if (name === 'quote' && !(data.items?.[0]?.available && data.total_sdg > 0)) return 'quote';
   if (['catalog', 'zones'].includes(name) && !data.length) return 'empty';
@@ -138,5 +139,36 @@ for (const name of Object.keys(calls)) {
   assert.equal(await check(name), null, 'Fixture read failed for ' + name);
 }
 await checkoutChecks();
-for (const [rate, seconds] of [[3, 20], [15, 30], [50, 120]]) await stage(rate, seconds);
+// A small mixed burst on the same limited user, including authenticated staff reads.
+const staff = await request('auth/testing-login', { email: 'staff@example.test' });
+assert.ok(staff.data?.access_token, 'Missing staff fixture');
+const mixed = await Promise.all([
+  request('admin/orders', null, { Authorization: 'Bearer ' + staff.data.access_token }),
+  request('products?featured=1&per_page=8', null, { 'X-Platform': 'android' }),
+  request('products?deal=1&per_page=8', null, { 'X-Platform': 'android' }),
+  request('products?per_page=24', null, { 'X-Platform': 'web' }),
+  calls.shop(), calls.zones(), calls.quote(), calls.detail(), calls.search(), calls.catalog(),
+]);
+report.mixedStatuses = mixed.map((r) => r.status);
+save();
+assert.ok(mixed.every((r) => r.status === 200 && r.ok), 'Mixed burst failed');
+assert.equal((await request('products?per_page=17')).status, 200);
+for (const [rate, seconds] of [[3, 20], [15, 30]]) await stage(rate, seconds);
+await sleep(12000); // Let only the idle catalog key pass its 60-second fresh window.
+assert.equal(await check('catalog'), null);
+report.saturation = fixture('saturate');
+save();
+console.log(JSON.stringify(report.saturation));
+const { warm, grace, cold, quote: refusedQuote } = report.saturation;
+assert.ok(warm.status === 200 && warm.items > 0 && !warm.stale);
+assert.ok(grace.status === 200 && grace.items > 0 && grace.stale === '1' && grace.cache.includes('no-store'));
+for (const failure of [cold, refusedQuote]) {
+  assert.equal(failure.status, 503);
+  assert.equal(failure.code, 'SERVICE_UNAVAILABLE');
+  assert.ok(failure.cache.includes('no-store') && failure.retry === '2');
+}
+await sleep(2200);
+assert.equal((await request('products?per_page=19')).status, 200);
+assert.equal(await check('quote'), null);
+await stage(50, 120);
 await stage(50, 20, 10);

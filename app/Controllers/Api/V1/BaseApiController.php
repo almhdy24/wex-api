@@ -6,6 +6,7 @@ use App\Controllers\BaseController;
 use App\Exceptions\ApiException;
 use App\Exceptions\ValidationFailedException;
 use App\Libraries\ApiResponse;
+use App\Libraries\DatabaseCapacity;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -24,7 +25,13 @@ abstract class BaseApiController extends BaseController
     {
         try {
             return $this->{$method}(...$params);
-        } catch (ApiException $e) {
+        } catch (\Throwable $e) {
+            if (DatabaseCapacity::exhausted($e)) {
+                return (new \App\Libraries\ApiExceptionHandler())->render($e, $this->request, $this->response, 503);
+            }
+            if (!$e instanceof ApiException) {
+                throw $e;
+            }
             // One formatting path: same clamp, 5xx masking, logging and body as the global handler.
             return (new \App\Libraries\ApiExceptionHandler())->render($e, $this->request, $this->response, $e->getStatusCode());
         }

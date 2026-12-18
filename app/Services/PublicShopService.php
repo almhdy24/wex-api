@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Libraries\CatalogCache;
+use App\Models\ProductModel;
 use App\Models\SettingModel;
+use Config\Wex;
 
 /**
  * The public shop profile (GET /shop and the shop snapshot). Exchange rate and bank details are strictly omitted.
@@ -58,6 +61,23 @@ class PublicShopService
             'policy_return'           => \App\Services\SettingService::returnPolicy($map['policy_return'] ?? ($map['returns_note'] ?? '')),
             'returns_note'            => \App\Services\SettingService::returnPolicy($map['returns_note'] ?? ($map['policy_return'] ?? '')),
         ];
+
+        // One grouped read instead of downloading a product page for every home tile.
+        $data['type_counts'] = CatalogCache::remember('type_counts', 'all', static function (): array {
+            $counts = array_fill_keys(Wex::PRODUCT_TYPES, 0);
+            $rows = (new ProductModel())->asArray()
+                ->select('type, COUNT(*) AS total')
+                ->where('is_active', 1)
+                ->groupBy('type')
+                ->findAll();
+            foreach ($rows as $row) {
+                if (isset($counts[$row['type']])) {
+                    $counts[$row['type']] = (int) $row['total'];
+                }
+            }
+
+            return $counts;
+        });
 
         return $data;
     }

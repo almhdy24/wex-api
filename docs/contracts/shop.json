@@ -32,6 +32,17 @@
     "price_rounding_step"
   ],
   "properties": {
+    "type_counts": {
+      "type": "object",
+      "description": "Public active products by type, including sold-out listings. Optional on older snapshots.",
+      "additionalProperties": false,
+      "required": ["laptop", "phone", "accessory"],
+      "properties": {
+        "laptop": { "type": "integer", "minimum": 0 },
+        "phone": { "type": "integer", "minimum": 0 },
+        "accessory": { "type": "integer", "minimum": 0 }
+      }
+    },
     "name": {
       "type": "string"
     },

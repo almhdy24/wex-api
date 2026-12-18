@@ -53,6 +53,15 @@ class ApiExceptionHandler implements ExceptionHandlerInterface
         $requestId = RequestId::current();
         $code      = null;
         $isDebug   = in_array(RuntimeEnv::name(), ['development', 'testing'], true);
+        if (DatabaseCapacity::exhausted($exception)) {
+            // Keep this path file-only. Writing error_events would need another connection.
+            log_message('error', '[{request_id}] [503] Database or catalog capacity reached', ['request_id' => $requestId]);
+            $body = ErrorBody::build(ErrorCode::ServiceUnavailable, lang('Api.server_busy'), null, $requestId);
+            $response->setStatusCode(503)->setJSON($body)
+                ->setHeader('Retry-After', (string) DatabaseCapacity::RETRY_SECONDS)
+                ->setHeader('Cache-Control', 'no-store');
+            return ResponseDecorator::decorate($request, $response);
+        }
         $drift     = SchemaDrift::missingColumn($exception);
 
         if ($exception instanceof ApiException) {

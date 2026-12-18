@@ -77,6 +77,32 @@ final class ErrorEventsTest extends CIUnitTestCase
 
     // ---- which statuses/paths are written -------------------------------------------------------------
 
+    public function testExpiredAccessTokenReturnsNormal401DirectlyFromFilter(): void
+    {
+        $token = \Firebase\JWT\JWT::encode(['sub' => 1, 'exp' => time() - 3600], (string) env('JWT_SECRET'), 'HS256');
+        $request = $this->fakeRequest('GET', 'http://localhost/api/v1/alerts', ['Authorization' => 'Bearer ' . $token]);
+        $response = (new \App\Filters\AuthFilter())->before($request);
+        $this->assertSame(401, $response->getStatusCode());
+        $this->assertSame('UNAUTHORIZED', json_decode($response->getJSON(), true)['error']['code']);
+        $this->assertSame([], $this->rows());
+    }
+
+    public function testConnectionLimitReturns503WithoutAnotherDatabaseWrite(): void
+    {
+        $req = $this->fakeRequest('GET', 'http://localhost/api/v1/products');
+        $failure = new \CodeIgniter\Database\Exceptions\DatabaseException(
+            "Unable to connect to the database. User demo already has more than 'max_user_connections' active connections"
+        );
+        $response = (new ApiExceptionHandler())->render($failure, $req, service('response'), 500);
+        $this->assertSame(503, $response->getStatusCode());
+        $this->assertSame('2', $response->getHeaderLine('Retry-After'));
+        $this->assertStringContainsString('no-store', $response->getHeaderLine('Cache-Control'));
+        $this->assertStringNotContainsString('demo', $response->getJSON());
+        $this->assertSame('SERVICE_UNAVAILABLE', json_decode($response->getJSON(), true)['error']['code']);
+        $this->assertSame([], $this->rows());
+        $this->assertFalse(\App\Libraries\DatabaseCapacity::exhausted(new \RuntimeException('Too many connections')));
+    }
+
     public function testServerErrorIsRecordedOnAnyPath(): void
     {
         $this->fail500($this->fakeRequest('GET', 'http://localhost/api/v1/products/samsung-s23?q=secretquery'));

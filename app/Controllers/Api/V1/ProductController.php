@@ -41,18 +41,18 @@ class ProductController extends BaseApiController
         $req = ProductListRequest::validated($this->request->getGet());
 
         if ($req['cursor_mode']) {
-            $r = CatalogCache::remember('list_cursor', $req, fn () => $this->productService->listPublicProductsCursor($req, $req['cursor'], $req['limit'] ?? 20));
+            $r = CatalogCache::remember('list_cursor', $req, fn () => $this->productService->listPublicProductsCursor($req, $req['cursor'], $req['limit'] ?? 20), stale: $stale);
             $meta = ['limit' => $req['limit'] ?? 20, 'next_cursor' => $r['next_cursor'], 'has_more' => $r['has_more']];
             if ($r['total'] !== null) {
                 $meta['total'] = $r['total'];
             }
             $res = $this->respondSuccess(PublicProductPresenter::presentCollection($r['items']), lang('Catalog.msg_products'), 200, $meta);
 
-            return HttpCache::apply($this->request, $res, 60);
+            return $this->catalogResponse($res, $stale);
         }
 
         [$page, $perPage] = $this->getPaginationParams();
-        $result = CatalogCache::remember('list', [$req, $page, $perPage], fn () => $this->productService->listPublicProducts($req, $page, $perPage));
+        $result = CatalogCache::remember('list', [$req, $page, $perPage], fn () => $this->productService->listPublicProducts($req, $page, $perPage), stale: $stale);
         $res = $this->respondPaginated(
             items: PublicProductPresenter::presentCollection($result['items']),
             page: $page,
@@ -61,7 +61,7 @@ class ProductController extends BaseApiController
             message: lang('Catalog.msg_products')
         );
 
-        return HttpCache::apply($this->request, $res, 60);
+        return $this->catalogResponse($res, $stale);
     }
 
     /** GET /api/v1/products/facets?category=&type=&spec[ram]=16 ... */
@@ -86,9 +86,9 @@ class ProductController extends BaseApiController
     public function related(string $slug): ResponseInterface
     {
         $limit = (int) $this->request->getGet('limit');
-        $res = $this->respondSuccess(CatalogCache::remember('related', [$slug, $limit], fn () => $this->catalog->related($slug, $limit > 0 ? $limit : 8)), lang('Catalog.msg_related'));
+        $res = $this->respondSuccess(CatalogCache::remember('related', [$slug, $limit], fn () => $this->catalog->related($slug, $limit > 0 ? $limit : 8), stale: $stale), lang('Catalog.msg_related'));
 
-        return HttpCache::apply($this->request, $res, 120);
+        return $this->catalogResponse($res, $stale, 120);
     }
 
     /** GET /api/v1/products/{id}/user-state: {wishlisted, alert}; 200 with both false for guests (optional Bearer). */
@@ -107,8 +107,16 @@ class ProductController extends BaseApiController
     {
         // cached 60 s on the server (invalidated by any admin save) and public 60 s + ETag for browsers and the edge:
         // it was the one catalog read sent no-store, so it could never be cached anywhere
-        $presented = CatalogCache::remember('detail', $slug, fn () => PublicProductPresenter::presentDetail($this->productService->getPublicProductDetail($slug)));
+        $presented = CatalogCache::remember('detail', $slug, fn () => PublicProductPresenter::presentDetail($this->productService->getPublicProductDetail($slug)), stale: $stale);
 
-        return HttpCache::apply($this->request, $this->respondSuccess($presented, 'تفاصيل الجهاز'), 60);
+        return $this->catalogResponse($this->respondSuccess($presented, 'تفاصيل الجهاز'), $stale);
+    }
+
+    private function catalogResponse(ResponseInterface $response, bool $stale, int $maxAge = 60): ResponseInterface
+    {
+        if ($stale) {
+            return $response->setHeader('Cache-Control', 'no-store')->setHeader('X-Catalog-Stale', '1');
+        }
+        return HttpCache::apply($this->request, $response, $maxAge);
     }
 }
